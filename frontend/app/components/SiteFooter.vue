@@ -35,7 +35,7 @@ function subscribe() {
 <template>
   <footer id="foot">
     <div
-      class="bg-[#004e31] bg-[length:100%_auto] bg-top bg-no-repeat px-[5.5%] pt-[18%] pb-12 text-[13px] text-white select-text"
+      class="bg-white bg-[length:100%_auto] bg-top bg-no-repeat px-[5.5%] pt-[18%] pb-12 text-[13px] text-white select-text"
       :style="{ backgroundImage: `url(${asset('footerbg')})` }"
     >
       <div class="mx-auto flex w-full max-w-[1240px] flex-col gap-8 min-[860px]:flex-row min-[860px]:items-start min-[860px]:justify-between min-[860px]:gap-x-4">
@@ -105,9 +105,9 @@ function subscribe() {
               aria-label="Email address"
               placeholder="Enter your email address"
             >
-            <button class="grid size-7 shrink-0 place-items-center rounded-full bg-[#149447] p-0 text-white shadow-none" type="submit" aria-label="Subscribe">
-              <svg class="size-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M7 4.5 12.5 10 7 15.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <button class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#149447] p-0 text-white shadow-none" type="submit" aria-label="Subscribe">
+              <svg class="block size-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M7.25 4.5 12.75 10l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
           </form>

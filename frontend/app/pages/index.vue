@@ -19,6 +19,16 @@ const card = 'card group transition duration-300 ease-out hover:-translate-y-1.5
 const picture = 'transition duration-500 group-hover:scale-[1.06]'
 const action = 'btn transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0 max-[1100px]:px-3.5 max-[1100px]:py-2.5 max-[1100px]:text-[15px]'
 const section = 'animate-rise max-[560px]:px-[5%] max-[560px]:py-7'
+const farmerVideoOffset = ref(0)
+const displayedFarmerVideos = computed(() => [
+  ...farmerVideos.slice(farmerVideoOffset.value),
+  ...farmerVideos.slice(0, farmerVideoOffset.value),
+])
+
+function rotateFarmerVideos(direction: number) {
+  if (!farmerVideos.length) return
+  farmerVideoOffset.value = (farmerVideoOffset.value + direction + farmerVideos.length) % farmerVideos.length
+}
 </script>
 
 <template>
@@ -26,15 +36,18 @@ const section = 'animate-rise max-[560px]:px-[5%] max-[560px]:py-7'
     <HeroCarousel />
     <SearchPanel />
     <div class="homebg">
-      <section id="solutions-by-crop" class="homecrop max-[1100px]:grid-cols-1 max-[1100px]:h-auto" :class="section">
+      <section
+        id="solutions-by-crop"
+        class="homecrop max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:grid-cols-[minmax(0,29fr)_minmax(0,71fr)]! min-[1101px]:pb-0!"
+        :class="section"
+      >
         <div>
           <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ solutions.title }}</h2>
           <p class="max-[1100px]:text-[15px]">{{ solutions.text }}</p>
-          <NuxtLink :class="action" to="/products">View all products</NuxtLink>
         </div>
         <div class="tiles cropgrid max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2">
           <NuxtLink v-for="crop in crops" :key="crop.to" :class="card" :to="crop.to">
-            <img :class="picture" :src="crop.image" :alt="crop.title">
+            <img :class="[picture, 'min-[1101px]:aspect-[0.9/1]!']" :src="crop.image" :alt="crop.title">
             <div class="inside max-[1100px]:text-[15px]">
               <b>{{ crop.title }}</b>
               <span class="chev">›</span>
@@ -43,13 +56,33 @@ const section = 'animate-rise max-[560px]:px-[5%] max-[560px]:py-7'
         </div>
       </section>
 
-      <section id="hybrid-rice-seeds" class="reference-band animate-rise">
-        <img :src="homeBands[0]" alt="Magandang Ani, Nagsisimula sa Tamang Binhi. Explore Hybrid Rice Seeds">
-        <NuxtLink
-          class="reference-hit top-[74.8%] left-[5.8%] h-[10%] w-[18%] transition-colors duration-200 hover:bg-white/15"
-          to="/hybrid-rice-seeds"
-          aria-label="Explore Hybrid Rice Seeds"
-        />
+      <section
+        id="hybrid-rice-seeds"
+        class="wideband max-[1100px]:h-auto max-[1100px]:grid-cols-1 max-[1100px]:bg-cover! max-[1100px]:bg-center! min-[1101px]:pt-[3.1vw]! min-[1101px]:pb-[3.1vw]! min-[1101px]:pl-[7.5%]!"
+        :style="{ backgroundImage: `url(${asset('seedField')})` }"
+      >
+        <div class="relative z-10 min-[1101px]:mt-[1.8vw]">
+          <h2>Magandang Ani, Nagsisimula sa Tamang Binhi.</h2>
+          <p class="min-[1101px]:max-w-[360px]">Kilalanin ang mga hybrid rice seed varieties ng LEADS Agri na maaaring maging kaagapay ng mga magsasaka sa kanilang pagtatanim.</p>
+          <NuxtLink :class="action" to="/hybrid-rice-seeds">Explore Hybrid Rice Seeds</NuxtLink>
+        </div>
+        <div class="relative z-10 grid grid-cols-3 items-end min-[1101px]:h-full min-[1101px]:gap-[.7vw] min-[1101px]:pt-0 min-[1101px]:pr-[1vw] min-[1101px]:pb-[1vw] min-[1101px]:pl-[3vw] min-[1101px]:translate-y-[.8vw]">
+          <img
+            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[26.4vw] min-[1101px]:translate-y-[.43vw] max-[1100px]:h-[26.4vw] max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:translate-y-[.43vw] max-[760px]:h-[50.8vw]! max-[760px]:min-h-[150px]! max-[760px]:translate-y-[.82vw]"
+            :src="asset('seedJackpot')"
+            alt="JACKPOT 102 hybrid rice seeds"
+          >
+          <img
+            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] max-[1100px]:h-[27vw] max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[760px]:h-[52vw]! max-[760px]:min-h-[150px]!"
+            :src="asset('seedLav')"
+            alt="LAV 777 hybrid rice seeds"
+          >
+          <img
+            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] min-[1101px]:translate-y-[.55vw] max-[1100px]:h-[27vw] max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:translate-y-[.55vw] max-[760px]:h-[52vw]! max-[760px]:min-h-[150px]! max-[760px]:translate-y-[1.06vw]"
+            :src="asset('seedLeads143')"
+            alt="LEADS 143 hybrid rice seeds"
+          >
+        </div>
       </section>
 
       <section id="kaagapay-tips" class="tipband max-[1100px]:h-auto max-[1100px]:min-h-0" :class="section" :style="{ backgroundImage: `url(${asset('tipbg')})` }">
@@ -78,59 +111,127 @@ const section = 'animate-rise max-[560px]:px-[5%] max-[560px]:py-7'
         />
       </section>
 
-      <section id="real-farmers" class="homecrop max-[1100px]:grid-cols-1 max-[1100px]:h-auto" :class="section">
-        <div>
-          <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ farmers.title }}</h2>
-          <p class="max-[1100px]:text-[15px]">{{ farmers.text }}</p>
-        </div>
-        <div class="videorow max-[1100px]:grid-cols-3 max-[860px]:grid-flow-col max-[860px]:auto-cols-[46%] max-[860px]:grid-cols-none max-[860px]:snap-x max-[860px]:snap-mandatory max-[860px]:overflow-x-auto max-[860px]:pb-2">
+      <section id="real-farmers" class="homecrop grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" :class="section">
+        <div class="farmer-copy">
+          <h2 class="max-w-[500px] text-[clamp(32px,3.2vw,48px)] leading-[1.2] font-extrabold">{{ farmers.title }}</h2>
+          <p class="max-w-[440px] text-[clamp(16px,1.65vw,24px)] leading-[1.3]">{{ farmers.text }}</p>
           <a
-            v-for="video in farmerVideos"
-            :key="video.href"
-            :class="[card, 'max-[860px]:snap-start']"
-            :href="video.href"
+            class="mt-6 inline-flex items-center gap-3 rounded-sm bg-[#08733e] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#07552e]"
+            href="https://www.facebook.com/leadsagri/"
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
           >
-            <div
-              class="videothumb"
-              :style="{ backgroundImage: `url(${asset('videos')})`, backgroundPosition: video.position }"
-            >
-              ▶
-            </div>
-            <div class="inside">{{ video.title }}</div>
+            Visit our Facebook page
+            <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </a>
         </div>
+        <div class="farmer-carousel relative min-w-0">
+          <button
+            class="absolute top-1/2 left-[-1.5vw] z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#e2f0e5] p-0 text-[#08733e] transition-colors hover:bg-[#cfe7d4] max-[860px]:hidden"
+            type="button"
+            aria-label="Previous farmer stories"
+            @click="rotateFarmerVideos(-1)"
+          >
+            <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m12.5 4.5-5.5 5.5 5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div
+            id="farmer-videos"
+            class="videorow grid grid-cols-5 gap-2 pl-4 max-[1100px]:grid-cols-3 max-[860px]:grid-flow-col max-[860px]:auto-cols-[46%] max-[860px]:grid-cols-none max-[860px]:snap-x max-[860px]:snap-mandatory max-[860px]:overflow-x-auto max-[860px]:pb-2 max-[860px]:pl-0 min-[1101px]:mb-0!"
+          >
+          <a
+            v-for="video in displayedFarmerVideos"
+            :key="video.href"
+            :class="[card, 'group max-[860px]:snap-start']"
+            :href="video.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-label="video.title"
+          >
+            <div
+              class="videothumb transition duration-300 group-hover:brightness-105"
+              :style="{ backgroundImage: `url(${asset('videos')})`, backgroundPosition: video.position }"
+              aria-hidden="true"
+            />
+          </a>
+          </div>
+          <button
+            class="absolute top-1/2 right-[-2.5vw] z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#e2f0e5] p-0 text-[#08733e] transition-colors hover:bg-[#cfe7d4] max-[860px]:hidden"
+            type="button"
+            aria-label="Next farmer stories"
+            @click="rotateFarmerVideos(1)"
+          >
+            <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
       </section>
 
-      <section class="dealerband max-[1100px]:h-auto max-[1100px]:min-h-0 max-[1100px]:grid-cols-1" :class="section" :style="{ backgroundImage: `url(${asset('dealerbg')})` }">
-        <div>
+      <section
+        class="dealerband bg-[length:100%_100%] grid-cols-[32%_30%_35%] max-[1100px]:h-[34vw] max-[1100px]:grid-cols-[32%_30%_35%] max-[760px]:h-auto max-[760px]:min-h-[620px] max-[760px]:grid-cols-1"
+        :class="section"
+        :style="{ backgroundImage: `url(${asset('dealerbg')})` }"
+      >
+        <div class="min-[1101px]:self-start min-[1101px]:mt-[4vw]">
           <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ dealerIntro.title }}</h2>
           <p class="max-[1100px]:text-[15px]">{{ dealerIntro.text }}</p>
-          <NuxtLink :class="action" to="/where-to-buy">{{ dealerIntro.cta }}</NuxtLink>
+          <NuxtLink :class="[action, 'inline-flex items-center gap-2']" to="/where-to-buy">
+            {{ dealerIntro.cta }}
+            <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </NuxtLink>
         </div>
-        <img class="max-[1100px]:h-auto" :src="asset('map')" alt="Philippines map">
-        <div class="card inside p-5 transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]">
-          <b>Select your province or municipality</b>
-          <p>
-            <NuxtLink :class="action" to="/where-to-buy">Choose your location</NuxtLink>
-          </p>
+        <div class="relative isolate flex h-[25vw] w-full items-center justify-center max-[760px]:h-[200px]">
+          <span class="pointer-events-none absolute z-0 inset-x-[-20%] top-[5%] h-[90%] rounded-[50%] bg-white/75 blur-3xl" aria-hidden="true" />
+          <img class="relative z-10 h-full w-full object-contain" :src="asset('map')" alt="Map of the Philippines with dealer location pins">
+        </div>
+        <div class="dealer-finder relative z-20 mt-[5vw] w-full max-w-[410px] self-start rounded-2xl bg-white px-5 py-5 shadow-[0_6px_20px_#17381f1a]">
+          <b class="block max-w-[150px] text-[14px] leading-[1.3] font-semibold text-[#08733e]">Select your province or municipality</b>
+          <NuxtLink
+            class="mt-3 flex min-h-11 items-center gap-3 rounded-full bg-white px-5 text-[12px] text-[#222] shadow-[0_2px_12px_#00000012] transition-shadow hover:shadow-[0_4px_14px_#00000020]"
+            to="/where-to-buy"
+          >
+            <svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="8.5" cy="8.5" r="5.25" stroke="currentColor" stroke-width="2.2" />
+              <path d="m12.5 12.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            <span>Choose your location</span>
+          </NuxtLink>
         </div>
       </section>
 
-      <section id="news" :class="section">
-        <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ newsIntro.title }}</h2>
-        <p class="max-[1100px]:text-[15px]">{{ newsIntro.text }}</p>
+      <section id="news" :class="section" class="pb-0! min-[761px]:mb-[-5vw]!">
+        <div class="mb-3 flex items-start justify-between gap-6 max-[560px]:items-end">
+          <div>
+            <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ newsIntro.title }}</h2>
+            <p class="max-[1100px]:text-[15px]">{{ newsIntro.text }}</p>
+          </div>
+          <NuxtLink
+            class="inline-flex shrink-0 items-center gap-2 pt-1 text-[15px] font-semibold text-[#08733e] transition-colors hover:text-[#07552e] max-[560px]:text-[13px]"
+            to="/news"
+          >
+            View all news
+            <span class="flex size-6 items-center justify-center rounded-full bg-[#e2f0e5]">
+              <svg class="block size-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M7.25 4.5 12.75 10l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </NuxtLink>
+        </div>
         <div class="tiles newsgrid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
           <NuxtLink v-for="article in newsCards" :key="article.to" :class="card" :to="article.to">
-            <img :class="[picture, 'max-[1100px]:h-auto']" :src="article.image" :alt="article.title">
-            <div class="inside max-[1100px]:text-[15px]">
-              <b>{{ article.title }}</b>
-              <span class="chev">›</span>
+            <img :class="[picture, 'h-auto! aspect-[2.2/1]! max-[560px]:aspect-[3/2]!']" :src="article.image" :alt="article.title">
+            <div class="inside flex min-h-11 items-center justify-between gap-2">
+              <b class="line-clamp-2 text-[11px] leading-tight font-bold uppercase">{{ article.title }}</b>
+              <span class="shrink-0 text-xl leading-none text-[#08733e]">›</span>
             </div>
           </NuxtLink>
         </div>
-        <NuxtLink :class="action" to="/news">View all news</NuxtLink>
       </section>
     </div>
   </div>
