@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { searchContent, searchPlaceholder } from '~/data/content'
+
+const query = ref('')
+const open = ref(false)
+
+const suggestions = computed(() => searchContent(query.value).slice(0, 6))
+const popular = ['Rice', 'Corn', 'Upland Vegetables']
+const lift = 'transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0'
+
+function submit(value = query.value) {
+  const term = value.trim()
+  if (!term) return
+  open.value = false
+  navigateTo({ path: '/search', query: { q: term } })
+}
+</script>
+
+<template>
+  <div class="search transition duration-300 max-[1100px]:w-[min(94%,760px)] max-[860px]:mx-auto max-[860px]:mt-3.5 max-[860px]:w-[94%] max-[860px]:p-3.5">
+    <form class="transition-shadow duration-200 focus-within:shadow-[0_10px_28px_#08733e2e]" @submit.prevent="submit()">
+      <svg class="size-[22px] shrink-0 text-[#4a4a4a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path stroke-linecap="round" d="M15.5 15.5 20 20" />
+      </svg>
+      <input
+        v-model="query"
+        name="q"
+        autocomplete="off"
+        :placeholder="searchPlaceholder"
+        @focus="open = true"
+        @input="open = true"
+        @keydown.enter.prevent="submit()"
+      >
+    </form>
+    <div class="popular">
+      Search crops, products, farming tips, or solutions... &nbsp; | &nbsp; Popular searches:
+      <button v-for="item in popular" :key="item" class="chip rounded-full hover:bg-[#07552e] hover:text-white" :class="lift" type="button" @click="submit(item)">
+        {{ item }}
+      </button>
+    </div>
+    <div v-if="open && query.trim()" class="suggest animate-[rise_0.22s_ease]">
+      <NuxtLink v-for="item in suggestions" :key="item.to + item.name" :to="item.to" @click="open = false">
+        {{ item.name }} · {{ item.type }}
+      </NuxtLink>
+      <p v-if="!suggestions.length">No matching results. Try another keyword.</p>
+    </div>
+  </div>
+</template>

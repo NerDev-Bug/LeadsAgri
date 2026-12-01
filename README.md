@@ -1,0 +1,134 @@
+# Leads Agri
+
+Monorepo for the Leads Agri site: a Laravel API in `backend` and a Nuxt app in `frontend`.
+
+| App | Stack | URL |
+| --- | --- | --- |
+| Frontend | Nuxt 4, Vue 3, TypeScript, Tailwind CSS 4, SSR | http://localhost:3000 |
+| Backend | Laravel 12, Sanctum, PHP 8.2 | http://localhost:8000 |
+
+Laravel 13 is the newest major release, and it requires PHP 8.3 or newer. This machine’s XAMPP PHP is 8.2.12, so the API uses Laravel 12.74 (the newest Laravel release that runs on PHP 8.2) with Sanctum 4.
+
+## Prerequisites
+
+- [XAMPP](https://www.apachefriends.org/) with PHP 8.2 and MySQL/MariaDB
+- [Composer](https://getcomposer.org/)
+- Node.js 22 and npm (Nuxt 4.7 prefers Node `^22.22.3`)
+
+PHP, Composer, and Node need to be on your `PATH`. XAMPP’s PHP is typically `C:\xampp\php`.
+
+## 1. Start MySQL in XAMPP
+
+1. Open the **XAMPP Control Panel**.
+2. Start **MySQL**.
+3. Leave Apache stopped. Laravel uses `php artisan serve`, not Apache.
+
+The API expects this database:
+
+| Setting | Value |
+| --- | --- |
+| Host | `127.0.0.1` |
+| Port | `3306` |
+| Database | `app_db` |
+| Username | `root` |
+| Password | empty |
+
+`app_db` is already created on this machine, and the default migrations have been applied. On a new machine, create it and migrate:
+
+```powershell
+& "C:\xampp\mysql\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS app_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+cd backend
+php artisan migrate
+```
+
+If MySQL is stopped, `php artisan migrate` fails with a connection error. Start MySQL in the XAMPP Control Panel, then run `php artisan migrate` again.
+
+## 2. Environment variables
+
+### Backend — `backend/.env`
+
+Copy `backend/.env.example` to `backend/.env` if you do not already have one, then generate a key:
+
+```powershell
+cd backend
+copy .env.example .env
+php artisan key:generate
+```
+
+Database and Sanctum values:
+
+```dotenv
+APP_URL=http://localhost:8000
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=app_db
+DB_USERNAME=root
+DB_PASSWORD=
+
+SESSION_DOMAIN=localhost
+SANCTUM_STATEFUL_DOMAINS=localhost:3000
+```
+
+`DB_PASSWORD` is intentionally blank for XAMPP’s default `root` account. If you set a MySQL password, put it here.
+
+### Frontend — `frontend/.env`
+
+```dotenv
+NUXT_PUBLIC_API_BASE=http://localhost:8000
+NUXT_PUBLIC_SANCTUM_BASE_URL=http://localhost:8000
+NUXT_SANCTUM_BASE_URL=http://localhost:8000
+```
+
+`NUXT_PUBLIC_API_BASE` is exposed as `runtimeConfig.public.apiBase`. The two Sanctum variables point cookie authentication at the same API during server rendering and in the browser. Open the site at `http://localhost:3000` (not `127.0.0.1`) so the origin matches Sanctum and CORS.
+
+## 3. Install dependencies
+
+Dependencies are already installed in this workspace. On a fresh clone:
+
+```powershell
+cd backend
+composer install
+
+cd ..\frontend
+npm install
+```
+
+## 4. Run both servers
+
+Use two terminals.
+
+**Terminal 1 — Laravel API** (http://localhost:8000):
+
+```powershell
+cd backend
+php artisan serve
+```
+
+**Terminal 2 — Nuxt** (http://localhost:3000):
+
+```powershell
+cd frontend
+npm run dev
+```
+
+The homepage requests `GET /api/health` and shows whether the API responded with `{ "status": "ok" }`.
+
+## API routes
+
+| Method | Path | Auth |
+| --- | --- | --- |
+| `GET` | `/api/health` | Public. Returns `{ "status": "ok" }`. |
+| `GET` | `/api/user` | `auth:sanctum`. Returns the authenticated user. |
+| `GET` | `/sanctum/csrf-cookie` | Sets the CSRF cookie used by the Nuxt Sanctum client. |
+
+CORS allows `http://localhost:3000` with credentials. `bootstrap/app.php` calls `statefulApi()` so first-party requests from that origin use session cookies.
+
+## Useful checks
+
+```powershell
+cd backend
+php artisan migrate:status
+php artisan route:list --path=api
+```
