@@ -38,19 +38,19 @@ function rotateFarmerVideos(direction: number) {
     <div class="homebg">
       <section
         id="solutions-by-crop"
-        class="homecrop max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:grid-cols-[minmax(0,29fr)_minmax(0,71fr)]! min-[1101px]:pb-0!"
+        class="homecrop max-[639px]:grid-cols-1 max-[639px]:h-auto min-[640px]:grid-cols-[minmax(0,22fr)_minmax(0,78fr)]! min-[640px]:pb-0!"
         :class="section"
       >
         <div>
-          <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ solutions.title }}</h2>
-          <p class="max-[1100px]:text-[15px]">{{ solutions.text }}</p>
+          <h2 class="max-[1100px]:text-[clamp(24px,3vw,40px)]">{{ solutions.title }}</h2>
+          <p class="max-[639px]:text-[15px] min-[640px]:max-[1100px]:text-[clamp(10px,1.35vw,15px)]">{{ solutions.text }}</p>
         </div>
-        <div class="tiles cropgrid max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2">
+        <div class="tiles cropgrid min-[640px]:grid-cols-6 max-[639px]:grid-cols-2">
           <NuxtLink v-for="crop in crops" :key="crop.to" :class="card" :to="crop.to">
-            <img :class="[picture, 'min-[1101px]:aspect-[0.9/1]!']" :src="crop.image" :alt="crop.title">
-            <div class="inside max-[1100px]:text-[15px]">
-              <b>{{ crop.title }}</b>
-              <span class="chev">›</span>
+            <img :class="[picture, 'aspect-[0.9/1]! h-auto! w-full! object-cover']" :src="crop.image" :alt="crop.title">
+            <div class="inside flex items-center justify-between gap-1 px-1 py-1.5">
+              <b class="min-w-0 flex-1 text-[12px] leading-[1.15] font-bold break-words text-[#08733e] min-[640px]:text-[10px] min-[1101px]:text-[13px]">{{ crop.title }}</b>
+              <span class="flex size-[18px] shrink-0 items-center justify-center rounded-full border border-[#b7d6bc] bg-white text-[12px] leading-none text-[#08733e] min-[640px]:size-[16px] min-[640px]:text-[10px] min-[1101px]:size-5 min-[1101px]:text-[12px]" aria-hidden="true">›</span>
             </div>
           </NuxtLink>
         </div>
@@ -64,21 +64,26 @@ function rotateFarmerVideos(direction: number) {
         <div class="relative z-10 min-[1101px]:mt-[1.8vw]">
           <h2>Magandang Ani, Nagsisimula sa Tamang Binhi.</h2>
           <p class="min-[1101px]:max-w-[360px]">Kilalanin ang mga hybrid rice seed varieties ng LEADS Agri na maaaring maging kaagapay ng mga magsasaka sa kanilang pagtatanim.</p>
-          <NuxtLink :class="action" to="/hybrid-rice-seeds">Explore Hybrid Rice Seeds</NuxtLink>
+          <NuxtLink class="inline-flex items-center gap-2 rounded-tl-[18px] rounded-br-[18px]" :class="action" to="/hybrid-rice-seeds">
+            Explore Hybrid Rice Seeds
+            <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </NuxtLink>
         </div>
         <div class="relative z-10 grid grid-cols-3 items-end min-[1101px]:h-full min-[1101px]:gap-[.7vw] min-[1101px]:pt-0 min-[1101px]:pr-[1vw] min-[1101px]:pb-[1vw] min-[1101px]:pl-[3vw] min-[1101px]:translate-y-[.8vw]">
           <img
-            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[26.4vw] min-[1101px]:translate-y-[.43vw] max-[1100px]:h-[26.4vw] max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:translate-y-[.43vw] max-[760px]:h-[50.8vw]! max-[760px]:min-h-[150px]! max-[760px]:translate-y-[.82vw]"
+            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[26.4vw] min-[1101px]:translate-y-[.43vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
             :src="asset('seedJackpot')"
             alt="JACKPOT 102 hybrid rice seeds"
           >
           <img
-            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] max-[1100px]:h-[27vw] max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[760px]:h-[52vw]! max-[760px]:min-h-[150px]!"
+            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
             :src="asset('seedLav')"
             alt="LAV 777 hybrid rice seeds"
           >
           <img
-            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] min-[1101px]:translate-y-[.55vw] max-[1100px]:h-[27vw] max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:translate-y-[.55vw] max-[760px]:h-[52vw]! max-[760px]:min-h-[150px]! max-[760px]:translate-y-[1.06vw]"
+            class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] min-[1101px]:translate-y-[.55vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
             :src="asset('seedLeads143')"
             alt="LEADS 143 hybrid rice seeds"
           >
@@ -116,7 +121,7 @@ function rotateFarmerVideos(direction: number) {
           <h2 class="max-w-[500px] text-[clamp(32px,3.2vw,48px)] leading-[1.2] font-extrabold">{{ farmers.title }}</h2>
           <p class="max-w-[440px] text-[clamp(16px,1.65vw,24px)] leading-[1.3]">{{ farmers.text }}</p>
           <a
-            class="mt-6 inline-flex items-center gap-3 rounded-sm bg-[#08733e] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#07552e]"
+            class="mt-6 inline-flex items-center gap-3 rounded-tl-[18px] rounded-br-[18px] bg-[#08733e] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#07552e]"
             href="https://www.facebook.com/leadsagri/"
             target="_blank"
             rel="noopener noreferrer"
@@ -151,11 +156,12 @@ function rotateFarmerVideos(direction: number) {
             rel="noopener noreferrer"
             :aria-label="video.title"
           >
-            <div
-              class="videothumb transition duration-300 group-hover:brightness-105"
-              :style="{ backgroundImage: `url(${asset('videos')})`, backgroundPosition: video.position }"
+            <img
+              class="videothumb block! w-full! h-auto! aspect-[9/16]! object-cover! transition duration-300 group-hover:brightness-105"
+              :src="video.image"
+              alt=""
               aria-hidden="true"
-            />
+            >
           </a>
           </div>
           <button
@@ -172,14 +178,14 @@ function rotateFarmerVideos(direction: number) {
       </section>
 
       <section
-        class="dealerband bg-[length:100%_100%] grid-cols-[32%_30%_35%] max-[1100px]:h-[34vw] max-[1100px]:grid-cols-[32%_30%_35%] max-[760px]:h-auto max-[760px]:min-h-[620px] max-[760px]:grid-cols-1"
+        class="dealerband bg-[length:100%_100%] grid-cols-[32%_30%_35%] max-[1100px]:h-[34vw] max-[1100px]:grid-cols-[32%_30%_35%] max-[760px]:h-auto max-[760px]:min-h-[620px] max-[760px]:grid-cols-1 max-[760px]:overflow-x-clip"
         :class="section"
         :style="{ backgroundImage: `url(${asset('dealerbg')})` }"
       >
         <div class="min-[1101px]:self-start min-[1101px]:mt-[4vw]">
           <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ dealerIntro.title }}</h2>
           <p class="max-[1100px]:text-[15px]">{{ dealerIntro.text }}</p>
-          <NuxtLink :class="[action, 'inline-flex items-center gap-2']" to="/where-to-buy">
+          <NuxtLink class="rounded-tl-[18px] rounded-br-[18px]" :class="[action, 'inline-flex items-center gap-2']" to="/where-to-buy">
             {{ dealerIntro.cta }}
             <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />

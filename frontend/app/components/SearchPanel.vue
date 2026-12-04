@@ -17,7 +17,7 @@ function submit(value = query.value) {
 </script>
 
 <template>
-  <div class="search transition duration-300 max-[1100px]:w-[min(94%,760px)] max-[860px]:mx-auto max-[860px]:mt-3.5 max-[860px]:w-[94%] max-[860px]:p-3.5">
+  <div class="search mx-auto w-[min(75%,1200px)] min-w-0 transition duration-300 max-[1100px]:w-[min(90%,900px)] max-[860px]:mt-3.5 max-[860px]:w-[94%] max-[860px]:rounded-2xl max-[860px]:p-3.5 max-[560px]:mt-2 max-[560px]:w-[calc(100%-24px)] max-[560px]:p-3">
     <form class="transition-shadow duration-200 focus-within:shadow-[0_10px_28px_#08733e2e]" @submit.prevent="submit()">
       <svg class="size-[22px] shrink-0 text-[#4a4a4a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <circle cx="10.5" cy="10.5" r="6.5" />
@@ -33,8 +33,10 @@ function submit(value = query.value) {
         @keydown.enter.prevent="submit()"
       >
     </form>
-    <div class="popular">
-      Search crops, products, farming tips, or solutions... &nbsp; | &nbsp; Popular searches:
+    <div class="popular flex flex-wrap items-center gap-x-2 gap-y-2 max-[640px]:mx-1 max-[640px]:mt-3 max-[640px]:text-[12px]">
+      <span class="max-[640px]:basis-full">Search crops, products, farming tips, or solutions...</span>
+      <span class="text-[#a8b2aa] max-[640px]:hidden" aria-hidden="true">|</span>
+      <span class="font-medium">Popular searches:</span>
       <button v-for="item in popular" :key="item" class="chip rounded-full hover:bg-[#07552e] hover:text-white" :class="lift" type="button" @click="submit(item)">
         {{ item }}
       </button>

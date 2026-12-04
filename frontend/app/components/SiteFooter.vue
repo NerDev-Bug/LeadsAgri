@@ -26,6 +26,15 @@ const socials = [
   { label: 'TikTok', href: 'https://www.tiktok.com/search?q=LEADS%20Agri' },
 ]
 
+// The wave is drawn above the flat green and the green starts just below the
+// wave's lowest crest, so the area above the wave stays white.
+const footerBg = {
+  backgroundImage: `url(${asset('footerbg')}), linear-gradient(#02512e, #02512e)`,
+  backgroundRepeat: 'no-repeat, no-repeat',
+  backgroundPosition: 'top left, bottom left',
+  backgroundSize: '100% auto, 100% calc(100% - 15.2vw)',
+}
+
 function subscribe() {
   note.value = 'Preview only. This form does not send a subscription yet.'
   email.value = ''
@@ -35,8 +44,8 @@ function subscribe() {
 <template>
   <footer id="foot">
     <div
-      class="bg-white bg-[length:100%_auto] bg-top bg-no-repeat px-[5.5%] pt-[18%] pb-12 text-[13px] text-white select-text"
-      :style="{ backgroundImage: `url(${asset('footerbg')})` }"
+      class="bg-white px-[5.5%] pt-[18%] pb-12 text-[13px] text-white select-text"
+      :style="footerBg"
     >
       <div class="mx-auto flex w-full max-w-[1240px] flex-col gap-8 min-[860px]:flex-row min-[860px]:items-start min-[860px]:justify-between min-[860px]:gap-x-4">
         <div class="min-w-[168px] max-w-[320px] flex-1">
