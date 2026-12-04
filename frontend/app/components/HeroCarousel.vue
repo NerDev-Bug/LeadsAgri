@@ -64,7 +64,7 @@ onUnmounted(stop)
           </p>
           <a
             v-if="item.external"
-            class="btn pointer-events-auto inline-flex items-center gap-[0.45em] rounded-[6px] bg-[#08733e] px-[1em] py-[0.65em] text-[clamp(11px,1.15vw,17px)] leading-[1.2] text-white transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-[#07552e] max-[560px]:text-[11px]"
+            class="btn pointer-events-auto inline-flex items-center justify-center gap-2 rounded-tl-[18px] rounded-tr-none rounded-bl-none rounded-br-[18px] bg-[#10845a] px-5 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-[#0b704a] max-[560px]:gap-1.5 max-[560px]:px-3.5 max-[560px]:py-2 max-[560px]:text-[12px]"
             :href="item.to"
             target="_blank"
             rel="noopener"
@@ -74,7 +74,7 @@ onUnmounted(stop)
           </a>
           <NuxtLink
             v-else
-            class="btn pointer-events-auto inline-flex items-center gap-[0.45em] rounded-[6px] bg-[#08733e] px-[1em] py-[0.65em] text-[clamp(11px,1.15vw,17px)] leading-[1.2] text-white transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-[#07552e] max-[560px]:text-[11px]"
+            class="btn pointer-events-auto inline-flex items-center justify-center gap-2 rounded-tl-[18px] rounded-tr-none rounded-bl-none rounded-br-[18px] bg-[#10845a] px-5 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-[#0b704a] max-[560px]:gap-1.5 max-[560px]:px-3.5 max-[560px]:py-2 max-[560px]:text-[12px]"
             :to="item.to"
             :tabindex="index === active ? 0 : -1"
           >

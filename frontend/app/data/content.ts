@@ -82,7 +82,7 @@ export const farmerVideos = videos.slice(0, 5).map((row, index) => ({
   person: row[1] || '',
   place: row[2] || '',
   href: row[4] || 'https://www.facebook.com',
-  position: `${index * 25}% center`,
+  image: asset(`farmerStory${index + 1}`),
 }))
 
 export const dealerIntro = {

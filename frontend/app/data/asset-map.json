@@ -60,7 +60,12 @@
     "footerbg": "/leads/Layered%20Green%20Wave%20Banner.png",
     "seedComposite": "/leads/seedcomposite.webp",
     "digiComposite": "/leads/digicomposite.webp",
-    "footerArt": "/leads/footerart.webp"
+    "footerArt": "/leads/footerart.webp",
+    "farmerStory1": "/leads/Screenshot%202026-10-27%20at%203.40.13%E2%80%AFPM.png",
+    "farmerStory2": "/leads/Screenshot%202026-10-27%20at%203.40.17%E2%80%AFPM.png",
+    "farmerStory3": "/leads/Screenshot%202026-10-27%20at%203.40.24%E2%80%AFPM.png",
+    "farmerStory4": "/leads/Screenshot%202026-10-27%20at%203.48.00%E2%80%AFPM.png",
+    "farmerStory5": "/leads/Screenshot%202026-10-27%20at%203.48.13%E2%80%AFPM.png"
   },
   "homeImages": [
     "/leads/home-band-1.jpg",
