@@ -64,7 +64,7 @@ function rotateFarmerVideos(direction: number) {
         <div class="relative z-10 min-[1101px]:mt-[1.8vw]">
           <h2>Magandang Ani, Nagsisimula sa Tamang Binhi.</h2>
           <p class="min-[1101px]:max-w-[360px]">Kilalanin ang mga hybrid rice seed varieties ng LEADS Agri na maaaring maging kaagapay ng mga magsasaka sa kanilang pagtatanim.</p>
-          <NuxtLink class="inline-flex items-center gap-2 rounded-tl-[18px] rounded-br-[18px]" :class="action" to="/hybrid-rice-seeds">
+          <NuxtLink class="inline-flex items-center gap-2 rounded-none rounded-tl-[18px] rounded-br-[18px]" :class="action" to="/hybrid-rice-seeds">
             Explore Hybrid Rice Seeds
             <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
