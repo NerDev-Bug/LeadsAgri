@@ -1,3 +1,4 @@
+import { reactive, ref } from 'vue'
 import siteContent from './site-content.json'
 import assetMap from './asset-map.json'
 
@@ -5,11 +6,12 @@ type Row = Array<string | null>
 
 const home = siteContent.home as Row[]
 const header = siteContent.header as Row[]
-const products = siteContent.products as Row[]
-const cropStages = siteContent.crops as Record<string, Row[]>
-const dealers = siteContent.dealers as Row[]
-const videos = siteContent.videos as Row[]
 const pages = siteContent.pages as Record<string, Row[]>
+const videos = siteContent.videos as Row[]
+
+const products = reactive<Row[]>((siteContent.products as Row[]).map(row => [...row]))
+const dealerRows = reactive<Row[]>((siteContent.dealers as Row[]).map(row => [...row]))
+const cropStages = siteContent.crops as Record<string, Row[]>
 
 export const logo = assetMap.logo as string
 export const banners = assetMap.banners as string[]
@@ -21,6 +23,26 @@ const images = assetMap.assets as Record<string, string>
 
 export function asset(key: string) {
   return images[key] || ''
+}
+
+export const imageLibrary = images
+
+export const defaultBuilderLayout = [
+  'solutions',
+  'seeds',
+  'tips',
+  'digisaka',
+  'farmers',
+  'dealer',
+  'news',
+]
+
+export const builderLayout = reactive<string[]>([...defaultBuilderLayout])
+
+function applyBuilderLayout(value: string[]) {
+  const unique = value.filter((key, index) => defaultBuilderLayout.includes(key) && value.indexOf(key) === index)
+  const missing = defaultBuilderLayout.filter(key => !unique.includes(key))
+  builderLayout.splice(0, builderLayout.length, ...unique, ...missing)
 }
 
 export const nav = [
@@ -51,31 +73,37 @@ function card(row: Row, image: string): CardItem {
   }
 }
 
-export const solutions = {
+export const solutions = reactive({
   title: home[7]?.[2] || 'Solutions by Crop',
   text: home[7]?.[3] || '',
-}
+})
 
-export const crops: CardItem[] = home.slice(8, 14).filter(row => row[2]).map(row => card(row, asset(row[2] || '')))
+export const crops = reactive<CardItem[]>(home.slice(8, 14).filter(row => row[2]).map(row => card(row, asset(row[2] || ''))))
 
-export const seeds: CardItem[] = home.slice(17, 20).filter(row => row[2]).map(row => ({
+export const seedsIntro = reactive({
+  title: home[16]?.[2] || 'Magandang Ani, Nagsisimula sa Tamang Binhi.',
+  text: 'Kilalanin ang mga hybrid rice seed varieties ng LEADS Agri na maaaring maging kaagapay ng mga magsasaka sa kanilang pagtatanim.',
+  cta: home[16]?.[5] || 'Explore Hybrid Rice Seeds',
+})
+
+export const seeds = reactive<CardItem[]>(home.slice(17, 20).filter(row => row[2]).map(row => ({
   title: row[2] || '',
   text: 'Hybrid rice seed',
   to: row[8] || '/hybrid-rice-seeds',
   image: asset('seedpacks'),
-}))
+})))
 
-export const tipsIntro = {
+export const tipsIntro = reactive({
   title: home[22]?.[2] || 'Kaagapay Tips',
   text: home[22]?.[3] || '',
-}
+})
 
-export const tips: CardItem[] = home.slice(23, 28).filter(row => row[2]).map(row => card(row, asset(row[2] || '')))
+export const tips = reactive<CardItem[]>(home.slice(23, 28).filter(row => row[2]).map(row => card(row, asset(row[2] || ''))))
 
-export const farmers = {
+export const farmers = reactive({
   title: home[33]?.[2] || 'Real Farmers. Real Results.',
   text: home[33]?.[3] || '',
-}
+})
 
 export const farmerVideos = videos.slice(0, 5).map((row, index) => ({
   title: row[0] || 'Farmer story',
@@ -85,25 +113,25 @@ export const farmerVideos = videos.slice(0, 5).map((row, index) => ({
   image: asset(`farmerStory${index + 1}`),
 }))
 
-export const dealerIntro = {
+export const dealerIntro = reactive({
   title: home[43]?.[2] || 'Where to Buy',
   text: home[43]?.[3] || '',
   cta: home[43]?.[5] || 'Find a Dealer',
-}
+})
 
-export const newsIntro = {
+export const newsIntro = reactive({
   title: home[46]?.[2] || 'Latest News',
   text: home[46]?.[3] || '',
-}
+})
 
-export const newsCards: CardItem[] = home.slice(47, 50).filter(row => row[2]).map((row, index) => card(row, asset(`news${index + 1}`)))
+export const newsCards = reactive<CardItem[]>(home.slice(47, 50).filter(row => row[2]).map((row, index) => card(row, asset(`news${index + 1}`))))
 
-export const searchPlaceholder = home[4]?.[2] || 'What do you need help with today?'
+export const searchPlaceholder = ref(home[4]?.[2] || 'What do you need help with today?')
 
-export const footerCopy = {
+export const footerCopy = reactive({
   about: home[52]?.[4] || 'We provide agricultural solutions and practical support to help Filipino farmers improve productivity and grow sustainably.',
   subscribe: home[55]?.[4] || 'Receive company news, farming updates, and program announcements.',
-}
+})
 
 export interface Slide {
   image: string
@@ -115,7 +143,7 @@ export interface Slide {
   external: boolean
 }
 
-export const slides: Slide[] = header
+export const slides = reactive<Slide[]>(header
   .filter(row => /^Banner [1-5] —/.test(row[1] || ''))
   .map((row, index) => {
     const path = row[9] || '/'
@@ -128,7 +156,7 @@ export const slides: Slide[] = header
       to: path,
       external: path.startsWith('http'),
     }
-  })
+  }))
 
 export interface SearchHit {
   name: string
@@ -138,50 +166,52 @@ export interface SearchHit {
   keywords: string
 }
 
-export const searchIndex: SearchHit[] = [
-  ...crops.map(item => ({
-    name: item.title,
-    description: item.text,
-    to: item.to,
-    type: 'Crop Solutions',
-    keywords: item.title === 'Rice' ? 'palay' : item.title === 'Corn' ? 'mais' : '',
-  })),
-  ...seeds.map(item => ({
-    name: item.title,
-    description: item.text,
-    to: item.to,
-    type: 'Hybrid Rice Seeds',
-    keywords: 'rice palay binhi',
-  })),
-  ...tips.map(item => ({
-    name: item.title,
-    description: item.text,
-    to: item.to,
-    type: 'Kaagapay Tips',
-    keywords: '',
-  })),
-  ...newsCards.map(item => ({
-    name: item.title,
-    description: item.text,
-    to: item.to,
-    type: 'News',
-    keywords: '',
-  })),
-  ...products
-    .filter(row => String(row[16] || '').startsWith('/products/'))
-    .map(row => ({
-      name: row[1] || '',
-      description: row[10] || row[2] || '',
-      to: row[16] || '/products',
-      type: 'Products',
-      keywords: `${row[0] || ''} ${row[2] || ''}`,
+export function searchIndex(): SearchHit[] {
+  return [
+    ...crops.map(item => ({
+      name: item.title,
+      description: item.text,
+      to: item.to,
+      type: 'Crop Solutions',
+      keywords: item.title === 'Rice' ? 'palay' : item.title === 'Corn' ? 'mais' : '',
     })),
-]
+    ...seeds.map(item => ({
+      name: item.title,
+      description: item.text,
+      to: item.to,
+      type: 'Hybrid Rice Seeds',
+      keywords: 'rice palay binhi',
+    })),
+    ...tips.map(item => ({
+      name: item.title,
+      description: item.text,
+      to: item.to,
+      type: 'Kaagapay Tips',
+      keywords: '',
+    })),
+    ...newsCards.map(item => ({
+      name: item.title,
+      description: item.text,
+      to: item.to,
+      type: 'News',
+      keywords: '',
+    })),
+    ...products
+      .filter(row => String(row[16] || '').startsWith('/products/'))
+      .map(row => ({
+        name: row[1] || '',
+        description: row[10] || row[2] || '',
+        to: row[16] || '/products',
+        type: 'Products',
+        keywords: `${row[0] || ''} ${row[2] || ''}`,
+      })),
+  ]
+}
 
 export function searchContent(query: string) {
   const needle = query.trim().toLowerCase()
   if (!needle) return []
-  return searchIndex.filter(item => `${item.name} ${item.description} ${item.keywords} ${item.type}`.toLowerCase().includes(needle))
+  return searchIndex().filter(item => `${item.name} ${item.description} ${item.keywords} ${item.type}`.toLowerCase().includes(needle))
 }
 
 export function findProduct(path: string) {
@@ -235,8 +265,28 @@ export function stagesFor(cropName: string): StageProduct[] {
   })
 }
 
+export interface NewsArticle {
+  to: string
+  title: string
+  summary: string
+  body: string
+  image: string
+}
+
+export const articleOverrides = reactive<Record<string, NewsArticle>>({})
+
 export function newsArticle(slug: string) {
   const path = `/news/${slug}`
+  const override = articleOverrides[path]
+  if (override) {
+    return {
+      title: override.title,
+      summary: override.summary,
+      body: override.body,
+      image: override.image || asset('news1'),
+    }
+  }
+
   const row = (pages['Latest News'] || []).find(item => item[8] === path)
     || home.find(item => item[8] === path)
   if (!row) return null
@@ -253,7 +303,7 @@ export function tipBySlug(slug: string) {
   return tips.find(item => item.to.endsWith(`/${slug}`)) || null
 }
 
-export const catalogProducts = products.filter(row => String(row[16] || '').startsWith('/'))
+export const catalogProducts = reactive<Row[]>(products.filter(row => String(row[16] || '').startsWith('/')))
 
 export function productCategories() {
   return [...new Set(catalogProducts.map(row => row[2]).filter(Boolean))] as string[]
@@ -276,7 +326,7 @@ export interface Dealer {
   address: string
 }
 
-export const dealerList: Dealer[] = dealers
+export const dealerList = reactive<Dealer[]>(dealerRows
   .filter(row => row[3])
   .map(row => ({
     region: row[0] || '',
@@ -284,7 +334,7 @@ export const dealerList: Dealer[] = dealers
     city: row[2] || '',
     name: row[3] || '',
     address: row[4] || '',
-  }))
+  })))
 
 export const aboutStory = header
   .filter(row => /about leads|30 years/i.test(`${row[1] || ''} ${row[3] || ''} ${row[8] || ''}`))
@@ -293,3 +343,536 @@ export const aboutStory = header
     body: row[5] || row[6] || row[4] || '',
   }))
   .filter(item => item.body)
+
+export interface FooterLink {
+  label: string
+  to: string
+}
+
+export interface SocialLink {
+  label: string
+  href: string
+}
+
+export const footerContent = reactive({
+  about: 'We provide innovative agri solutions and practical support to help Filipino farmers achieve a more productive and sustainable future.',
+  subscribe: 'Receive company news, farming updates, and program announcements.',
+  quickLinks: [
+    { label: 'Home', to: '/' },
+    { label: 'Solutions by Crop', to: '/#solutions-by-crop' },
+    { label: 'Hybrid Rice Seeds', to: '/hybrid-rice-seeds' },
+    { label: 'Kaagapay Tips', to: '/kaagapay-tips' },
+    { label: 'Where to buy', to: '/where-to-buy' },
+    { label: 'News', to: '/news' },
+    { label: 'About LEADS', to: '/about-us' },
+    { label: 'Career', to: '/careers' },
+    { label: 'Contact Us', to: '/contact-us' },
+  ] as FooterLink[],
+  socials: [
+    { label: 'Facebook', href: 'https://www.facebook.com/leadsagri/' },
+    { label: 'YouTube', href: 'https://www.youtube.com/@LEADSTV1' },
+    { label: 'TikTok', href: 'https://www.tiktok.com/search?q=LEADS%20AGRI' },
+  ] as SocialLink[],
+})
+
+export interface StudioTheme {
+  primary: string
+  primaryDark: string
+  deep: string
+  accent: string
+  soft: string
+  pageBackground: string
+  heading: string
+  body: string
+  headerBackground: string
+  footerBackground: string
+  footerWave: string
+  footerLogo: string
+  seedBand: string
+  tipsBand: string
+  dealerBand: string
+  digisakaBand: string
+}
+
+export interface StudioHeader {
+  logo: string
+  nav: FooterLink[]
+  ctaLabel: string
+  ctaTo: string
+}
+
+export interface StudioFooterSettings {
+  quickLinksLabel: string
+  connectLabel: string
+  subscribeLabel: string
+  emailPlaceholder: string
+  subscribeNote: string
+}
+
+export interface StudioBlock {
+  title: string
+  body: string
+}
+
+export interface StudioPage {
+  title: string
+  summary: string
+  backgroundImage: string
+  image: string
+  body: string
+  ctaLabel: string
+  ctaTo: string
+  fields: Record<string, string>
+  blocks: StudioBlock[]
+}
+
+export interface StudioSettings {
+  theme: StudioTheme
+  header: StudioHeader
+  footer: StudioFooterSettings
+  pages: Record<string, StudioPage>
+}
+
+function studioPage(page: Partial<StudioPage> = {}): StudioPage {
+  return {
+    title: '',
+    summary: '',
+    backgroundImage: '',
+    image: '',
+    body: '',
+    ctaLabel: '',
+    ctaTo: '',
+    fields: {},
+    blocks: [],
+    ...page,
+  }
+}
+
+export const studio = reactive<StudioSettings>({
+  theme: {
+    primary: '#08733e',
+    primaryDark: '#07562f',
+    deep: '#004c33',
+    accent: '#79a52e',
+    soft: '#e7f3e2',
+    pageBackground: '#ffffff',
+    heading: '#07562f',
+    body: '#17271e',
+    headerBackground: '#ffffff',
+    footerBackground: '#02512e',
+    footerWave: asset('footerbg'),
+    footerLogo: '/leads/footer-logo.png',
+    seedBand: asset('seedField'),
+    tipsBand: asset('tipbg'),
+    dealerBand: asset('dealerbg'),
+    digisakaBand: homeBands[1] || homeBands[0] || '',
+  },
+  header: {
+    logo,
+    nav: nav.slice(0, 8),
+    ctaLabel: 'Where to Buy',
+    ctaTo: '/where-to-buy',
+  },
+  footer: {
+    quickLinksLabel: 'Quick Links',
+    connectLabel: 'Connect with Us',
+    subscribeLabel: 'Subscribe to Updates',
+    emailPlaceholder: 'Enter your email address',
+    subscribeNote: 'Preview only. This form does not send a subscription yet.',
+  },
+  pages: {
+    products: studioPage({
+      title: 'All LEADS Products',
+      summary: 'Browse LEADS Agri products and find information suited to your crop and farming needs.',
+      fields: {
+        search: 'Search products',
+        allCrops: 'All crops',
+        allCategories: 'All categories',
+        allStages: 'All crop stages',
+        noResults: 'No results',
+        viewDetails: 'View details →',
+      },
+    }),
+    productDetail: studioPage({
+      fields: {
+        overview: 'Product Overview',
+        activeIngredient: 'Active ingredient / variety',
+        sizes: 'Sizes',
+        buy: 'Where to Buy',
+        buyTo: '/where-to-buy',
+        packshot: 'Product packshot',
+        specCrop: 'Crop',
+        specProduct: 'Product',
+        specCategory: 'Category',
+        specRegistration: 'Registration',
+        specSizes: 'Available sizes',
+        specMode: 'Mode of action',
+        specMoa: 'MoA group',
+        specActive: 'Active ingredient / variety',
+        specFormulation: 'Formulation',
+        specDescription: 'Description',
+      },
+    }),
+    home: studioPage({
+      fields: {
+        searchHelper: 'Search crops, products, farming tips, or solutions...',
+        popularLabel: 'Popular searches:',
+        popular: 'Rice, Corn, Upland Vegetables',
+        farmersCta: 'Visit our Facebook page',
+        farmersCtaUrl: 'https://www.facebook.com/leadsagri/',
+        viewAllNews: 'View all news',
+        viewAllNewsTo: '/news',
+        seedsCtaTo: '/hybrid-rice-seeds',
+        dealerCtaTo: '/where-to-buy',
+        dealerSelect: 'Select your province or municipality',
+        dealerChoose: 'Choose your location',
+        dealerChooseTo: '/where-to-buy',
+        noSuggestions: 'No matching results. Try another keyword.',
+      },
+    }),
+    cropJourney: studioPage({
+      fields: {
+        journeyTitle: 'Your Crop Journey',
+        journeyText: 'Select a growing stage to see its purpose, key crop challenges, and relevant LEADS Agri products.',
+        viewDetails: 'View details →',
+      },
+    }),
+    hybrid: studioPage({
+      title: 'Hybrid Rice Seeds',
+      summary: 'Quality seeds for a promising harvest.',
+      image: homeBands[0] || '',
+      fields: {
+        explore: 'Explore Seed Varieties',
+        type: 'Hybrid Rice Seed',
+        viewDetails: 'View details →',
+        bannerAlt: 'Magandang Ani, Nagsisimula sa Tamang Binhi.',
+      },
+    }),
+    hybridDetail: studioPage({
+      fields: {
+        overview: 'Variety Overview',
+        registration: 'Registration',
+        size: 'Pack size',
+        buy: 'Where to Buy',
+        buyTo: '/where-to-buy',
+        packshot: 'Seed packshot',
+        summary: 'Hybrid rice seed',
+        specCrop: 'Crop',
+        specProduct: 'Product',
+        specCategory: 'Category',
+        specRegistration: 'Registration',
+        specSizes: 'Available sizes',
+        specMode: 'Mode of action',
+        specMoa: 'MoA group',
+        specActive: 'Active ingredient / variety',
+        specFormulation: 'Formulation',
+        specDescription: 'Description',
+      },
+    }),
+    boss: studioPage({
+      title: 'Boss ng Bukid',
+      summary: 'Ang magsasaka ang Boss ng kanyang bukid. LEADS kaagapay.',
+      image: bossImage,
+      ctaLabel: 'Register Now',
+      ctaTo: 'https://digisaka.app/forms/seed-distribution',
+      fields: {
+        breadcrumb: 'Boss ng Bukid',
+        alt: 'Boss ng Bukid. Ang magsasaka ang Boss ng kanyang bukid. LEADS kaagapay.',
+      },
+    }),
+    tips: studioPage({
+      title: tipsIntro.title,
+      summary: tipsIntro.text,
+      fields: {
+        explore: 'Explore Tips',
+      },
+    }),
+    tipDetail: studioPage({
+      fields: {
+        findTips: 'Find Tips for Your Crop',
+        findTipsText: 'Search by problem, symptom, or farming concern.',
+        searchPlaceholder: 'Search problem or keyword',
+        related: 'related LEADS Agri products',
+        empty: 'No matching products for this topic yet. Try another keyword.',
+        otherTips: 'Other Kaagapay Tips',
+        viewDetails: 'View details →',
+      },
+    }),
+    news: studioPage({
+      title: newsIntro.title,
+      summary: newsIntro.text,
+      fields: {
+        viewAll: 'View all news',
+        readMore: 'Read more',
+      },
+    }),
+    newsDetail: studioPage({
+      fields: {
+        back: 'Back to news',
+        backTo: '/news',
+      },
+    }),
+    about: studioPage({
+      title: 'About LEADS Agri',
+      summary: '30 Years of Growing Together',
+      image: banners[1] || banners[0] || '',
+      body: 'Every farm has unique needs. From choosing the right crop solution to managing challenges in the field, LEADS Agri helps Filipino farmers find practical information for every growing stage.',
+      blocks: aboutStory.map(block => ({ ...block })),
+    }),
+    contact: studioPage({
+      title: 'Contact Us',
+      summary: 'We\'re here to help.',
+      fields: {
+        fullName: 'Full Name',
+        email: 'Email Address',
+        mobile: 'Mobile Number',
+        province: 'Province',
+        city: 'City / Municipality',
+        inquiryType: 'Inquiry type',
+        topics: 'Product Information | Dealer Inquiry | Boss ng Bukid | Partnership | General Inquiry',
+        message: 'Your Message',
+        consent: 'I agree to the processing of my information for this inquiry.',
+        submit: 'Submit Inquiry',
+        success: 'This preview stores the inquiry on the page only. Connect it to the Laravel API when the contact endpoint is ready.',
+      },
+    }),
+    whereToBuy: studioPage({
+      title: 'Where to Buy',
+      summary: 'Find a LEADS Agri dealer near you.',
+      fields: {
+        region: 'Region',
+        province: 'Province',
+        city: 'City / Municipality',
+        find: 'Find Dealers',
+        clear: 'Clear Filters',
+        notice: 'Select your location to find dealers.',
+        empty: 'No dealers found in your selected location.',
+        showing: 'Showing the first 100 of',
+        results: 'dealers.',
+      },
+    }),
+    search: studioPage({
+      title: 'Search results',
+      summary: 'Search crops, products, and farming information.',
+      fields: {
+        placeholder: 'Search crops, products, and farming information.',
+        search: 'Search',
+        noResults: 'No matching results. Try another keyword.',
+        viewDetails: 'View details →',
+        filterAll: 'All',
+        filterCrops: 'Crop Solutions',
+        filterProducts: 'Products',
+        filterSeeds: 'Hybrid Rice Seeds',
+        filterTips: 'Kaagapay Tips',
+        filterNews: 'News',
+      },
+    }),
+    careers: studioPage({
+      title: 'Careers',
+      summary: 'Grow with the team that grows with Filipino farmers.',
+      body: 'Career openings will be published here. For now, send your interest through the contact page and choose Partnership or a general inquiry.',
+      ctaLabel: 'Contact Us',
+      ctaTo: '/contact-us',
+    }),
+  },
+})
+
+function applyStudioSettings(value: StudioSettings) {
+  if (value.theme) Object.assign(studio.theme, value.theme)
+  if (value.header) {
+    const navLinks = (value.header as StudioHeader).nav
+    Object.assign(studio.header, value.header)
+    if (Array.isArray(navLinks)) replaceArray(studio.header.nav, navLinks)
+  }
+  if (value.footer) Object.assign(studio.footer, value.footer)
+  if (value.pages) {
+    for (const [key, page] of Object.entries(value.pages)) {
+      const target = studio.pages[key]
+      if (!target || !page) continue
+
+      const currentFields = { ...target.fields }
+      Object.assign(target, page)
+      target.fields = { ...currentFields, ...(page.fields || {}) }
+      if (Array.isArray(page.blocks)) replaceArray(target.blocks, page.blocks)
+    }
+  }
+}
+
+const baseContent = JSON.parse(JSON.stringify({
+  slides,
+  solutions,
+  crops,
+  seedsIntro,
+  seeds,
+  tipsIntro,
+  tips,
+  farmers,
+  dealerIntro,
+  newsIntro,
+  newsCards,
+  searchPlaceholder: searchPlaceholder.value,
+  footerContent,
+  products,
+  catalogProducts,
+  dealerRows,
+  dealerList,
+  builderLayout,
+  studio,
+}))
+
+/**
+ * Restore the bundled content before applying a fresh API response. This keeps
+ * SSR state request-safe and makes deleted overrides revert correctly.
+ */
+export function resetContentOverrides() {
+  const base = JSON.parse(JSON.stringify(baseContent)) as typeof baseContent
+
+  replaceArray(builderLayout, base.builderLayout)
+  replaceArray(slides, base.slides)
+  Object.assign(solutions, base.solutions)
+  replaceArray(crops, base.crops)
+  Object.assign(seedsIntro, base.seedsIntro)
+  replaceArray(seeds, base.seeds)
+  Object.assign(tipsIntro, base.tipsIntro)
+  replaceArray(tips, base.tips)
+  Object.assign(farmers, base.farmers)
+  Object.assign(dealerIntro, base.dealerIntro)
+  Object.assign(newsIntro, base.newsIntro)
+  replaceArray(newsCards, base.newsCards)
+  searchPlaceholder.value = base.searchPlaceholder
+  Object.assign(footerContent, base.footerContent)
+  replaceArray(products, base.products)
+  replaceArray(catalogProducts, base.catalogProducts)
+  replaceArray(dealerRows, base.dealerRows)
+  replaceArray(dealerList, base.dealerList)
+  for (const key of Object.keys(articleOverrides)) delete articleOverrides[key]
+
+  Object.assign(studio.theme, base.studio.theme)
+  Object.assign(studio.header, {
+    ...base.studio.header,
+    nav: base.studio.header.nav.map((link: FooterLink) => ({ ...link })),
+  })
+  Object.assign(studio.footer, base.studio.footer)
+  for (const [key, page] of Object.entries(base.studio.pages) as [string, StudioPage][]) {
+    if (!studio.pages[key]) continue
+    Object.assign(studio.pages[key], {
+      ...page,
+      fields: { ...page.fields },
+      blocks: page.blocks.map(block => ({ ...block })),
+    })
+  }
+}
+
+export interface HomepageSettings {
+  solutions: { title: string, text: string }
+  seeds: { title: string, text: string, cta: string }
+  seedCards: CardItem[]
+  tips: { title: string, text: string }
+  farmers: { title: string, text: string }
+  dealer: { title: string, text: string, cta: string }
+  news: { title: string, text: string }
+  searchPlaceholder: string
+}
+
+export interface NewsSettings {
+  cards: CardItem[]
+  articles: NewsArticle[]
+}
+
+export interface FooterSettings {
+  about: string
+  subscribe: string
+  quickLinks: FooterLink[]
+  socials: SocialLink[]
+}
+
+export interface BuilderSettings {
+  layout: string[]
+}
+
+export interface ContentOverrides {
+  builder?: BuilderSettings
+  studio?: StudioSettings
+  hero?: { slides: Slide[] }
+  homepage?: HomepageSettings
+  crops?: CardItem[]
+  tips?: CardItem[]
+  news?: NewsSettings
+  products?: Row[]
+  dealers?: Dealer[]
+  footer?: FooterSettings
+}
+
+function replaceArray<T>(target: T[], source: T[]) {
+  target.splice(0, target.length, ...source)
+}
+
+/**
+ * Apply content published from the admin app. Every value is optional, so a
+ * failed or partial content response always falls back to the bundled data.
+ */
+export function applyContentOverrides(overrides: Record<string, unknown>) {
+  const builder = overrides.builder as ContentOverrides['builder']
+  if (builder && Array.isArray(builder.layout)) applyBuilderLayout(builder.layout)
+
+  const studioOverride = overrides.studio as ContentOverrides['studio']
+  if (studioOverride) applyStudioSettings(studioOverride)
+
+  const hero = overrides.hero as ContentOverrides['hero']
+  if (hero?.slides?.length) replaceArray(slides, hero.slides)
+
+  const homepage = overrides.homepage as ContentOverrides['homepage']
+  if (homepage) {
+    if (homepage.solutions) Object.assign(solutions, homepage.solutions)
+    if (homepage.seeds) Object.assign(seedsIntro, homepage.seeds)
+    if (Array.isArray(homepage.seedCards)) replaceArray(seeds, homepage.seedCards)
+    if (homepage.tips) Object.assign(tipsIntro, homepage.tips)
+    if (homepage.farmers) Object.assign(farmers, homepage.farmers)
+    if (homepage.dealer) Object.assign(dealerIntro, homepage.dealer)
+    if (homepage.news) Object.assign(newsIntro, homepage.news)
+    if (typeof homepage.searchPlaceholder === 'string') {
+      searchPlaceholder.value = homepage.searchPlaceholder
+    }
+  }
+
+  if (Array.isArray(overrides.crops)) replaceArray(crops, overrides.crops as CardItem[])
+  if (Array.isArray(overrides.tips)) replaceArray(tips, overrides.tips as CardItem[])
+
+  const news = overrides.news as ContentOverrides['news']
+  if (news) {
+    if (Array.isArray(news.cards)) replaceArray(newsCards, news.cards)
+    if (Array.isArray(news.articles)) {
+      for (const key of Object.keys(articleOverrides)) delete articleOverrides[key]
+      for (const article of news.articles) {
+        if (article.to) articleOverrides[article.to] = article
+      }
+    }
+  }
+
+  if (Array.isArray(overrides.products)) {
+    const rows = overrides.products as Row[]
+    replaceArray(products, rows)
+    replaceArray(catalogProducts, rows.filter(row => String(row[16] || '').startsWith('/')))
+  }
+
+  if (Array.isArray(overrides.dealers)) {
+    const list = overrides.dealers as Dealer[]
+    replaceArray(dealerList, list)
+    replaceArray(dealerRows, list.map(dealer => [
+      dealer.region,
+      dealer.province,
+      dealer.city,
+      dealer.name,
+      dealer.address,
+      '',
+    ]))
+  }
+
+  const footer = overrides.footer as ContentOverrides['footer']
+  if (footer) {
+    if (typeof footer.about === 'string') footerContent.about = footer.about
+    if (typeof footer.subscribe === 'string') footerContent.subscribe = footer.subscribe
+    if (Array.isArray(footer.quickLinks)) replaceArray(footerContent.quickLinks, footer.quickLinks)
+    if (Array.isArray(footer.socials)) replaceArray(footerContent.socials, footer.socials)
+  }
+}

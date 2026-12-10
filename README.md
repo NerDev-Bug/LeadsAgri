@@ -115,12 +115,52 @@ npm run dev
 
 The homepage requests `GET /api/health` and shows whether the API responded with `{ "status": "ok" }`.
 
+## Admin Content Studio
+
+The website content can be edited at **http://localhost:3000/admin**.
+
+Create or refresh the local administrator account after migrating:
+
+```powershell
+cd backend
+php artisan migrate
+php artisan db:seed --class=AdminUserSeeder
+```
+
+The seeded credentials come from `backend/.env`:
+
+```dotenv
+ADMIN_NAME="LEADS Agri Admin"
+ADMIN_EMAIL=admin@leadsagri.test
+ADMIN_PASSWORD=LeadsAgri2026!
+```
+
+Change `ADMIN_PASSWORD` before using this outside local development. `database/seeders/DatabaseSeeder.php` also calls the admin seeder, so `php artisan db:seed` creates both the example user and the administrator.
+
+The Content Studio is centered on one **Site Studio** module, plus focused catalog data modules:
+
+| Module | Edits |
+| --- | --- |
+| Site Studio | Drag-and-drop homepage section order, every route's page copy, header navigation, footer links/socials, colors, page background images, section artwork, and homepage CTAs. |
+| Products | Product names, categories, labels, descriptions, agronomic notes, and links. |
+| Dealers | The national dealer directory with search, pagination, add/edit/remove. |
+
+The Studio's page switcher includes Homepage, Theme & Brand, Products, Product detail, Crop journey, Hybrid Rice Seeds, Seed detail, Boss ng Bukid, Kaagapay Tips, Tip detail, News, News article, About LEADS, Contact Us, Where to Buy, Search, and Careers. The detailed card/article editors from the previous admin are still available as advanced panels from inside the relevant Studio page.
+
+Published content is stored in the `site_contents` table and exposed through `GET /api/content`. The Nuxt app loads those overrides at startup, resets to the bundled defaults per server request, and falls back to `frontend/app/data/site-content.json` when the API is unavailable. Admin image uploads are written to `backend/public/uploads/content`.
+
 ## API routes
 
 | Method | Path | Auth |
 | --- | --- | --- |
 | `GET` | `/api/health` | Public. Returns `{ "status": "ok" }`. |
+| `POST` | `/api/login` | Session login for the admin app. |
+| `POST` | `/api/logout` | `auth:sanctum`. Ends the admin session. |
 | `GET` | `/api/user` | `auth:sanctum`. Returns the authenticated user. |
+| `GET` | `/api/content` | Public. Returns published content overrides. |
+| `GET` | `/api/admin/content` | `auth:sanctum` + admin. Lists modules with revision timestamps. |
+| `PUT` | `/api/admin/content/{key}` | `auth:sanctum` + admin. Publishes one content module. |
+| `POST` | `/api/admin/media` | `auth:sanctum` + admin. Uploads an admin image. |
 | `GET` | `/sanctum/csrf-cookie` | Sets the CSRF cookie used by the Nuxt Sanctum client. |
 
 CORS allows `http://localhost:3000` with credentials. `bootstrap/app.php` calls `statefulApi()` so first-party requests from that origin use session cookies.

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { findProduct, homeBands, seeds } from '~/data/content'
+import { findProduct, seeds, studio } from '~/data/content'
 
-useHead({ title: 'Hybrid Rice Seeds | LEADS Agri' })
+const page = studio.pages.hybrid
+
+useHead({ title: `${page.title} | LEADS Agri` })
 
 const varieties = seeds.map(seed => ({
   ...seed,
@@ -11,22 +13,19 @@ const varieties = seeds.map(seed => ({
 
 <template>
   <div>
-    <PageHeading
-      title="Hybrid Rice Seeds"
-      summary="Quality seeds for a promising harvest."
-    />
+    <PageHeading page-key="hybrid" :title="page.title" :summary="page.summary" />
     <section>
-      <div class="reference-band">
-        <img :src="homeBands[0]" alt="Magandang Ani, Nagsisimula sa Tamang Binhi.">
+      <div v-if="page.image" class="reference-band">
+        <img :src="page.image" :alt="page.fields.bannerAlt">
       </div>
-      <h2>Explore Seed Varieties</h2>
+      <h2>{{ page.fields.explore }}</h2>
       <div class="grid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
         <NuxtLink v-for="seed in varieties" :key="seed.to" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="seed.to">
           <div class="inside">
-            <small>Hybrid Rice Seed</small>
+            <small>{{ page.fields.type }}</small>
             <h3>{{ seed.title }}</h3>
             <p>{{ seed.details }}</p>
-            <b>View details →</b>
+            <b>{{ page.fields.viewDetails }}</b>
           </div>
         </NuxtLink>
       </div>

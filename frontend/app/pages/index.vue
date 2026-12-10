@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   asset,
+  builderLayout,
   crops,
   dealerIntro,
   farmers,
@@ -8,7 +9,9 @@ import {
   homeBands,
   newsCards,
   newsIntro,
+  seedsIntro,
   solutions,
+  studio,
   tips,
   tipsIntro,
 } from '~/data/content'
@@ -29,17 +32,27 @@ function rotateFarmerVideos(direction: number) {
   if (!farmerVideos.length) return
   farmerVideoOffset.value = (farmerVideoOffset.value + direction + farmerVideos.length) % farmerVideos.length
 }
+
+function sectionOrder(key: string) {
+  const index = builderLayout.indexOf(key)
+  return index === -1 ? 99 : index
+}
+
+function isLastSection(key: string) {
+  return builderLayout[builderLayout.length - 1] === key
+}
 </script>
 
 <template>
   <div>
     <HeroCarousel />
     <SearchPanel />
-    <div class="homebg">
+    <div class="homebg flex flex-col">
       <section
         id="solutions-by-crop"
         class="homecrop max-[639px]:grid-cols-1 max-[639px]:h-auto min-[640px]:grid-cols-[minmax(0,22fr)_minmax(0,78fr)]! min-[640px]:pb-0!"
         :class="section"
+        :style="{ order: sectionOrder('solutions') }"
       >
         <div>
           <h2 class="max-[1100px]:text-[clamp(24px,3vw,40px)]">{{ solutions.title }}</h2>
@@ -59,13 +72,13 @@ function rotateFarmerVideos(direction: number) {
       <section
         id="hybrid-rice-seeds"
         class="wideband max-[1100px]:h-auto max-[1100px]:grid-cols-1 max-[1100px]:bg-cover! max-[1100px]:bg-center! min-[1101px]:pt-[3.1vw]! min-[1101px]:pb-[3.1vw]! min-[1101px]:pl-[7.5%]!"
-        :style="{ backgroundImage: `url(${asset('seedField')})` }"
+        :style="{ backgroundImage: `url(${studio.theme.seedBand || asset('seedField')})`, order: sectionOrder('seeds') }"
       >
         <div class="relative z-10 min-[1101px]:mt-[1.8vw]">
-          <h2>Magandang Ani, Nagsisimula sa Tamang Binhi.</h2>
-          <p class="min-[1101px]:max-w-[360px]">Kilalanin ang mga hybrid rice seed varieties ng LEADS Agri na maaaring maging kaagapay ng mga magsasaka sa kanilang pagtatanim.</p>
-          <NuxtLink class="inline-flex items-center gap-2 rounded-tl-[18px] rounded-br-[18px]" :class="action" to="/hybrid-rice-seeds">
-            Explore Hybrid Rice Seeds
+          <h2>{{ seedsIntro.title }}</h2>
+          <p class="min-[1101px]:max-w-[360px]">{{ seedsIntro.text }}</p>
+          <NuxtLink class="inline-flex items-center gap-2 rounded-tl-[18px] rounded-br-[18px]" :class="action" :to="studio.pages.home.fields.seedsCtaTo">
+            {{ seedsIntro.cta }}
             <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -90,7 +103,7 @@ function rotateFarmerVideos(direction: number) {
         </div>
       </section>
 
-      <section id="kaagapay-tips" class="tipband max-[1100px]:h-auto max-[1100px]:min-h-0" :class="section" :style="{ backgroundImage: `url(${asset('tipbg')})` }">
+      <section id="kaagapay-tips" class="tipband max-[1100px]:h-auto max-[1100px]:min-h-0" :class="section" :style="{ backgroundImage: `url(${studio.theme.tipsBand || asset('tipbg')})`, order: sectionOrder('tips') }">
         <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ tipsIntro.title }}</h2>
         <p class="max-[1100px]:max-w-none max-[1100px]:text-[15px]">{{ tipsIntro.text }}</p>
         <div class="tiles tipsgrid max-[1100px]:w-full max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2">
@@ -105,8 +118,8 @@ function rotateFarmerVideos(direction: number) {
         </div>
       </section>
 
-      <section id="digisaka" class="reference-band animate-rise">
-        <img :src="homeBands[1]" alt="More farming information at Digisaka. Download Digisaka">
+      <section id="digisaka" class="reference-band animate-rise" :style="{ order: sectionOrder('digisaka') }">
+        <img :src="studio.theme.digisakaBand || homeBands[1]" alt="More farming information at Digisaka. Download Digisaka">
         <a
           class="reference-hit top-[57.8%] left-[5.7%] h-[9%] w-[14.2%] transition-colors duration-200 hover:bg-white/15"
           href="https://digisaka.app"
@@ -116,17 +129,17 @@ function rotateFarmerVideos(direction: number) {
         />
       </section>
 
-      <section id="real-farmers" class="homecrop grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" :class="section">
+      <section id="real-farmers" class="homecrop grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" :class="section" :style="{ order: sectionOrder('farmers') }">
         <div class="farmer-copy">
           <h2 class="max-w-[500px] text-[clamp(32px,3.2vw,48px)] leading-[1.2] font-extrabold">{{ farmers.title }}</h2>
           <p class="max-w-[440px] text-[clamp(16px,1.65vw,24px)] leading-[1.3]">{{ farmers.text }}</p>
           <a
             class="mt-6 inline-flex items-center gap-3 rounded-tl-[18px] rounded-br-[18px] bg-[#08733e] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#07552e]"
-            href="https://www.facebook.com/leadsagri/"
+            :href="studio.pages.home.fields.farmersCtaUrl"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Visit our Facebook page
+            {{ studio.pages.home.fields.farmersCta }}
             <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -180,12 +193,12 @@ function rotateFarmerVideos(direction: number) {
       <section
         class="dealerband bg-[length:100%_100%] grid-cols-[32%_30%_35%] max-[1100px]:h-[34vw] max-[1100px]:grid-cols-[32%_30%_35%] max-[760px]:h-auto max-[760px]:min-h-[620px] max-[760px]:grid-cols-1 max-[760px]:overflow-x-clip"
         :class="section"
-        :style="{ backgroundImage: `url(${asset('dealerbg')})` }"
+        :style="{ backgroundImage: `url(${studio.theme.dealerBand || asset('dealerbg')})`, order: sectionOrder('dealer') }"
       >
         <div class="min-[1101px]:self-start min-[1101px]:mt-[4vw]">
           <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ dealerIntro.title }}</h2>
           <p class="max-[1100px]:text-[15px]">{{ dealerIntro.text }}</p>
-          <NuxtLink class="rounded-tl-[18px] rounded-br-[18px]" :class="[action, 'inline-flex items-center gap-2']" to="/where-to-buy">
+          <NuxtLink class="rounded-tl-[18px] rounded-br-[18px]" :class="[action, 'inline-flex items-center gap-2']" :to="studio.pages.home.fields.dealerCtaTo">
             {{ dealerIntro.cta }}
             <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -197,21 +210,25 @@ function rotateFarmerVideos(direction: number) {
           <img class="relative z-10 h-full w-full object-contain" :src="asset('map')" alt="Map of the Philippines with dealer location pins">
         </div>
         <div class="dealer-finder relative z-20 mt-[5vw] w-full max-w-[410px] self-start rounded-2xl bg-white px-5 py-5 shadow-[0_6px_20px_#17381f1a]">
-          <b class="block max-w-[150px] text-[14px] leading-[1.3] font-semibold text-[#08733e]">Select your province or municipality</b>
+          <b class="block max-w-[150px] text-[14px] leading-[1.3] font-semibold text-[#08733e]">{{ studio.pages.home.fields.dealerSelect }}</b>
           <NuxtLink
             class="mt-3 flex min-h-11 items-center gap-3 rounded-full bg-white px-5 text-[12px] text-[#222] shadow-[0_2px_12px_#00000012] transition-shadow hover:shadow-[0_4px_14px_#00000020]"
-            to="/where-to-buy"
+            :to="studio.pages.home.fields.dealerChooseTo"
           >
             <svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <circle cx="8.5" cy="8.5" r="5.25" stroke="currentColor" stroke-width="2.2" />
               <path d="m12.5 12.5 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
             </svg>
-            <span>Choose your location</span>
+            <span>{{ studio.pages.home.fields.dealerChoose }}</span>
           </NuxtLink>
         </div>
       </section>
 
-      <section id="news" :class="section" class="pb-0! min-[761px]:mb-[-5vw]!">
+      <section
+        id="news"
+        :class="[section, 'pb-0!', isLastSection('news') ? 'min-[761px]:mb-[-5vw]!' : '']"
+        :style="{ order: sectionOrder('news') }"
+      >
         <div class="mb-3 flex items-start justify-between gap-6 max-[560px]:items-end">
           <div>
             <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ newsIntro.title }}</h2>
@@ -219,9 +236,9 @@ function rotateFarmerVideos(direction: number) {
           </div>
           <NuxtLink
             class="inline-flex shrink-0 items-center gap-2 pt-1 text-[15px] font-semibold text-[#08733e] transition-colors hover:text-[#07552e] max-[560px]:text-[13px]"
-            to="/news"
+            :to="studio.pages.home.fields.viewAllNewsTo"
           >
-            View all news
+            {{ studio.pages.home.fields.viewAllNews }}
             <span class="flex size-6 items-center justify-center rounded-full bg-[#e2f0e5]">
               <svg class="block size-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M7.25 4.5 12.75 10l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />

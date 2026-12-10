@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { catalogProducts, tipBySlug, tips } from '~/data/content'
+import { catalogProducts, studio, tipBySlug, tips } from '~/data/content'
 
+const page = studio.pages.tipDetail
 const route = useRoute()
 const tip = tipBySlug(String(route.params.slug))
 
@@ -24,31 +25,31 @@ const related = computed(() => {
 
 <template>
   <div>
-    <PageHeading :title="tip.title" :summary="tip.text" />
+    <PageHeading page-key="tipDetail" :title="tip.title" :summary="tip.text" />
     <section>
       <div class="topichead max-[860px]:grid max-[860px]:grid-cols-1">
         <img :src="tip.image" :alt="tip.title">
         <div>
-          <h2>Find Tips for Your Crop</h2>
-          <p>Search by problem, symptom, or farming concern.</p>
+          <h2>{{ page.fields.findTips }}</h2>
+          <p>{{ page.fields.findTipsText }}</p>
         </div>
       </div>
       <div class="toolbar max-[860px]:[&_input]:min-w-0 max-[860px]:[&_input]:flex-[1_1_160px]">
-        <input v-model="query" placeholder="Search problem or keyword">
+        <input v-model="query" :placeholder="page.fields.searchPlaceholder">
       </div>
-      <p>{{ related.length }} related LEADS Agri products</p>
+      <p>{{ related.length }} {{ page.fields.related }}</p>
       <div class="grid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
         <NuxtLink v-for="row in related" :key="String(row[16])" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="String(row[16])">
           <div class="inside">
             <small>{{ row[2] }}</small>
             <h3>{{ row[1] }}</h3>
             <p>{{ row[10] }}</p>
-            <b>View details →</b>
+            <b>{{ page.fields.viewDetails }}</b>
           </div>
         </NuxtLink>
       </div>
-      <p v-if="!related.length">No matching products for this topic yet. Try another keyword.</p>
-      <h2>Other Kaagapay Tips</h2>
+      <p v-if="!related.length">{{ page.fields.empty }}</p>
+      <h2>{{ page.fields.otherTips }}</h2>
       <div class="tiles tipsgrid w-full max-[860px]:grid-cols-2">
         <NuxtLink v-for="item in tips" :key="item.to" class="card group transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="item.to">
           <img class="transition duration-500 group-hover:scale-[1.06]" :src="item.image" :alt="item.title">

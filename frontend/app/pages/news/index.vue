@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { newsCards, newsIntro } from '~/data/content'
+import { newsCards, studio } from '~/data/content'
 
-useHead({ title: 'News & Updates | LEADS Agri' })
+const page = studio.pages.news
+
+useHead({ title: `${page.title} | LEADS Agri` })
 </script>
 
 <template>
   <div>
-    <PageHeading :title="newsIntro.title" :summary="newsIntro.text" />
+    <PageHeading page-key="news" :title="page.title" :summary="page.summary" />
     <section>
       <div class="tiles newsgrid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
         <NuxtLink v-for="article in newsCards" :key="article.to" class="card group transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="article.to">

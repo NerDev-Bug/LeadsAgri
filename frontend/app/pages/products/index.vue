@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { catalogProducts, cropNames, productCategories, stageNames, stagesFor } from '~/data/content'
+import { catalogProducts, cropNames, productCategories, stageNames, stagesFor, studio } from '~/data/content'
 
-useHead({ title: 'All LEADS Products | LEADS Agri' })
+const page = studio.pages.products
+
+useHead({ title: `${page.title} | LEADS Agri` })
 
 const query = ref('')
 const crop = ref('')
@@ -32,22 +34,23 @@ const results = computed(() => {
 <template>
   <div>
     <PageHeading
-      title="All LEADS Products"
-      summary="Browse LEADS Agri products and find information suited to your crop and farming needs."
+      page-key="products"
+      :title="page.title"
+      :summary="page.summary"
     />
     <section>
       <div class="toolbar max-[860px]:[&_input]:min-w-0 max-[860px]:[&_input]:flex-[1_1_160px] max-[860px]:[&_select]:min-w-0 max-[860px]:[&_select]:flex-[1_1_160px]">
-        <input v-model="query" placeholder="Search products">
+        <input v-model="query" :placeholder="page.fields.search">
         <select v-model="crop">
-          <option value="">All crops</option>
+          <option value="">{{ page.fields.allCrops }}</option>
           <option v-for="name in crops" :key="name">{{ name }}</option>
         </select>
         <select v-model="category">
-          <option value="">All categories</option>
+          <option value="">{{ page.fields.allCategories }}</option>
           <option v-for="name in categories" :key="name">{{ name }}</option>
         </select>
         <select v-model="stage">
-          <option value="">All crop stages</option>
+          <option value="">{{ page.fields.allStages }}</option>
           <option v-for="name in stages" :key="name">{{ name }}</option>
         </select>
       </div>
@@ -57,11 +60,11 @@ const results = computed(() => {
             <small>{{ row[2] }}</small>
             <h3>{{ row[1] }}</h3>
             <p>{{ row[10] }}</p>
-            <b>View details →</b>
+            <b>{{ page.fields.viewDetails }}</b>
           </div>
         </NuxtLink>
       </div>
-      <p v-if="!results.length">No results</p>
+      <p v-if="!results.length">{{ page.fields.noResults }}</p>
     </section>
   </div>
 </template>

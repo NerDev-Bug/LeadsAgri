@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { asset, cropBySlug, stagesFor } from '~/data/content'
+import { asset, cropBySlug, stagesFor, studio } from '~/data/content'
 
+const page = studio.pages.cropJourney
 const route = useRoute()
 const crop = cropBySlug(String(route.params.crop))
 
@@ -25,11 +26,11 @@ const grouped = computed(() => {
 
 <template>
   <div>
-    <PageHeading :title="`${selected.title} Solutions`" :summary="selected.text" />
+    <PageHeading page-key="cropJourney" :title="`${selected.title} Solutions`" :summary="selected.text" />
     <section>
       <img v-if="asset(selected.title)" class="cropbanner transition duration-500" :src="asset(selected.title)" :alt="selected.title">
-      <h2>Your Crop Journey</h2>
-      <p>Select a growing stage to see its purpose, key crop challenges, and relevant LEADS Agri products.</p>
+      <h2>{{ page.fields.journeyTitle }}</h2>
+      <p>{{ page.fields.journeyText }}</p>
       <details v-for="[stage, group] in grouped" :key="stage" open>
         <summary class="bg-[#eaf3e5] p-4 font-bold">{{ stage }}</summary>
         <p>{{ group.summary }}</p>
@@ -39,7 +40,7 @@ const grouped = computed(() => {
               <small>{{ item.category }}</small>
               <h3>{{ item.name }}</h3>
               <p>{{ item.description }}</p>
-              <b>View details →</b>
+              <b>{{ page.fields.viewDetails }}</b>
             </div>
           </NuxtLink>
         </div>

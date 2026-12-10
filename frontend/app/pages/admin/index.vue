@@ -1,0 +1,229 @@
+<script setup lang="ts">
+import {
+  builderLayout,
+  catalogProducts,
+  dealerList,
+  logo,
+  slides,
+} from '~/data/content'
+import type { AdminUser } from '~/types/admin'
+
+definePageMeta({
+  layout: 'admin',
+  middleware: 'admin',
+})
+
+useHead({ title: 'Content Studio | LEADS Agri' })
+
+const { user, logout } = useSanctumAuth<AdminUser>()
+const { index } = useAdminContent()
+
+const activity = ref<{ key: string, label: string, updated: string }[]>([])
+
+const labels: Record<string, string> = {
+  builder: 'Homepage layout',
+  studio: 'Site theme & pages',
+  hero: 'Hero slides',
+  homepage: 'Homepage sections',
+  crops: 'Crop solutions',
+  tips: 'Kaagapay Tips',
+  news: 'News & articles',
+  products: 'Products',
+  dealers: 'Dealers',
+  footer: 'Footer',
+}
+
+const initials = computed(() => {
+  const name = user.value?.name || 'Admin'
+  return name.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join('')
+})
+
+const stats = computed(() => [
+  { label: 'Sections', value: builderLayout.length + 2 },
+  { label: 'Products', value: catalogProducts.length },
+  { label: 'Dealers', value: dealerList.length },
+  { label: 'Hero slides', value: slides.length },
+])
+
+const groups = computed(() => [
+  {
+    title: 'Website studio',
+    description: 'Every page, link, image, and color in one workspace.',
+    items: [
+      { title: 'Site Studio', description: 'Drag-and-drop homepage layout plus editors for every route.', to: '/admin/builder', icon: 'layout', meta: 'All pages', tone: 'green' as const },
+      { title: 'Theme & Brand', description: 'Colors, backgrounds, header navigation, and footer styling.', to: '/admin/builder?view=theme', icon: 'sparkle', meta: 'Global styles', tone: 'deep' as const },
+    ],
+  },
+  {
+    title: 'Product catalog',
+    description: 'The searchable agricultural catalog and dealer network.',
+    items: [
+      { title: 'Products', description: 'Crop solutions, product details, labels, and links.', to: '/admin/products', icon: 'package', meta: `${catalogProducts.length} products`, tone: 'lime' as const },
+      { title: 'Dealers', description: 'The national dealer directory used by Where to Buy.', to: '/admin/dealers', icon: 'pin', meta: `${dealerList.length} dealers`, tone: 'green' as const },
+    ],
+  },
+])
+
+async function signOut() {
+  await logout()
+}
+
+onMounted(async () => {
+  try {
+    const records = await index()
+    const nextActivity: { key: string, label: string, updated: string }[] = []
+
+    for (const record of records) {
+      if (!record.updated_at) continue
+      nextActivity.push({
+        key: record.key,
+        label: labels[record.key] || record.key,
+        updated: record.updated_at,
+      })
+    }
+
+    activity.value = nextActivity.sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 5)
+  }
+  catch {
+    // The dashboard still works without publishing metadata.
+  }
+})
+
+function formatDate(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+
+  return date.toLocaleString('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+</script>
+
+<template>
+  <div class="admin-container">
+    <header class="admin-topbar">
+      <div class="admin-brandline">
+        <img :src="logo" alt="LEADS Agri">
+        <span class="admin-brand-badge">
+          <AdminIcon name="sparkle" :size="12" />
+          Content Studio
+        </span>
+      </div>
+
+      <div class="admin-topbar-actions">
+        <NuxtLink class="admin-btn admin-btn-ghost admin-btn-sm" to="/" target="_blank">
+          View website
+          <AdminIcon name="external" :size="14" />
+        </NuxtLink>
+        <div class="admin-account">
+          <span class="admin-avatar">{{ initials }}</span>
+          <span class="admin-account-copy">
+            <span class="admin-account-name">{{ user?.name }}</span>
+            <span class="admin-account-role">Administrator</span>
+          </span>
+          <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Sign out" title="Sign out" @click="signOut">
+            <AdminIcon name="logout" :size="16" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="admin-hub-intro">
+      <div class="admin-hero-card">
+        <div class="admin-eyebrow">
+          <AdminIcon name="shield" :size="13" />
+          Publishing dashboard
+        </div>
+        <h1>Welcome back.</h1>
+        <p>
+          Pick a module to update the website. Everything you publish here is reflected on the public pages
+          without rebuilding the site.
+        </p>
+        <div class="admin-hero-actions">
+          <NuxtLink class="admin-btn admin-btn-soft" to="/">
+            <AdminIcon name="external" :size="15" />
+            Open live site
+          </NuxtLink>
+          <NuxtLink class="admin-btn admin-btn-ghost" to="/admin/builder">
+            <AdminIcon name="layout" :size="15" />
+            Open Site Studio
+          </NuxtLink>
+        </div>
+      </div>
+
+      <div class="admin-stat-grid">
+        <div v-for="stat in stats" :key="stat.label" class="admin-stat-card">
+          <strong>{{ stat.value }}</strong>
+          <span>{{ stat.label }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section v-for="group in groups" :key="group.title" class="admin-module-group">
+      <div class="admin-group-heading">
+        <div>
+          <h2>{{ group.title }}</h2>
+          <p>{{ group.description }}</p>
+        </div>
+      </div>
+      <div class="admin-module-grid">
+        <AdminModuleCard
+          v-for="item in group.items"
+          :key="item.to"
+          :title="item.title"
+          :description="item.description"
+          :to="item.to"
+          :icon="item.icon"
+          :meta="item.meta"
+          :tone="item.tone"
+        />
+      </div>
+    </section>
+
+    <section class="admin-module-group">
+      <div class="admin-grid-2" style="align-items: start;">
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2>Recent publishing activity</h2>
+              <p>Latest modules saved from the studio.</p>
+            </div>
+            <AdminIcon name="refresh" :size="16" style="color: #71906f;" />
+          </div>
+          <div class="admin-panel-body">
+            <div v-if="activity.length" class="admin-recent">
+              <div v-for="item in activity" :key="item.key" class="admin-recent-row">
+                <strong>{{ item.label }}</strong>
+                <span>{{ formatDate(item.updated) }}</span>
+              </div>
+            </div>
+            <p v-else class="admin-help" style="margin: 0;">
+              No published overrides yet. The website is currently using the bundled content defaults.
+            </p>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2>Publishing checklist</h2>
+              <p>A quick sanity check before going live.</p>
+            </div>
+            <AdminIcon name="check" :size="16" style="color: #3c9b5c;" />
+          </div>
+          <div class="admin-panel-body">
+            <ul class="admin-help" style="display: grid; gap: 9px; margin: 0; padding-left: 18px;">
+              <li>Preview the public page after editing a module.</li>
+              <li>Keep product claims aligned with approved labels.</li>
+              <li>Check dealer addresses against the approved list.</li>
+              <li>Use short, farmer-friendly headlines and CTAs.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>

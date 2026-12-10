@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { aboutStory, banners } from '~/data/content'
+import { studio } from '~/data/content'
 
-useHead({ title: 'About LEADS Agri' })
+const page = studio.pages.about
+
+useHead({ title: `${page.title} | LEADS Agri` })
 </script>
 
 <template>
   <div>
-    <PageHeading title="About LEADS Agri" summary="30 Years of Growing Together" />
+    <PageHeading page-key="about" :title="page.title" :summary="page.summary" />
     <section>
-      <img class="w-full rounded-[18px]" :src="banners[1] || banners[0]" alt="LEADS Agri farmers in the field">
-      <article v-for="block in aboutStory" :key="block.title">
+      <img v-if="page.image" class="w-full rounded-[18px]" :src="page.image" alt="LEADS Agri farmers in the field">
+      <article v-for="block in page.blocks" :key="block.title">
         <h2>{{ block.title }}</h2>
         <p>{{ block.body }}</p>
       </article>
-      <p v-if="!aboutStory.length">
-        Every farm has unique needs. From choosing the right crop solution to managing challenges in the field, LEADS Agri helps Filipino farmers find practical information for every growing stage.
-      </p>
+      <p v-if="!page.blocks.length">{{ page.body }}</p>
     </section>
   </div>
 </template>

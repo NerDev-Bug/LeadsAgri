@@ -36,6 +36,62 @@
   transform: translateY(-10px);
 }
 
+/* Site Studio theme tokens. Unlayered rules intentionally win over utility colors. */
+.leads-site {
+  background: var(--leads-page-bg);
+  color: var(--leads-body);
+}
+
+.leads-site .btn {
+  background: var(--leads-primary);
+}
+
+.leads-site .btn:hover {
+  background: var(--leads-primary-dark);
+}
+
+.leads-site .pagehead {
+  background: linear-gradient(110deg, var(--leads-soft), var(--leads-page-bg));
+}
+
+.leads-site .pagehead h1,
+.leads-site .homebg h2,
+.leads-site main section > h2 {
+  color: var(--leads-heading);
+}
+
+.leads-site .chip {
+  background: var(--leads-soft);
+  color: var(--leads-primary-dark);
+}
+
+.leads-site .header-cta {
+  background: var(--leads-primary);
+}
+
+.leads-site .header-cta:hover {
+  background: var(--leads-primary-dark);
+}
+
+.leads-site header nav a::after {
+  background: var(--leads-accent);
+}
+
+.leads-site header nav a[aria-current="page"]::after {
+  background: var(--leads-primary);
+}
+
+.leads-site .pagehead a,
+.leads-site .card b,
+.leads-site .card h3 {
+  color: var(--leads-primary);
+}
+
+.leads-site .card .chev {
+  background: var(--leads-soft);
+  color: var(--leads-primary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

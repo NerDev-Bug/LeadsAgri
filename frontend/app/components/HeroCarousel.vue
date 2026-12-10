@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { slides } from '~/data/content'
+import { banners, slides } from '~/data/content'
 
 const active = ref(0)
 let timer: ReturnType<typeof setInterval> | undefined
@@ -34,7 +34,7 @@ onUnmounted(stop)
       :key="item.label"
       class="hero-slide absolute inset-0 bg-contain bg-center bg-no-repeat [transition:opacity_0.8s_ease,transform_7s_linear] max-[860px]:bg-cover max-[860px]:bg-[center_35%]"
       :class="index === active ? 'z-[1] scale-100 opacity-100 pointer-events-auto' : 'scale-105 opacity-0 pointer-events-none'"
-      :style="{ backgroundImage: `url(${item.image})` }"
+      :style="{ backgroundImage: `url(${item.image || banners[index] || banners[0]})` }"
       :aria-hidden="index !== active"
       :inert="index !== active"
     >

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { tips, tipsIntro } from '~/data/content'
+import { studio, tips } from '~/data/content'
 
-useHead({ title: 'Kaagapay Tips | LEADS Agri' })
+const page = studio.pages.tips
+
+useHead({ title: `${page.title} | LEADS Agri` })
 </script>
 
 <template>
   <div>
-    <PageHeading :title="tipsIntro.title" :summary="tipsIntro.text" />
+    <PageHeading page-key="tips" :title="page.title" :summary="page.summary" />
     <section>
       <div class="tiles tipsgrid w-full max-[860px]:grid-cols-2">
         <NuxtLink v-for="tip in tips" :key="tip.to" class="card group transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="tip.to">

@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   ssr: true,
   devtools: { enabled: false },
   modules: ['nuxt-auth-sanctum'],
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/admin.css'],
   app: {
     head: {
       htmlAttrs: {
@@ -25,6 +25,17 @@ export default defineNuxtConfig({
   },
   sanctum: {
     baseUrl: apiBase,
+    endpoints: {
+      login: '/api/login',
+      logout: '/api/logout',
+      user: '/api/user',
+    },
+    redirect: {
+      onLogin: '/admin',
+      onLogout: '/admin/login',
+      onAuthOnly: '/admin/login',
+      onGuestOnly: '/admin',
+    },
   },
   vite: {
     plugins: [tailwindcss()],

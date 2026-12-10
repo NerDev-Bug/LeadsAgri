@@ -1,8 +1,19 @@
 <script setup lang="ts">
-useHead({ title: 'Contact Us | LEADS Agri' })
+import { studio } from '~/data/content'
+
+const page = studio.pages.contact
+
+useHead({ title: `${page.title} | LEADS Agri` })
 
 const sent = ref(false)
-const topics = ['Product Information', 'Dealer Inquiry', 'Boss ng Bukid', 'Partnership', 'General Inquiry']
+const topics = computed(() => page.fields.topics.split('|').map(topic => topic.trim()).filter(Boolean))
+const formFields = computed(() => [
+  { label: page.fields.fullName, type: 'text' },
+  { label: page.fields.email, type: 'email' },
+  { label: page.fields.mobile, type: 'text' },
+  { label: page.fields.province, type: 'text' },
+  { label: page.fields.city, type: 'text' },
+])
 
 function submit() {
   sent.value = true
@@ -11,25 +22,25 @@ function submit() {
 
 <template>
   <div>
-    <PageHeading title="Contact Us" summary="We're here to help." />
+    <PageHeading page-key="contact" :title="page.title" :summary="page.summary" />
     <section>
       <form class="grid max-w-[600px] gap-3" @submit.prevent="submit">
-        <label v-for="field in ['Full Name', 'Email Address', 'Mobile Number', 'Province', 'City / Municipality']" :key="field">
-          {{ field }}
-          <input class="w-full" required :type="field === 'Email Address' ? 'email' : 'text'" :placeholder="field">
+        <label v-for="field in formFields" :key="field.label">
+          {{ field.label }}
+          <input class="w-full" required :type="field.type" :placeholder="field.label">
         </label>
         <select required>
-          <option value="" disabled selected>Inquiry type</option>
+          <option value="" disabled selected>{{ page.fields.inquiryType }}</option>
           <option v-for="topic in topics" :key="topic">{{ topic }}</option>
         </select>
-        <textarea required placeholder="Your Message" />
+        <textarea required :placeholder="page.fields.message" />
         <label>
           <input type="checkbox" required>
-          I agree to the processing of my information for this inquiry.
+          {{ page.fields.consent }}
         </label>
-        <button class="transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0" type="submit">Submit Inquiry</button>
+        <button class="transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0" type="submit">{{ page.fields.submit }}</button>
       </form>
-      <p v-if="sent">This preview stores the inquiry on the page only. Connect it to the Laravel API when the contact endpoint is ready.</p>
+      <p v-if="sent">{{ page.fields.success }}</p>
     </section>
   </div>
 </template>
