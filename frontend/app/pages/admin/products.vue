@@ -59,6 +59,7 @@ function slugify(value: string) {
 function applyNameToPath() {
   if (!selected.value) return
   const row = selected.value.row
+  if (row[16]?.startsWith('/hybrid-rice-seeds/')) return
   const slug = slugify(row[1] || 'new-product') || 'new-product'
   row[16] = `/products/${slug}`
 }
@@ -96,6 +97,14 @@ function selectFirstFiltered() {
 }
 
 async function publish() {
+  for (const item of items.value) {
+    const row = item.row
+    if (!row[16] || row[16].startsWith('/products/')) {
+      const slug = slugify(row[1] || 'new-product') || 'new-product'
+      row[16] = `/products/${slug}`
+    }
+  }
+
   const names = items.value.map(item => item.row[1]?.trim() || '')
   const paths = items.value.map(item => item.row[16]?.trim() || '')
 
@@ -104,11 +113,11 @@ async function publish() {
     return
   }
   if (paths.some(path => !path.startsWith('/products/') && !path.startsWith('/hybrid-rice-seeds/'))) {
-    push('Every product link must start with /products/ or /hybrid-rice-seeds/.', 'error')
+    push('Every product needs a page link. Check the product name.', 'error')
     return
   }
   if (new Set(paths).size !== paths.length) {
-    push('Two products are using the same link. Every product needs a unique URL.', 'error')
+    push('Two products have the same page link. Give each product a different name.', 'error')
     return
   }
 
@@ -218,7 +227,8 @@ async function publish() {
               <div class="admin-grid-2">
                 <label class="admin-field">
                   <span class="admin-label">Product name</span>
-                  <input v-model="selected.row[1]" class="admin-input" type="text" placeholder="Product name">
+                  <input v-model="selected.row[1]" class="admin-input" type="text" placeholder="Product name" @change="applyNameToPath">
+                  <span class="admin-help">The page link is made from the product name.</span>
                 </label>
                 <label class="admin-field">
                   <span class="admin-label">Crop</span>
@@ -238,17 +248,6 @@ async function publish() {
                   <span class="admin-label">Photo asset name <span class="optional">optional</span></span>
                   <input v-model="selected.row[3]" class="admin-input" type="text" placeholder="Approved packshot filename">
                 </label>
-              </div>
-
-              <div class="admin-grid-2" style="align-items: end;">
-                <label class="admin-field">
-                  <span class="admin-label">Website link</span>
-                  <input v-model="selected.row[16]" class="admin-input" type="text" placeholder="/products/product-slug">
-                </label>
-                <button class="admin-btn admin-btn-ghost" type="button" @click="applyNameToPath">
-                  <AdminIcon name="link" :size="14" />
-                  Build link from name
-                </button>
               </div>
             </div>
 

@@ -51,7 +51,7 @@ const groups = computed(() => [
     description: 'Every page, link, image, and color in one workspace.',
     items: [
       { title: 'Site Studio', description: 'Drag-and-drop homepage layout plus editors for every route.', to: '/admin/builder', icon: 'layout', meta: 'All pages', tone: 'green' as const },
-      { title: 'Theme & Brand', description: 'Colors, backgrounds, header navigation, and footer styling.', to: '/admin/builder?view=theme', icon: 'sparkle', meta: 'Global styles', tone: 'deep' as const },
+      { title: 'Colors and Text', description: 'Colors, images, menu links, and text on all pages.', to: '/admin/builder?view=theme', icon: 'sparkle', meta: 'All pages', tone: 'deep' as const },
     ],
   },
   {
@@ -219,7 +219,7 @@ function formatDate(value: string) {
               <li>Preview the public page after editing a module.</li>
               <li>Keep product claims aligned with approved labels.</li>
               <li>Check dealer addresses against the approved list.</li>
-              <li>Use short, farmer-friendly headlines and CTAs.</li>
+              <li>Use short titles and button text that farmers can understand.</li>
             </ul>
           </div>
         </div>

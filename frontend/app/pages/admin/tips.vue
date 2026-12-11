@@ -16,12 +16,21 @@ const baseline = ref(JSON.stringify(items.value))
 const savedAt = ref<string | null>(null)
 const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
 
+function uniqueTipPath() {
+  let number = items.value.length + 1
+  let path = `/kaagapay-tips/new-tip-${number}`
+  while (items.value.some(item => item.to === path)) {
+    number += 1
+    path = `/kaagapay-tips/new-tip-${number}`
+  }
+  return path
+}
+
 function addTip() {
-  const number = items.value.length + 1
   items.value.push({
     title: 'New farming tip',
     text: 'Add a short, practical description for this tip.',
-    to: `/kaagapay-tips/new-tip-${number}`,
+    to: uniqueTipPath(),
     image: asset('Weeds, Pests & Diseases') || '/leads/weeds-pests-diseases.webp',
   })
 }
@@ -43,11 +52,11 @@ function remove(index: number) {
 async function publish() {
   const paths = items.value.map(item => item.to.trim())
   if (paths.some(path => !path.startsWith('/kaagapay-tips/'))) {
-    push('Every tip destination must start with /kaagapay-tips/.', 'error')
+    push('Every tip needs a page. Add the tip again.', 'error')
     return
   }
   if (new Set(paths).size !== paths.length) {
-    push('Two tips are using the same destination. Give each tip a unique link.', 'error')
+    push('Two tips use the same page. Add the tip again.', 'error')
     return
   }
 
@@ -86,7 +95,6 @@ async function publish() {
           <div class="admin-repeat-title">
             <span class="admin-order-badge">{{ index + 1 }}</span>
             <strong>{{ item.title || 'Untitled tip' }}</strong>
-            <span class="admin-repeat-meta">{{ item.to }}</span>
           </div>
           <div class="admin-repeat-actions">
             <NuxtLink class="admin-btn admin-btn-ghost admin-btn-icon" :to="item.to" target="_blank" aria-label="Open tip page">
@@ -114,12 +122,6 @@ async function publish() {
             <label class="admin-field">
               <span class="admin-label">Short description</span>
               <textarea v-model="item.text" class="admin-textarea" placeholder="What will a farmer learn from this tip?" />
-            </label>
-
-            <label class="admin-field">
-              <span class="admin-label">Tip page link</span>
-              <input v-model="item.to" class="admin-input" type="text" placeholder="/kaagapay-tips/weeds-pests-diseases">
-              <span class="admin-help">The final part becomes the page address. Keep it short and unique.</span>
             </label>
           </div>
 

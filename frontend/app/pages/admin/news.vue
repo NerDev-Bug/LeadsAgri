@@ -46,9 +46,18 @@ const baseline = ref(JSON.stringify(items.value))
 const savedAt = ref<string | null>(null)
 const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
 
+function uniqueStoryPath() {
+  let number = items.value.length + 1
+  let path = `/news/new-story-${number}`
+  while (items.value.some(item => item.card.to === path)) {
+    number += 1
+    path = `/news/new-story-${number}`
+  }
+  return path
+}
+
 function addStory() {
-  const number = items.value.length + 1
-  const to = `/news/new-story-${number}`
+  const to = uniqueStoryPath()
   const card: CardItem = {
     title: 'New story headline',
     text: 'Add a short excerpt for the news card.',
@@ -77,11 +86,11 @@ async function publish() {
   const paths = items.value.map(item => item.card.to.trim())
 
   if (paths.some(path => !path.startsWith('/news/'))) {
-    push('Every story destination must start with /news/.', 'error')
+    push('Every story needs a page. Add the story again.', 'error')
     return
   }
   if (new Set(paths).size !== paths.length) {
-    push('Two stories are using the same destination. Give each story a unique link.', 'error')
+    push('Two stories use the same page. Add the story again.', 'error')
     return
   }
 
@@ -131,7 +140,6 @@ async function publish() {
           <div class="admin-repeat-title">
             <span class="admin-order-badge">{{ index + 1 }}</span>
             <strong>{{ item.card.title || 'Untitled story' }}</strong>
-            <span class="admin-repeat-meta">{{ item.card.to }}</span>
           </div>
           <div class="admin-repeat-actions">
             <NuxtLink class="admin-btn admin-btn-ghost admin-btn-icon" :to="item.card.to" target="_blank" aria-label="Open article">
@@ -151,16 +159,10 @@ async function publish() {
 
         <div class="admin-repeat-grid">
           <div class="admin-repeat-copy">
-            <div class="admin-grid-2">
-              <label class="admin-field">
-                <span class="admin-label">Card headline</span>
-                <input v-model="item.card.title" class="admin-input" type="text" placeholder="Short card headline">
-              </label>
-              <label class="admin-field">
-                <span class="admin-label">Story link</span>
-                <input v-model="item.card.to" class="admin-input" type="text" placeholder="/news/story-slug">
-              </label>
-            </div>
+            <label class="admin-field">
+              <span class="admin-label">Card headline</span>
+              <input v-model="item.card.title" class="admin-input" type="text" placeholder="Short card headline">
+            </label>
 
             <label class="admin-field">
               <span class="admin-label">Card excerpt</span>

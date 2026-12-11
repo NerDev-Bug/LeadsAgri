@@ -17,6 +17,7 @@ const form = ref({
   quickLinks: JSON.parse(JSON.stringify(footerContent.quickLinks)) as FooterLink[],
   socials: JSON.parse(JSON.stringify(footerContent.socials)) as SocialLink[],
 })
+const destinations = useAdminDestinations()
 
 const baseline = ref(JSON.stringify(form.value))
 const savedAt = ref<string | null>(null)
@@ -51,11 +52,11 @@ function removeSocial(index: number) {
 
 async function publish() {
   if (form.value.quickLinks.some(link => !link.label.trim() || !link.to.trim())) {
-    push('Every quick link needs both a label and a destination.', 'error')
+    push('Every quick link needs a label and a page.', 'error')
     return
   }
   if (form.value.socials.some(social => !social.label.trim() || !social.href.trim())) {
-    push('Every social channel needs both a label and a URL.', 'error')
+    push('Every social link needs a site name and a profile link.', 'error')
     return
   }
 
@@ -128,8 +129,8 @@ async function publish() {
             </label>
             <div style="display: flex; gap: 7px; align-items: end;">
               <label class="admin-field" style="flex: 1;">
-                <span class="admin-label">Destination</span>
-                <input v-model="link.to" class="admin-input" type="text" placeholder="/about-us or /#solutions-by-crop">
+                <span class="admin-label">Page</span>
+                <AdminDestinationSelect v-model="link.to" :destinations="destinations" />
               </label>
               <div class="admin-repeat-actions">
                 <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Move link up" :disabled="index === 0" @click="move(form.quickLinks, index, -1)">
@@ -155,24 +156,24 @@ async function publish() {
     <div class="admin-panel">
       <div class="admin-panel-head">
         <div>
-          <h2>Social channels</h2>
+          <h2>Social media links</h2>
           <p>Official LEADS Agri accounts linked from the footer.</p>
         </div>
         <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="addSocial">
           <AdminIcon name="plus" :size="14" />
-          Add channel
+          Add link
         </button>
       </div>
       <div class="admin-panel-body">
         <div class="admin-repeat-list">
           <div v-for="(social, index) in form.socials" :key="index" class="admin-grid-2" style="align-items: end;">
             <label class="admin-field">
-              <span class="admin-label">Channel</span>
+              <span class="admin-label">Site name</span>
               <input v-model="social.label" class="admin-input" type="text" placeholder="Facebook">
             </label>
             <div style="display: flex; gap: 7px; align-items: end;">
               <label class="admin-field" style="flex: 1;">
-                <span class="admin-label">Profile URL</span>
+                <span class="admin-label">Profile link</span>
                 <input v-model="social.href" class="admin-input" type="url" placeholder="https://…">
               </label>
               <div class="admin-repeat-actions">

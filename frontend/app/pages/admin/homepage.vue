@@ -30,6 +30,10 @@ const form = ref({
   news: JSON.parse(JSON.stringify(newsIntro)),
   searchPlaceholder: searchPlaceholder.value,
 })
+const seedDestinations = useAdminDestinations(() => form.value.seedCards.map(card => ({
+  label: card.title || 'Seed variety',
+  to: card.to,
+})))
 
 const baseline = ref(JSON.stringify(form.value))
 const savedAt = ref<string | null>(null)
@@ -84,11 +88,11 @@ async function publish() {
           <p class="section-hint">The section that introduces the six crop cards.</p>
           <div class="admin-grid-2">
             <label class="admin-field">
-              <span class="admin-label">Headline</span>
+              <span class="admin-label">Title</span>
               <input v-model="form.solutions.title" class="admin-input" type="text">
             </label>
             <label class="admin-field">
-              <span class="admin-label">Supporting copy</span>
+              <span class="admin-label">Text</span>
               <textarea v-model="form.solutions.text" class="admin-textarea" />
             </label>
           </div>
@@ -109,15 +113,15 @@ async function publish() {
           <h3>Hybrid Rice Seeds band</h3>
           <div class="admin-grid-2">
             <label class="admin-field">
-              <span class="admin-label">Headline</span>
+              <span class="admin-label">Title</span>
               <input v-model="form.seeds.title" class="admin-input" type="text">
             </label>
             <label class="admin-field">
-              <span class="admin-label">Button label</span>
+              <span class="admin-label">Button text</span>
               <input v-model="form.seeds.cta" class="admin-input" type="text">
             </label>
             <label class="admin-field admin-field-full">
-              <span class="admin-label">Supporting copy</span>
+              <span class="admin-label">Text</span>
               <textarea v-model="form.seeds.text" class="admin-textarea" />
             </label>
           </div>
@@ -135,11 +139,11 @@ async function publish() {
                     <input v-model="seed.title" class="admin-input" type="text">
                   </label>
                   <label class="admin-field">
-                    <span class="admin-label">Destination</span>
-                    <input v-model="seed.to" class="admin-input" type="text" placeholder="/hybrid-rice-seeds/variety">
+                    <span class="admin-label">Link</span>
+                    <AdminDestinationSelect v-model="seed.to" :destinations="seedDestinations" />
                   </label>
                 </div>
-                <AdminImageField v-model="seed.image" label="Packshot" />
+                <AdminImageField v-model="seed.image" label="Seed image" />
               </div>
             </div>
           </div>
@@ -149,11 +153,11 @@ async function publish() {
           <h3>Kaagapay Tips band</h3>
           <div class="admin-grid-2">
             <label class="admin-field">
-              <span class="admin-label">Headline</span>
+              <span class="admin-label">Title</span>
               <input v-model="form.tips.title" class="admin-input" type="text">
             </label>
             <label class="admin-field">
-              <span class="admin-label">Supporting copy</span>
+              <span class="admin-label">Text</span>
               <textarea v-model="form.tips.text" class="admin-textarea" />
             </label>
           </div>
@@ -163,11 +167,11 @@ async function publish() {
           <h3>Real Farmers band</h3>
           <div class="admin-grid-2">
             <label class="admin-field">
-              <span class="admin-label">Headline</span>
+              <span class="admin-label">Title</span>
               <input v-model="form.farmers.title" class="admin-input" type="text">
             </label>
             <label class="admin-field">
-              <span class="admin-label">Supporting copy</span>
+              <span class="admin-label">Text</span>
               <textarea v-model="form.farmers.text" class="admin-textarea" />
             </label>
           </div>
@@ -188,15 +192,15 @@ async function publish() {
           <h3>Where to Buy band</h3>
           <div class="admin-grid-2">
             <label class="admin-field">
-              <span class="admin-label">Headline</span>
+              <span class="admin-label">Title</span>
               <input v-model="form.dealer.title" class="admin-input" type="text">
             </label>
             <label class="admin-field">
-              <span class="admin-label">Button label</span>
+              <span class="admin-label">Button text</span>
               <input v-model="form.dealer.cta" class="admin-input" type="text">
             </label>
             <label class="admin-field admin-field-full">
-              <span class="admin-label">Supporting copy</span>
+              <span class="admin-label">Text</span>
               <textarea v-model="form.dealer.text" class="admin-textarea" />
             </label>
           </div>
@@ -206,11 +210,11 @@ async function publish() {
           <h3>Latest News band</h3>
           <div class="admin-grid-2">
             <label class="admin-field">
-              <span class="admin-label">Headline</span>
+              <span class="admin-label">Title</span>
               <input v-model="form.news.title" class="admin-input" type="text">
             </label>
             <label class="admin-field">
-              <span class="admin-label">Supporting copy</span>
+              <span class="admin-label">Text</span>
               <textarea v-model="form.news.text" class="admin-textarea" />
             </label>
           </div>

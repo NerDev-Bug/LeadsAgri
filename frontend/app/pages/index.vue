@@ -45,12 +45,15 @@ function isLastSection(key: string) {
 
 <template>
   <div>
-    <HeroCarousel />
-    <SearchPanel />
+    <HeroCarousel data-studio-block="home-hero" data-studio-block-type="homeHero" data-studio-block-page="home" />
+    <SearchPanel data-studio-block="home-search" data-studio-block-type="homeSearch" data-studio-block-page="home" />
     <div class="homebg flex flex-col">
       <section
         id="solutions-by-crop"
         class="homecrop max-[639px]:grid-cols-1 max-[639px]:h-auto min-[640px]:grid-cols-[minmax(0,22fr)_minmax(0,78fr)]! min-[640px]:pb-0!"
+        data-studio-block="home-solutions"
+        data-studio-block-type="homeSolutions"
+        data-studio-block-page="home"
         :class="section"
         :style="{ order: sectionOrder('solutions') }"
       >
@@ -72,6 +75,9 @@ function isLastSection(key: string) {
       <section
         id="hybrid-rice-seeds"
         class="wideband max-[1100px]:h-auto max-[1100px]:grid-cols-1 max-[1100px]:bg-cover! max-[1100px]:bg-center! min-[1101px]:pt-[3.1vw]! min-[1101px]:pb-[3.1vw]! min-[1101px]:pl-[7.5%]!"
+        data-studio-block="home-seeds"
+        data-studio-block-type="homeSeeds"
+        data-studio-block-page="home"
         :style="{ backgroundImage: `url(${studio.theme.seedBand || asset('seedField')})`, order: sectionOrder('seeds') }"
       >
         <div class="relative z-10 min-[1101px]:mt-[1.8vw]">
@@ -103,7 +109,7 @@ function isLastSection(key: string) {
         </div>
       </section>
 
-      <section id="kaagapay-tips" class="tipband max-[1100px]:h-auto max-[1100px]:min-h-0" :class="section" :style="{ backgroundImage: `url(${studio.theme.tipsBand || asset('tipbg')})`, order: sectionOrder('tips') }">
+      <section id="kaagapay-tips" class="tipband max-[1100px]:h-auto max-[1100px]:min-h-0" data-studio-block="home-tips" data-studio-block-type="homeTips" data-studio-block-page="home" :class="section" :style="{ backgroundImage: `url(${studio.theme.tipsBand || asset('tipbg')})`, order: sectionOrder('tips') }">
         <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ tipsIntro.title }}</h2>
         <p class="max-[1100px]:max-w-none max-[1100px]:text-[15px]">{{ tipsIntro.text }}</p>
         <div class="tiles tipsgrid max-[1100px]:w-full max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2">
@@ -118,7 +124,7 @@ function isLastSection(key: string) {
         </div>
       </section>
 
-      <section id="digisaka" class="reference-band animate-rise" :style="{ order: sectionOrder('digisaka') }">
+      <section id="digisaka" class="reference-band animate-rise" data-studio-block="home-digisaka" data-studio-block-type="homeDigisaka" data-studio-block-page="home" :style="{ order: sectionOrder('digisaka') }">
         <img :src="studio.theme.digisakaBand || homeBands[1]" alt="More farming information at Digisaka. Download Digisaka">
         <a
           class="reference-hit top-[57.8%] left-[5.7%] h-[9%] w-[14.2%] transition-colors duration-200 hover:bg-white/15"
@@ -129,7 +135,7 @@ function isLastSection(key: string) {
         />
       </section>
 
-      <section id="real-farmers" class="homecrop grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" :class="section" :style="{ order: sectionOrder('farmers') }">
+      <section id="real-farmers" class="homecrop grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" data-studio-block="home-farmers" data-studio-block-type="homeFarmers" data-studio-block-page="home" :class="section" :style="{ order: sectionOrder('farmers') }">
         <div class="farmer-copy">
           <h2 class="max-w-[500px] text-[clamp(32px,3.2vw,48px)] leading-[1.2] font-extrabold">{{ farmers.title }}</h2>
           <p class="max-w-[440px] text-[clamp(16px,1.65vw,24px)] leading-[1.3]">{{ farmers.text }}</p>
@@ -192,6 +198,9 @@ function isLastSection(key: string) {
 
       <section
         class="dealerband bg-[length:100%_100%] grid-cols-[32%_30%_35%] max-[1100px]:h-[34vw] max-[1100px]:grid-cols-[32%_30%_35%] max-[760px]:h-auto max-[760px]:min-h-[620px] max-[760px]:grid-cols-1 max-[760px]:overflow-x-clip"
+        data-studio-block="home-dealer"
+        data-studio-block-type="homeDealer"
+        data-studio-block-page="home"
         :class="section"
         :style="{ backgroundImage: `url(${studio.theme.dealerBand || asset('dealerbg')})`, order: sectionOrder('dealer') }"
       >
@@ -226,6 +235,9 @@ function isLastSection(key: string) {
 
       <section
         id="news"
+        data-studio-block="home-news"
+        data-studio-block-type="homeNews"
+        data-studio-block-page="home"
         :class="[section, 'pb-0!', isLastSection('news') ? 'min-[761px]:mb-[-5vw]!' : '']"
         :style="{ order: sectionOrder('news') }"
       >

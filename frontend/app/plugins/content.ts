@@ -22,4 +22,11 @@ export default defineNuxtPlugin(async () => {
   catch {
     // Static content remains available when the API is offline.
   }
+  finally {
+    if (import.meta.client) {
+      const previewWindow = window as Window & { __LEADS_CONTENT_READY__?: boolean }
+      previewWindow.__LEADS_CONTENT_READY__ = true
+      window.dispatchEvent(new Event('leads:content-ready'))
+    }
+  }
 })

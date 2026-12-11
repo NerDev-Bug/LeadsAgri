@@ -392,6 +392,16 @@ export interface StudioTheme {
   tipsBand: string
   dealerBand: string
   digisakaBand: string
+  bodyFont: string
+  headingFont: string
+  bodySize: number
+  smallSize: number
+  buttonSize: number
+  h1Size: number
+  h2Size: number
+  h3Size: number
+  headingWeight: number
+  lineHeight: number
 }
 
 export interface StudioHeader {
@@ -414,6 +424,20 @@ export interface StudioBlock {
   body: string
 }
 
+export interface StudioPageBlock {
+  id: string
+  type: string
+  hidden: boolean
+  props: Record<string, unknown>
+}
+
+export interface StudioTextStyle {
+  fontFamily?: string
+  fontSize?: number
+  fontWeight?: number
+  lineHeight?: number
+}
+
 export interface StudioPage {
   title: string
   summary: string
@@ -424,6 +448,13 @@ export interface StudioPage {
   ctaTo: string
   fields: Record<string, string>
   blocks: StudioBlock[]
+  structure: StudioPageBlock[]
+  route: string
+  custom: boolean
+}
+
+export function studioPageBlock(id: string, type: string, props: Record<string, unknown> = {}): StudioPageBlock {
+  return { id, type, hidden: false, props }
 }
 
 export interface StudioSettings {
@@ -431,6 +462,7 @@ export interface StudioSettings {
   header: StudioHeader
   footer: StudioFooterSettings
   pages: Record<string, StudioPage>
+  textStyles: Record<string, StudioTextStyle>
 }
 
 function studioPage(page: Partial<StudioPage> = {}): StudioPage {
@@ -444,6 +476,9 @@ function studioPage(page: Partial<StudioPage> = {}): StudioPage {
     ctaTo: '',
     fields: {},
     blocks: [],
+    structure: [],
+    route: '',
+    custom: false,
     ...page,
   }
 }
@@ -466,6 +501,16 @@ export const studio = reactive<StudioSettings>({
     tipsBand: asset('tipbg'),
     dealerBand: asset('dealerbg'),
     digisakaBand: homeBands[1] || homeBands[0] || '',
+    bodyFont: 'Arial, Helvetica, sans-serif',
+    headingFont: '',
+    bodySize: 16,
+    smallSize: 13,
+    buttonSize: 15,
+    h1Size: 48,
+    h2Size: 38,
+    h3Size: 22,
+    headingWeight: 800,
+    lineHeight: 1.6,
   },
   header: {
     logo,
@@ -480,6 +525,7 @@ export const studio = reactive<StudioSettings>({
     emailPlaceholder: 'Enter your email address',
     subscribeNote: 'Preview only. This form does not send a subscription yet.',
   },
+  textStyles: {},
   pages: {
     products: studioPage({
       title: 'All LEADS Products',
@@ -492,6 +538,10 @@ export const studio = reactive<StudioSettings>({
         noResults: 'No results',
         viewDetails: 'View details →',
       },
+      structure: [
+        studioPageBlock('products-heading', 'pageHeading'),
+        studioPageBlock('products-catalog', 'productsCatalog'),
+      ],
     }),
     productDetail: studioPage({
       fields: {
@@ -512,6 +562,9 @@ export const studio = reactive<StudioSettings>({
         specFormulation: 'Formulation',
         specDescription: 'Description',
       },
+      structure: [
+        studioPageBlock('product-detail', 'productDetail'),
+      ],
     }),
     home: studioPage({
       fields: {
@@ -536,6 +589,9 @@ export const studio = reactive<StudioSettings>({
         journeyText: 'Select a growing stage to see its purpose, key crop challenges, and relevant LEADS Agri products.',
         viewDetails: 'View details →',
       },
+      structure: [
+        studioPageBlock('crop-journey', 'cropJourney'),
+      ],
     }),
     hybrid: studioPage({
       title: 'Hybrid Rice Seeds',
@@ -547,6 +603,10 @@ export const studio = reactive<StudioSettings>({
         viewDetails: 'View details →',
         bannerAlt: 'Magandang Ani, Nagsisimula sa Tamang Binhi.',
       },
+      structure: [
+        studioPageBlock('hybrid-heading', 'pageHeading'),
+        studioPageBlock('hybrid-catalog', 'hybridCatalog'),
+      ],
     }),
     hybridDetail: studioPage({
       fields: {
@@ -568,6 +628,9 @@ export const studio = reactive<StudioSettings>({
         specFormulation: 'Formulation',
         specDescription: 'Description',
       },
+      structure: [
+        studioPageBlock('hybrid-detail', 'hybridDetail'),
+      ],
     }),
     boss: studioPage({
       title: 'Boss ng Bukid',
@@ -579,6 +642,9 @@ export const studio = reactive<StudioSettings>({
         breadcrumb: 'Boss ng Bukid',
         alt: 'Boss ng Bukid. Ang magsasaka ang Boss ng kanyang bukid. LEADS kaagapay.',
       },
+      structure: [
+        studioPageBlock('boss-page', 'bossPage'),
+      ],
     }),
     tips: studioPage({
       title: tipsIntro.title,
@@ -586,6 +652,10 @@ export const studio = reactive<StudioSettings>({
       fields: {
         explore: 'Explore Tips',
       },
+      structure: [
+        studioPageBlock('tips-heading', 'pageHeading'),
+        studioPageBlock('tips-catalog', 'tipsCatalog'),
+      ],
     }),
     tipDetail: studioPage({
       fields: {
@@ -597,6 +667,9 @@ export const studio = reactive<StudioSettings>({
         otherTips: 'Other Kaagapay Tips',
         viewDetails: 'View details →',
       },
+      structure: [
+        studioPageBlock('tip-detail', 'tipDetail'),
+      ],
     }),
     news: studioPage({
       title: newsIntro.title,
@@ -605,12 +678,19 @@ export const studio = reactive<StudioSettings>({
         viewAll: 'View all news',
         readMore: 'Read more',
       },
+      structure: [
+        studioPageBlock('news-heading', 'pageHeading'),
+        studioPageBlock('news-catalog', 'newsCatalog'),
+      ],
     }),
     newsDetail: studioPage({
       fields: {
         back: 'Back to news',
         backTo: '/news',
       },
+      structure: [
+        studioPageBlock('news-detail', 'newsDetail'),
+      ],
     }),
     about: studioPage({
       title: 'About LEADS Agri',
@@ -618,6 +698,10 @@ export const studio = reactive<StudioSettings>({
       image: banners[1] || banners[0] || '',
       body: 'Every farm has unique needs. From choosing the right crop solution to managing challenges in the field, LEADS Agri helps Filipino farmers find practical information for every growing stage.',
       blocks: aboutStory.map(block => ({ ...block })),
+      structure: [
+        studioPageBlock('about-heading', 'pageHeading'),
+        studioPageBlock('about-content', 'aboutContent'),
+      ],
     }),
     contact: studioPage({
       title: 'Contact Us',
@@ -635,6 +719,10 @@ export const studio = reactive<StudioSettings>({
         submit: 'Submit Inquiry',
         success: 'This preview stores the inquiry on the page only. Connect it to the Laravel API when the contact endpoint is ready.',
       },
+      structure: [
+        studioPageBlock('contact-heading', 'pageHeading'),
+        studioPageBlock('contact-form', 'contactForm'),
+      ],
     }),
     whereToBuy: studioPage({
       title: 'Where to Buy',
@@ -650,6 +738,10 @@ export const studio = reactive<StudioSettings>({
         showing: 'Showing the first 100 of',
         results: 'dealers.',
       },
+      structure: [
+        studioPageBlock('dealer-heading', 'pageHeading'),
+        studioPageBlock('dealer-finder', 'dealerFinder'),
+      ],
     }),
     search: studioPage({
       title: 'Search results',
@@ -666,6 +758,9 @@ export const studio = reactive<StudioSettings>({
         filterTips: 'Kaagapay Tips',
         filterNews: 'News',
       },
+      structure: [
+        studioPageBlock('search-results', 'searchResults'),
+      ],
     }),
     careers: studioPage({
       title: 'Careers',
@@ -673,9 +768,36 @@ export const studio = reactive<StudioSettings>({
       body: 'Career openings will be published here. For now, send your interest through the contact page and choose Partnership or a general inquiry.',
       ctaLabel: 'Contact Us',
       ctaTo: '/contact-us',
+      structure: [
+        studioPageBlock('careers-heading', 'pageHeading'),
+        studioPageBlock('careers-content', 'careersContent'),
+      ],
     }),
   },
 })
+
+const builtInPageRoutes: Record<string, string> = {
+  home: '/',
+  products: '/products',
+  productDetail: '/products/frontier-200-od',
+  cropJourney: '/solutions-by-crop/rice',
+  hybrid: '/hybrid-rice-seeds',
+  hybridDetail: '/hybrid-rice-seeds/jackpot-102',
+  boss: '/boss-ng-bukid',
+  tips: '/kaagapay-tips',
+  tipDetail: '/kaagapay-tips/weeds-pests-diseases',
+  news: '/news',
+  newsDetail: '/news/bida-kasaka-dealers-day-brings-leads-agri-and-visayas-dealers-together',
+  about: '/about-us',
+  contact: '/contact-us',
+  whereToBuy: '/where-to-buy',
+  search: '/search?q=rice',
+  careers: '/careers',
+}
+
+for (const [key, route] of Object.entries(builtInPageRoutes)) {
+  if (studio.pages[key]) studio.pages[key].route = route
+}
 
 function applyStudioSettings(value: StudioSettings) {
   if (value.theme) Object.assign(studio.theme, value.theme)
@@ -685,10 +807,20 @@ function applyStudioSettings(value: StudioSettings) {
     if (Array.isArray(navLinks)) replaceArray(studio.header.nav, navLinks)
   }
   if (value.footer) Object.assign(studio.footer, value.footer)
+  if (value.textStyles) {
+    for (const key of Object.keys(studio.textStyles)) delete studio.textStyles[key]
+    for (const [key, style] of Object.entries(value.textStyles)) {
+      studio.textStyles[key] = { ...style }
+    }
+  }
   if (value.pages) {
     for (const [key, page] of Object.entries(value.pages)) {
-      const target = studio.pages[key]
-      if (!target || !page) continue
+      if (!page) continue
+
+      let target = studio.pages[key]
+      if (!target) {
+        target = studio.pages[key] = studioPage()
+      }
 
       const currentFields = { ...target.fields }
       Object.assign(target, page)
@@ -753,12 +885,22 @@ export function resetContentOverrides() {
     nav: base.studio.header.nav.map((link: FooterLink) => ({ ...link })),
   })
   Object.assign(studio.footer, base.studio.footer)
+  for (const key of Object.keys(studio.textStyles)) delete studio.textStyles[key]
+
+  for (const key of Object.keys(studio.pages)) {
+    if (!base.studio.pages[key]) delete studio.pages[key]
+  }
+
   for (const [key, page] of Object.entries(base.studio.pages) as [string, StudioPage][]) {
     if (!studio.pages[key]) continue
     Object.assign(studio.pages[key], {
       ...page,
       fields: { ...page.fields },
       blocks: page.blocks.map(block => ({ ...block })),
+      structure: page.structure.map(block => ({
+        ...block,
+        props: { ...block.props },
+      })),
     })
   }
 }

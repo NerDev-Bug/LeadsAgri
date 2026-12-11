@@ -147,6 +147,8 @@ The Content Studio is centered on one **Site Studio** module, plus focused catal
 
 The Studio's page switcher includes Homepage, Theme & Brand, Products, Product detail, Crop journey, Hybrid Rice Seeds, Seed detail, Boss ng Bukid, Kaagapay Tips, Tip detail, News, News article, About LEADS, Contact Us, Where to Buy, Search, and Careers. The detailed card/article editors from the previous admin are still available as advanced panels from inside the relevant Studio page.
 
+**Live preview** opens the real frontend inside the Studio, sends the unsaved draft to the iframe, and supports route switching plus desktop/tablet/mobile widths. The iframe uses the same Nuxt components and CSS as the published site, so the preview is the actual page rather than a mock.
+
 Published content is stored in the `site_contents` table and exposed through `GET /api/content`. The Nuxt app loads those overrides at startup, resets to the bundled defaults per server request, and falls back to `frontend/app/data/site-content.json` when the API is unavailable. Admin image uploads are written to `backend/public/uploads/content`.
 
 ## API routes

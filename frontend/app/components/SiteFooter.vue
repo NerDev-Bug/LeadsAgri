@@ -27,7 +27,7 @@ function subscribe() {
 </script>
 
 <template>
-  <footer id="foot">
+  <footer id="foot" data-studio-global="footer">
     <div
       class="px-[5.5%] pt-[18%] pb-12 text-[13px] text-white select-text"
       :style="footerBg"

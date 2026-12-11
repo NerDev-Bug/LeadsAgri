@@ -43,6 +43,7 @@ onUnmounted(() => {
 <template>
   <header
     class="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 px-[4%] py-3 shadow-[0_2px_18px_#004c3312] backdrop-blur-md transition-[box-shadow,background-color] duration-300"
+    data-studio-global="header"
     :style="{ backgroundColor: studio.theme.headerBackground }"
   >
     <NuxtLink class="group brand" to="/" @click="close">

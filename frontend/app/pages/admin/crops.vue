@@ -12,6 +12,10 @@ const { save, saving } = useAdminContent()
 const { push } = useAdminToast()
 
 const items = ref<CardItem[]>(JSON.parse(JSON.stringify(crops)))
+const cropDestinations = useAdminDestinations(() => items.value.map(item => ({
+  label: item.title || 'Crop page',
+  to: item.to,
+})))
 const baseline = ref(JSON.stringify(items.value))
 const savedAt = ref<string | null>(null)
 const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
@@ -84,13 +88,13 @@ async function publish() {
             </label>
 
             <label class="admin-field">
-              <span class="admin-label">Card copy</span>
+              <span class="admin-label">Text</span>
               <textarea v-model="item.text" class="admin-textarea" />
             </label>
 
             <label class="admin-field">
-              <span class="admin-label">Destination</span>
-              <input v-model="item.to" class="admin-input" type="text" placeholder="/solutions-by-crop/rice">
+              <span class="admin-label">Link</span>
+              <AdminDestinationSelect v-model="item.to" :destinations="cropDestinations" />
             </label>
           </div>
 
