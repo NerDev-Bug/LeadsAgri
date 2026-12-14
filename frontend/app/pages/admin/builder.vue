@@ -807,7 +807,7 @@ function focusBlockOnSite(blockId: string) {
 }
 
 function onStudioKeydown(event: KeyboardEvent) {
-  if (tutorialOpen.value) return
+  if (tourOpen.value) return
   const target = event.target as HTMLElement | null
   if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
 
@@ -894,7 +894,7 @@ const previewReady = ref(false)
 const previewMounted = ref(false)
 const previewStalled = ref(false)
 const studioClosing = ref(false)
-const tutorialOpen = ref(!route.query.view)
+const tourOpen = ref(!route.query.view)
 const previewDevice = ref<'desktop' | 'tablet' | 'mobile'>('desktop')
 const previewRoute = ref('/')
 const previewNonce = ref(0)
@@ -1365,7 +1365,7 @@ function sendPreviewDraft() {
 
 function openPreview() {
   closeInspectToolkit()
-  tutorialOpen.value = true
+  tourOpen.value = true
   if (previewStallTimer) clearTimeout(previewStallTimer)
   previewRoute.value = currentStudioRoute.value
   previewReady.value = false
@@ -1465,6 +1465,7 @@ watch(() => JSON.stringify(buildDraftPayload()), () => {
 
 watch(previewOpen, (open) => {
   if (!import.meta.client) return
+  if (!open) tourOpen.value = false
   document.body.style.overflow = open ? 'hidden' : ''
 }, { immediate: true })
 
@@ -1475,7 +1476,7 @@ onMounted(() => {
   // The dedicated Theme/Page modules use the focused editor. The main Site
   // Studio entry opens the immersive live website by default.
   if (!route.query.view) {
-    tutorialOpen.value = true
+    tourOpen.value = true
     previewRoute.value = currentStudioRoute.value
     storePreviewDraft()
     previewMounted.value = true
@@ -2590,14 +2591,14 @@ async function publish() {
       <div class="studio-preview-modal is-full-view" role="dialog" aria-modal="true" aria-label="Page editor">
         <div class="studio-preview-head">
           <div class="studio-preview-title">
-            <button class="studio-modules-button" type="button" title="All modules" aria-label="Back to all modules" @click="leaveStudio">
+            <button class="studio-modules-button studio-tour-modules" type="button" title="All modules" aria-label="Back to all modules" @click="leaveStudio">
               <AdminIcon name="grid" :size="16" />
             </button>
             <span class="studio-preview-live">
               <span class="studio-preview-live-dot" />
               Page editor
             </span>
-            <select v-model="previewRoute" class="admin-select studio-preview-route" aria-label="Page">
+            <select v-model="previewRoute" class="admin-select studio-preview-route studio-tour-route" aria-label="Page">
               <option v-for="route in previewRoutes" :key="route.label + route.route" :value="route.route">
                 {{ route.label }}
               </option>
@@ -2605,13 +2606,15 @@ async function publish() {
             <span class="studio-edit-hint">Select any part of the page to change it.</span>
           </div>
           <div class="studio-preview-actions">
-            <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!canUndo" @click="undo">
-              <AdminIcon name="undo" :size="15" />
-            </button>
-            <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!canRedo" @click="redo">
-              <AdminIcon name="redo" :size="15" />
-            </button>
-            <button class="admin-btn admin-btn-ghost admin-btn-sm" :class="{ 'is-active': layersOpen }" type="button" @click="layersOpen = !layersOpen">
+            <div class="studio-history-group">
+              <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!canUndo" @click="undo">
+                <AdminIcon name="undo" :size="15" />
+              </button>
+              <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!canRedo" @click="redo">
+                <AdminIcon name="redo" :size="15" />
+              </button>
+            </div>
+            <button class="admin-btn admin-btn-ghost admin-btn-sm studio-tour-sections" :class="{ 'is-active': layersOpen }" type="button" @click="layersOpen = !layersOpen">
               <AdminIcon name="layers" :size="14" />
               Page sections
             </button>
@@ -2635,11 +2638,15 @@ async function publish() {
                 {{ device.label }}
               </button>
             </div>
+            <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="tourOpen = true">
+              <AdminIcon name="bulb" :size="14" />
+              Guide
+            </button>
             <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="refreshPreview">
               <AdminIcon name="refresh" :size="14" />
               Reload
             </button>
-            <button class="admin-btn admin-btn-primary admin-btn-sm" type="button" :disabled="saving" @click="publish">
+            <button class="admin-btn admin-btn-primary admin-btn-sm studio-tour-publish" type="button" :disabled="saving" @click="publish">
               <AdminIcon :name="saving ? 'refresh' : 'save'" :size="13" :class="saving ? 'admin-spin' : ''" />
               {{ saving ? 'Publishing…' : 'Publish' }}
             </button>
@@ -2678,7 +2685,7 @@ async function publish() {
       </div>
     </div>
 
-    <AdminStudioTutorial v-if="tutorialOpen" @close="tutorialOpen = false" />
+    <AdminStudioTour v-if="tourOpen" @close="tourOpen = false" />
 
     <div v-if="studioClosing" class="studio-closing-screen">
       <img :src="studio.header.logo" alt="LEADS Agri">

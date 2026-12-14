@@ -45,13 +45,27 @@ export default defineNuxtPlugin((nuxtApp) => {
       outline-offset: -2px !important;
     }
     html.studio-inspect-on .studio-edit-active {
-      outline: 3px solid #79a52e !important;
-      outline-offset: -3px !important;
-      animation: studio-selected-glow 0.45s ease both;
+      outline: 2px dashed rgba(121, 165, 46, 0.55) !important;
+      outline-offset: -2px !important;
     }
-    @keyframes studio-selected-glow {
-      0% { outline-color: rgba(121, 165, 46, 0.15); }
-      100% { outline-color: #79a52e; }
+    html.studio-inspect-on .studio-click-target {
+      outline: 3px solid #79a52e !important;
+      outline-offset: 4px !important;
+      border-radius: 4px;
+      box-shadow:
+        0 0 0 7px rgba(121, 165, 46, 0.14),
+        0 0 28px rgba(121, 165, 46, 0.32);
+      animation: studio-target-glow 0.45s ease both;
+    }
+    @keyframes studio-target-glow {
+      0% {
+        outline-offset: 10px;
+        box-shadow: 0 0 0 14px rgba(121, 165, 46, 0.04), 0 0 20px rgba(121, 165, 46, 0.18);
+      }
+      100% {
+        outline-offset: 4px;
+        box-shadow: 0 0 0 7px rgba(121, 165, 46, 0.14), 0 0 28px rgba(121, 165, 46, 0.32);
+      }
     }
     @keyframes studio-click-ripple {
       0% { transform: translate(-50%, -50%) scale(0.35); opacity: 1; }
@@ -60,13 +74,13 @@ export default defineNuxtPlugin((nuxtApp) => {
     .studio-click-ripple {
       position: fixed;
       z-index: 2147483647;
-      width: 42px;
-      height: 42px;
+      width: 54px;
+      height: 54px;
       border: 3px solid #79a52e;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(121, 165, 46, 0.28), transparent 70%);
+      background: radial-gradient(circle, rgba(121, 165, 46, 0.3), transparent 70%);
       pointer-events: none;
-      animation: studio-click-ripple 0.7s ease-out both;
+      animation: studio-click-ripple 0.9s ease-out both;
     }
   `
   document.head.appendChild(style)
@@ -77,7 +91,9 @@ export default defineNuxtPlugin((nuxtApp) => {
       document.documentElement.classList.toggle('studio-inspect-on', inspectMode)
 
       const clearActive = () => {
-        document.querySelectorAll('.studio-edit-active').forEach(element => element.classList.remove('studio-edit-active'))
+        document.querySelectorAll('.studio-edit-active, .studio-click-target').forEach((element) => {
+          element.classList.remove('studio-edit-active', 'studio-click-target')
+        })
       }
 
       const apply = (payload: Record<string, unknown>) => {
@@ -143,6 +159,10 @@ export default defineNuxtPlugin((nuxtApp) => {
         clearActive()
         selectedElement.classList.add('studio-edit-active')
 
+        const semanticTarget = rawTarget.closest('h1, h2, h3, h4, h5, h6, p, a, button, li, img, picture, figure, label, blockquote')
+        const clickTarget = semanticTarget && selectedElement.contains(semanticTarget) ? semanticTarget : rawTarget
+        clickTarget.classList.add('studio-click-target')
+
         const rect = selectedElement.getBoundingClientRect()
         const pageElement = rawTarget.closest('[data-studio-page]')
         const clickX = event.clientX || rect.left + rect.width / 2
@@ -152,7 +172,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         ripple.style.left = `${clickX}px`
         ripple.style.top = `${clickY}px`
         document.body.appendChild(ripple)
-        setTimeout(() => ripple.remove(), 750)
+        setTimeout(() => ripple.remove(), 950)
         const isImage = rawTarget instanceof HTMLImageElement
         const text = isImage ? '' : rawTarget.textContent?.trim().slice(0, 140) || ''
         const computedStyle = getComputedStyle(rawTarget)
