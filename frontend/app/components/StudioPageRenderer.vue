@@ -25,6 +25,7 @@ const blocks = computed(() => (page.value?.structure || []).filter(block => !blo
         :block="block"
         :page-key="pageKey"
       />
+      <StudioShapes :page-key="pageKey" :block-id="block.id" />
     </div>
     <p v-if="!blocks.length" class="studio-empty-page">
       This page has no visible sections. Open Site Studio to add a section.

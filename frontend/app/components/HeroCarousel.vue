@@ -105,5 +105,6 @@ onUnmounted(stop)
     >
       ›
     </button>
+    <StudioShapes page-key="home" block-id="home-hero" />
   </div>
 </template>

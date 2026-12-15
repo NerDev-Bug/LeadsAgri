@@ -1,4 +1,5 @@
 import { applyContentOverrides } from '~/data/content'
+import { useShapeSelection } from '~/utils/studioShapes'
 
 const STORAGE_KEY = 'leads:studio-preview'
 
@@ -33,6 +34,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const embedded = window.parent !== window
   if (!embedded) return
 
+  const shapeSelection = useShapeSelection()
   const slide = useState<number | null>('studio:slide', () => null)
   const style = document.createElement('style')
   style.textContent = `
@@ -75,6 +77,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       document.documentElement.classList.toggle('studio-inspect-on', inspectMode)
 
       const clearActive = () => {
+        shapeSelection.value = ''
         slide.value = null
         document.querySelectorAll('.studio-edit-active, .studio-click-target').forEach((element) => {
           element.classList.remove('studio-edit-active', 'studio-click-target')
@@ -108,7 +111,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
       window.addEventListener('message', (event) => {
         if (event.origin !== window.location.origin || event.source !== window.parent) return
-        const data = event.data as { type?: string, payload?: Record<string, unknown>, enabled?: boolean, blockId?: string, index?: number } | null
+        const data = event.data as { type?: string, payload?: Record<string, unknown>, enabled?: boolean, shapeId?: string, blockId?: string, index?: number } | null
         if (!data) return
 
         if (data.type === 'leads:preview' && data.payload) {
@@ -123,6 +126,11 @@ export default defineNuxtPlugin((nuxtApp) => {
 
         if (data.type === 'leads:clear-active') {
           clearActive()
+        }
+
+        if (data.type === 'leads:shape-active' && inspectMode) {
+          clearActive()
+          shapeSelection.value = data.shapeId || ''
         }
 
         if (data.type === 'leads:slide' && typeof data.index === 'number') {
@@ -142,6 +150,12 @@ export default defineNuxtPlugin((nuxtApp) => {
 
         const rawTarget = event.target
         if (!(rawTarget instanceof Element)) return
+
+        if (rawTarget.closest('[data-studio-shape]')) {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          return
+        }
 
         const blockElement = rawTarget.closest('[data-studio-block]')
         const globalElement = rawTarget.closest('[data-studio-global]')

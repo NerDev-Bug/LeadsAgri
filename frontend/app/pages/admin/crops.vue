@@ -20,13 +20,6 @@ const baseline = ref(JSON.stringify(items.value))
 const savedAt = ref<string | null>(null)
 const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
 
-function move(index: number, direction: number) {
-  const target = index + direction
-  if (target < 0 || target >= items.value.length) return
-  const [item] = items.value.splice(index, 1)
-  if (item) items.value.splice(target, 0, item)
-}
-
 async function publish() {
   try {
     await save('crops', items.value)
@@ -71,12 +64,7 @@ async function publish() {
             <NuxtLink class="admin-btn admin-btn-ghost admin-btn-icon" :to="item.to" target="_blank" aria-label="Open crop page">
               <AdminIcon name="external" :size="15" />
             </NuxtLink>
-            <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Move crop up" :disabled="index === 0" @click="move(index, -1)">
-              <AdminIcon name="chevronLeft" :size="15" style="transform: rotate(90deg);" />
-            </button>
-            <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Move crop down" :disabled="index === items.length - 1" @click="move(index, 1)">
-              <AdminIcon name="chevronRight" :size="15" style="transform: rotate(90deg);" />
-            </button>
+            <AdminListActions v-model="items" :index="index" label="crop" />
           </div>
         </header>
 

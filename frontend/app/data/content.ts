@@ -17,7 +17,6 @@ export const logo = assetMap.logo as string
 export const banners = assetMap.banners as string[]
 export const homeBands = assetMap.homeImages as string[]
 export const bossImage = assetMap.boss as string
-export const footerImage = assetMap.footer as string
 
 const images = assetMap.assets as Record<string, string>
 
@@ -133,11 +132,6 @@ export const newsCards = reactive<CardItem[]>(home.slice(47, 50).filter(row => r
 
 export const searchPlaceholder = ref(home[4]?.[2] || 'What do you need help with today?')
 
-export const footerCopy = reactive({
-  about: home[52]?.[4] || 'We provide agricultural solutions and practical support to help Filipino farmers improve productivity and grow sustainably.',
-  subscribe: home[55]?.[4] || 'Receive company news, farming updates, and program announcements.',
-})
-
 export interface Slide {
   image: string
   label: string
@@ -221,6 +215,19 @@ export function searchContent(query: string) {
 
 export function findProduct(path: string) {
   return products.find(row => row[16] === path) || null
+}
+
+export const productSpecLabels = {
+  specCrop: 'Crop',
+  specProduct: 'Product',
+  specCategory: 'Category',
+  specRegistration: 'Registration',
+  specSizes: 'Available sizes',
+  specMode: 'Mode of action',
+  specMoa: 'MoA group',
+  specActive: 'Active ingredient / variety',
+  specFormulation: 'Formulation',
+  specDescription: 'Description',
 }
 
 export const productFields = [
@@ -460,7 +467,7 @@ export interface StudioAdvanced {
   blur?: number
   shadow?: 'soft' | 'lift' | 'glow'
   shape?: 'soft' | 'pill' | 'leaf' | 'hexagon' | 'ticket' | 'circle' | 'arch' | 'diamond'
-  fill?: 'primary' | 'deep' | 'soft' | 'paper'
+  fill?: 'primary' | 'deep' | 'soft' | 'paper' | 'none'
   fit?: 'contain' | 'cover'
   focalPoint?: number
   entrance?: 'fade' | 'rise' | 'slide' | 'zoom' | 'pop'
@@ -482,10 +489,11 @@ export interface StudioElementStyle extends StudioTextStyle {
   spacing?: 'compact' | 'balanced' | 'open'
   corners?: 'square' | 'soft' | 'round'
   crop?: 'wide' | 'square' | 'tall'
-  surface?: 'paper' | 'tint' | 'brand' | 'deep'
+  surface?: 'paper' | 'tint' | 'brand' | 'deep' | 'none'
 }
 
 export interface StudioPage {
+  shapes: import('~/utils/studioShapes').StudioShape[]
   title: string
   summary: string
   backgroundImage: string
@@ -524,6 +532,7 @@ function studioPage(page: Partial<StudioPage> = {}): StudioPage {
     fields: {},
     blocks: [],
     structure: [],
+    shapes: [],
     route: '',
     custom: false,
     ...page,
@@ -598,16 +607,7 @@ export const studio = reactive<StudioSettings>({
         buy: 'Where to Buy',
         buyTo: '/where-to-buy',
         packshot: 'Product packshot',
-        specCrop: 'Crop',
-        specProduct: 'Product',
-        specCategory: 'Category',
-        specRegistration: 'Registration',
-        specSizes: 'Available sizes',
-        specMode: 'Mode of action',
-        specMoa: 'MoA group',
-        specActive: 'Active ingredient / variety',
-        specFormulation: 'Formulation',
-        specDescription: 'Description',
+        ...productSpecLabels,
       },
       structure: [
         studioPageBlock('product-detail', 'productDetail'),
@@ -664,16 +664,7 @@ export const studio = reactive<StudioSettings>({
         buyTo: '/where-to-buy',
         packshot: 'Seed packshot',
         summary: 'Hybrid rice seed',
-        specCrop: 'Crop',
-        specProduct: 'Product',
-        specCategory: 'Category',
-        specRegistration: 'Registration',
-        specSizes: 'Available sizes',
-        specMode: 'Mode of action',
-        specMoa: 'MoA group',
-        specActive: 'Active ingredient / variety',
-        specFormulation: 'Formulation',
-        specDescription: 'Description',
+        ...productSpecLabels,
       },
       structure: [
         studioPageBlock('hybrid-detail', 'hybridDetail'),
@@ -871,6 +862,7 @@ function applyStudioSettings(value: StudioSettings) {
 
       const currentFields = { ...target.fields }
       Object.assign(target, page)
+      target.shapes = Array.isArray(page.shapes) ? page.shapes : []
       target.fields = { ...currentFields, ...(page.fields || {}) }
       if (Array.isArray(page.blocks)) replaceArray(target.blocks, page.blocks)
     }

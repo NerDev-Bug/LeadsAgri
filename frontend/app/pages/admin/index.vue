@@ -64,10 +64,6 @@ const groups = computed(() => [
   },
 ])
 
-async function signOut() {
-  await logout()
-}
-
 onMounted(async () => {
   try {
     const records = await index()
@@ -124,7 +120,7 @@ function formatDate(value: string) {
             <span class="admin-account-name">{{ user?.name }}</span>
             <span class="admin-account-role">Administrator</span>
           </span>
-          <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Sign out" title="Sign out" @click="signOut">
+          <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Sign out" title="Sign out" @click="logout()">
             <AdminIcon name="logout" :size="16" />
           </button>
         </div>

@@ -57,6 +57,7 @@ const visibleSections = computed(() => {
           :data-studio-block="block.id" :data-studio-block-type="block.type" data-studio-block-page="home"
         >
           <StudioBlockRenderer :block="block" page-key="home" />
+          <StudioShapes page-key="home" :block-id="block.id" />
         </div>
         <section v-else-if="key === 'solutions'"
           id="solutions-by-crop"
@@ -79,6 +80,7 @@ const visibleSections = computed(() => {
               </div>
             </NuxtLink>
           </div>
+          <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
         <section v-else-if="key === 'seeds'"
@@ -116,6 +118,7 @@ const visibleSections = computed(() => {
               alt="LEADS 143 hybrid rice seeds"
             >
           </div>
+          <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
         <section v-else-if="key === 'tips'" id="kaagapay-tips" class="tipband max-[1100px]:h-auto max-[1100px]:min-h-0" data-studio-block="home-tips" data-studio-block-type="homeTips" data-studio-block-page="home" :class="section" :style="{ backgroundImage: `url(${studio.theme.tipsBand || asset('tipbg')})` }">
@@ -131,6 +134,7 @@ const visibleSections = computed(() => {
               </div>
             </NuxtLink>
           </div>
+          <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
         <section v-else-if="key === 'digisaka'" id="digisaka" class="reference-band animate-rise" data-studio-block="home-digisaka" data-studio-block-type="homeDigisaka" data-studio-block-page="home">
@@ -142,6 +146,7 @@ const visibleSections = computed(() => {
             rel="noopener"
             aria-label="Download Digisaka"
           />
+          <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
         <section v-else-if="key === 'farmers'" id="real-farmers" class="homecrop grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" data-studio-block="home-farmers" data-studio-block-type="homeFarmers" data-studio-block-page="home" :class="section">
@@ -203,6 +208,7 @@ const visibleSections = computed(() => {
               </svg>
             </button>
           </div>
+          <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
         <section v-else-if="key === 'dealer'"
@@ -240,6 +246,7 @@ const visibleSections = computed(() => {
               <span>{{ studio.pages.home.fields.dealerChoose }}</span>
             </NuxtLink>
           </div>
+          <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
         <section v-else-if="key === 'news'"
@@ -275,6 +282,7 @@ const visibleSections = computed(() => {
               </div>
             </NuxtLink>
           </div>
+          <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
       </div>
     </template>

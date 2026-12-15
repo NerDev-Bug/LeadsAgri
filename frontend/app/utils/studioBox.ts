@@ -1,4 +1,4 @@
-import type { StudioElementStyle, StudioMargins, StudioSide } from '~/data/content'
+import type { StudioElementStyle } from '~/data/content'
 
 export const boxHandles = [
   { name: 'top left', x: -1, y: -1, cursor: 'nwse' },
@@ -12,7 +12,7 @@ export const boxHandles = [
 ] as const
 export type BoxHandle = typeof boxHandles[number]
 
-export function readMargins(el: HTMLElement) {
+function readMargins(el: HTMLElement) {
   const css = getComputedStyle(el)
   return {
     top: parseFloat(css.marginTop) || 0,
@@ -36,7 +36,7 @@ export function readBox(el: HTMLElement, settings: StudioElementStyle) {
   const track = grid ? width + margins.left + margins.right : available
   const container = Math.max(1, grid && settings.width ? width * 100 / settings.width : track)
   return {
-    width, height, container, margins, settings,
+    width, height, container, settings,
     rem: parseFloat(getComputedStyle(el.ownerDocument.documentElement).fontSize) || 16,
   }
 }
@@ -56,31 +56,6 @@ export function resizeBox(box: Box, dx: number, dy: number): StudioElementStyle 
   return patch
 }
 
-export function spaceBox(box: Box, changes: StudioMargins): StudioElementStyle {
-  const margins = { ...box.settings.margins }
-  for (const side of Object.keys(changes) as StudioSide[]) {
-    const amount = changes[side]
-    if (!amount) continue
-    const length = box.margins[side] + amount
-    if (side === 'left' || side === 'right') {
-      margins[side] = round(Math.max(0, Math.min(40, length * 100 / box.container)))
-    }
-    else {
-      // The built-in banner overlap is not a user margin. Never copy it
-      // into the draft, where it could overlap a different section later.
-      const outside = Math.max(0, box.margins[side]) + amount
-      margins[side] = round(Math.max(0, Math.min(24, outside / box.rem)))
-    }
-  }
-  return { margins }
-}
-
-export function dragBox(box: Box, handle: BoxHandle, spacing: boolean, x: number, y: number) {
-  const dx = x * handle.x
-  const dy = y * handle.y
-  if (!spacing || (!dx && !dy)) return resizeBox(box, dx, dy)
-  const changes: StudioMargins = {}
-  if (dx) changes[handle.x > 0 ? 'right' : 'left'] = dx
-  if (dy) changes[handle.y > 0 ? 'bottom' : 'top'] = dy
-  return spaceBox(box, changes)
+export function dragBox(box: Box, handle: BoxHandle, x: number, y: number) {
+  return resizeBox(box, x * handle.x, y * handle.y)
 }

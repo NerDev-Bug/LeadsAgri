@@ -1,5 +1,5 @@
 import type { StudioElementStyle } from '~/data/content'
-import { studioEffects } from '~/utils/studioAdvanced'
+import { fills, studioEffects } from '~/utils/studioAdvanced'
 
 // Only selectors produced by the preview's elementPath are valid. The same
 // selector drives the live outline, temporary drag preview and public styles.
@@ -13,7 +13,7 @@ export function studioSelector(key: string) {
 const spaces = { compact: '0.35em', balanced: '1.1em', open: 'clamp(1.5em, 4vw, 3.5em)' }
 const corners = { square: '0', soft: '0.9rem', round: '2rem' }
 const crops = { wide: '16 / 9', square: '1 / 1', tall: '3 / 4' }
-const surfaces = { paper: 'var(--leads-page-bg)', tint: 'var(--leads-soft)', brand: 'var(--leads-primary)', deep: 'var(--leads-deep)' }
+const surfaces = { none: fills.none, paper: fills.paper, tint: fills.soft, brand: fills.primary, deep: fills.deep }
 const margins = { left: '0 auto', center: 'auto', right: 'auto 0' }
 
 export function studioStyleRule(key: string, style: StudioElementStyle) {
@@ -110,18 +110,21 @@ export function studioStyleRule(key: string, style: StudioElementStyle) {
     if (whole && key.startsWith('block::')) set('overflow', 'clip')
   }
   if (style.surface && Object.hasOwn(surfaces, style.surface)) {
+    const solid = style.surface !== 'none'
     const dark = style.surface === 'brand' || style.surface === 'deep'
     const color = dark ? 'white' : 'var(--leads-body)'
     set('background-color', surfaces[style.surface])
-    set('color', color)
+    if (solid) set('color', color)
     if (whole) {
       // A page heading or message band can paint its own background above
-      // the section. A chosen solid surface replaces it until reset.
+      // the section. Clear it so the chosen background shows through.
       set('background-image', 'none')
       children += selector + ' > :where(.pagehead,.studio-cta-block){background:transparent !important}'
       if (key === 'global::footer::') children += selector + ' > div{background:none !important;color:inherit !important}'
-      children += selector + ' :where(h1,h2,h3,p,small):where(:not(.card *, .btn *, .hero-slide *)){color:' + color + ' !important}'
-      if (key === 'global::footer::') children += selector + ' a{color:' + color + ' !important}'
+      if (solid) {
+        children += selector + ' :where(h1,h2,h3,p,small):where(:not(.card *, .btn *, .hero-slide *)){color:' + color + ' !important}'
+        if (key === 'global::footer::') children += selector + ' a{color:' + color + ' !important}'
+      }
     }
   }
   if (style.advanced) {

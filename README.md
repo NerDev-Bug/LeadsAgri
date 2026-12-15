@@ -172,14 +172,32 @@ Use **Sections** to edit a hidden section. Press **Escape** to close the tools.
 1. Select text, an image, or a button. To change the whole section, select **Section** above the page.
 2. To move the selection, drag the green arrows. An item stays in its section. For a section, release the handle at the green line.
 3. To change the width or height, drag an edge. Drag a corner to change both. The section keeps enough space for its text.
-4. Select **Margins**. The light green area shows the space around your selection. Drag out for more space. Drag in for less. Drag a corner to change two sides together.
-5. Select **Margins** again to return to the size controls.
 
-To make changes without dragging, select **Adjust**. Choose a width. Select **Shorter**, **Auto**, or **Taller** for the height. Under **Margins**, select a side or **All**. Select **Less** or **More**.
+To make changes without dragging, select **Adjust**. Choose a width. Select **Shorter**, **Auto**, or **Taller** for the height.
 
 Use the arrow keys when a handle has focus. Press **Escape** to cancel a drag. **Undo** reverses one completed drag.
 
-Select **Reset margins** to restore the original space. Select **Reset position** to move an item back. Select **Reset style** to remove all appearance changes from the selection.
+Select **Reset position** to move an item back. Select **Reset style** to remove all appearance changes from the selection.
+
+#### Add a shape
+
+1. Select **Shapes** in the page tools. Drag a shape to a section. On a phone, select a section under **Add to**. Tap a shape.
+2. Drag the shape to move it. The green lines show the center of the section. Drag a corner or an edge to resize it. Drag the round arrow to turn it.
+3. Select **Style**. Choose a color, change the opacity, or add a short label. To put a photo inside the shape, select **Choose image** or **Upload image**.
+4. Under **Position**, choose a section or select a point on the grid. Use the sliders to set the size and rotation. If shapes overlap, select **Bring to front** or **Send to back**.
+5. Use **Duplicate** to make a copy. Use **Delete** to remove the selected shape. To select a covered shape, open **Shapes**, choose its section, and select the shape from the list.
+
+#### Make a shape transparent
+
+1. Select the shape. Select **Style**.
+2. Under **Fill**, select **No fill**. The button has a red diagonal line. This removes the color or image. It keeps the text and border.
+3. Under **Border**, select a line thickness and a color. Select **None** to remove the border.
+
+An empty shape has a dashed line in the editor. Visitors do not see this line. Use **Opacity** to fade the whole shape, including its text and border.
+
+For a section or text, select **Adjust** and choose **No fill** under **Background**. For a frame, select **Advance options** and **Frames**. Select **No fill** under **Frame color**. For a photo, select **Fit image** first.
+
+Shapes stay in their section as the screen size changes. A shape on the main banner appears on all its slides. Visitors can use the links below a shape.
 
 #### Advance options
 
@@ -190,11 +208,11 @@ Select **Reset margins** to restore the original space. Select **Reset position*
 | Tool | What you can do |
 | --- | --- |
 | **Effects** | Select a color effect or a shadow. Move the sliders to adjust opacity, brightness, contrast, color intensity, and blur. |
-| **Shapes** | Select an image or text first. Select a frame or drag it to the preview. For an image, select **Fill frame** or **Fit image**. Select a focus point to change which part stays in view. For text, select a frame color. |
+| **Frames** | Select an image or text first. Select a frame or drag it to the preview. For an image, select **Fill frame** or **Fit image**. Select a focus point to change which part stays in view. For text, select a frame color. |
 | **Motion** | Select an entrance animation or an effect for hover and focus. Set the speed. Select **Replay animation** to check it. Visitors who limit motion on their device see the selection without these animations. |
 | **Code** | Select a CSS example or enter supported style declarations. Select **Apply code** to include the change in the draft. Select **Clear code** to remove it. |
 
-Use **Back to tools** to return to the previous panel. **Reset advance options** removes all four tools’ settings from the selection. It keeps the size, margins, and position.
+Use **Back to tools** to return to the previous panel. **Reset advance options** removes all four tools’ settings from the selection. It keeps the size and position.
 
 The Code tool accepts CSS declarations for the selection only. It checks property names and values before it applies them. Scripts, HTML, selectors, and links are excluded. The other tools work without code.
 

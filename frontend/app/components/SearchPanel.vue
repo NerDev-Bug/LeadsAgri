@@ -48,5 +48,6 @@ function submit(value = query.value) {
       </NuxtLink>
       <p v-if="!suggestions.length">{{ page.fields.noSuggestions }}</p>
     </div>
+    <StudioShapes page-key="home" block-id="home-search" />
   </div>
 </template>

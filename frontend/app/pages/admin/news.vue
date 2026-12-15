@@ -68,13 +68,6 @@ function addStory() {
   items.value.push(buildItem(card))
 }
 
-function move(index: number, direction: number) {
-  const target = index + direction
-  if (target < 0 || target >= items.value.length) return
-  const [item] = items.value.splice(index, 1)
-  if (item) items.value.splice(target, 0, item)
-}
-
 function remove(index: number) {
   const item = items.value[index]
   if (!item) return
@@ -145,15 +138,7 @@ async function publish() {
             <NuxtLink class="admin-btn admin-btn-ghost admin-btn-icon" :to="item.card.to" target="_blank" aria-label="Open article">
               <AdminIcon name="external" :size="15" />
             </NuxtLink>
-            <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Move story up" :disabled="index === 0" @click="move(index, -1)">
-              <AdminIcon name="chevronLeft" :size="15" style="transform: rotate(90deg);" />
-            </button>
-            <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Move story down" :disabled="index === items.length - 1" @click="move(index, 1)">
-              <AdminIcon name="chevronRight" :size="15" style="transform: rotate(90deg);" />
-            </button>
-            <button class="admin-btn admin-btn-danger admin-btn-icon" type="button" aria-label="Remove story" @click="remove(index)">
-              <AdminIcon name="trash" :size="15" />
-            </button>
+            <AdminListActions v-model="items" :index="index" label="story" removable @remove="remove(index)" />
           </div>
         </header>
 

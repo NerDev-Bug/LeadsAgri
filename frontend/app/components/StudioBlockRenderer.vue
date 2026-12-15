@@ -8,7 +8,6 @@ import BlockImageBanner from '~/components/blocks/BlockImageBanner.vue'
 import BlockProductsCatalog from '~/components/blocks/BlockProductsCatalog.vue'
 import BlockProductDetail from '~/components/blocks/BlockProductDetail.vue'
 import BlockHybridCatalog from '~/components/blocks/BlockHybridCatalog.vue'
-import BlockHybridDetail from '~/components/blocks/BlockHybridDetail.vue'
 import BlockCropJourney from '~/components/blocks/BlockCropJourney.vue'
 import BlockBossPage from '~/components/blocks/BlockBossPage.vue'
 import BlockTipsCatalog from '~/components/blocks/BlockTipsCatalog.vue'
@@ -34,7 +33,7 @@ const registry: Record<string, Component> = {
   productsCatalog: BlockProductsCatalog,
   productDetail: BlockProductDetail,
   hybridCatalog: BlockHybridCatalog,
-  hybridDetail: BlockHybridDetail,
+  hybridDetail: BlockProductDetail,
   cropJourney: BlockCropJourney,
   bossPage: BlockBossPage,
   tipsCatalog: BlockTipsCatalog,

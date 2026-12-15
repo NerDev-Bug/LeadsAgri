@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { StudioDrag, StudioLayer } from '~/types/admin'
+import { moveItem } from '~/utils/adminList'
+import type { ShapeBox } from '~/utils/studioShapes'
 import { studioSelector } from '~/utils/studioStyles'
 import {
   asset,
@@ -14,6 +16,7 @@ import {
   homeBands,
   newsCards,
   newsIntro,
+  productSpecLabels,
   searchPlaceholder,
   seeds,
   seedsIntro,
@@ -65,6 +68,8 @@ const pageBody: StudioFieldDef = { key: '$body', label: 'Page body', type: 'text
 const pageCtaLabel: StudioFieldDef = { key: '$ctaLabel', label: 'Button text' }
 const pageCtaTo: StudioFieldDef = { key: '$ctaTo', label: 'Button link' }
 
+const specFields = Object.entries(productSpecLabels).map(([key, label]) => ({ key, label: 'Spec: ' + label }))
+
 const pageSchemas: Record<string, StudioPageSchema> = {
   products: {
     key: 'products',
@@ -102,16 +107,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
       { key: 'buy', label: 'Where to buy label' },
       { key: 'buyTo', label: 'Where to buy link' },
       { key: 'packshot', label: 'Packshot placeholder' },
-      { key: 'specCrop', label: 'Spec: Crop' },
-      { key: 'specProduct', label: 'Spec: Product' },
-      { key: 'specCategory', label: 'Spec: Category' },
-      { key: 'specRegistration', label: 'Spec: Registration' },
-      { key: 'specSizes', label: 'Spec: Available sizes' },
-      { key: 'specMode', label: 'Spec: Mode of action' },
-      { key: 'specMoa', label: 'Spec: MoA group' },
-      { key: 'specActive', label: 'Spec: Active ingredient' },
-      { key: 'specFormulation', label: 'Spec: Formulation' },
-      { key: 'specDescription', label: 'Spec: Description' },
+      ...specFields,
     ],
   },
   cropJourney: {
@@ -163,16 +159,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
       { key: 'buyTo', label: 'Where to buy link' },
       { key: 'packshot', label: 'Packshot placeholder' },
       { key: 'summary', label: 'Page summary' },
-      { key: 'specCrop', label: 'Spec: Crop' },
-      { key: 'specProduct', label: 'Spec: Product' },
-      { key: 'specCategory', label: 'Spec: Category' },
-      { key: 'specRegistration', label: 'Spec: Registration' },
-      { key: 'specSizes', label: 'Spec: Available sizes' },
-      { key: 'specMode', label: 'Spec: Mode of action' },
-      { key: 'specMoa', label: 'Spec: MoA group' },
-      { key: 'specActive', label: 'Spec: Active ingredient' },
-      { key: 'specFormulation', label: 'Spec: Formulation' },
-      { key: 'specDescription', label: 'Spec: Description' },
+      ...specFields,
     ],
   },
   boss: {
@@ -477,8 +464,6 @@ const defaultBlockProps: Record<string, Record<string, string>> = {
 
 const structureTab = ref<'content' | 'structure'>('content')
 const selectedStructureBlockId = ref<string | null>(null)
-const draggingBlockIndex = ref<number | null>(null)
-const dragOverBlockIndex = ref<number | null>(null)
 
 const starterSections = genericBlocks.filter(block => block.type !== 'pageHeading')
 function paletteForPage(key: string) {
@@ -600,6 +585,7 @@ function removeStructureBlock(index: number) {
   const page = activePage.value
   if (!page?.structure) return
   const [removed] = page.structure.splice(index, 1)
+  if (removed) page.shapes = page.shapes.filter(shape => shape.blockId !== removed.id)
   if (onHome.value && removed) layout.value = layout.value.filter(id => id !== removed.id)
   if (removed?.id === selectedStructureBlockId.value) {
     selectedStructureBlockId.value = null
@@ -608,44 +594,6 @@ function removeStructureBlock(index: number) {
 
 function toggleStructureBlock(block: StudioPageBlock) {
   block.hidden = !block.hidden
-}
-
-function moveStructureBlock(index: number, direction: number) {
-  const page = activePage.value
-  if (!page?.structure) return
-  const target = index + direction
-  if (target < 0 || target >= page.structure.length) return
-  const [block] = page.structure.splice(index, 1)
-  if (block) page.structure.splice(target, 0, block)
-}
-
-function startStructureDrag(index: number, event: DragEvent) {
-  draggingBlockIndex.value = index
-  if (event.dataTransfer) {
-    event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', String(index))
-  }
-}
-
-function dropStructureBlock(target: number) {
-  const page = activePage.value
-  const from = draggingBlockIndex.value
-  if (!page?.structure || from === null) return
-
-  const clamped = Math.min(Math.max(target, 0), page.structure.length)
-  const adjusted = from < clamped ? clamped - 1 : clamped
-
-  if (adjusted !== from) {
-    const [block] = page.structure.splice(from, 1)
-    if (block) page.structure.splice(adjusted, 0, block)
-  }
-
-  endStructureDrag()
-}
-
-function endStructureDrag() {
-  draggingBlockIndex.value = null
-  dragOverBlockIndex.value = null
 }
 
 function setBlockProp(key: string, value: string) {
@@ -702,7 +650,7 @@ const dirty = computed(() => snapshot() !== baseline.value)
 
 const history = ref<string[]>([baseline.value])
 const historyIndex = ref(0)
-const panel = ref<'sections' | 'theme' | null>(null)
+const panel = ref<'sections' | 'theme' | 'shapes' | 'style' | null>(null)
 let historyTimer: ReturnType<typeof setTimeout> | undefined
 let editingField: Element | null = null
 let suppressHistory = false
@@ -790,6 +738,8 @@ function duplicateStructureBlock(block: StudioPageBlock) {
   }
 
   page.structure.splice(index + 1, 0, copy)
+  const shapes = page.shapes.filter(shape => shape.blockId === block.id)
+  page.shapes.push(...shapes.map(shape => ({ ...shape, id: crypto.randomUUID(), blockId: copy.id })))
   if (onHome.value) layout.value.splice(layout.value.indexOf(block.id) + 1, 0, copy.id)
   selectedStructureBlockId.value = copy.id
 }
@@ -806,7 +756,7 @@ function onStudioKeydown(event: KeyboardEvent) {
     dismissTour()
     return
   }
-  if (event.key === 'Escape' && (inspectTarget.value || panel.value)) {
+  if (event.key === 'Escape' && (inspectTarget.value || panel.value || selectedShape.value)) {
     closeInspectToolkit()
     panel.value = null
     return
@@ -814,6 +764,7 @@ function onStudioKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
 
+  if (selectedShape.value) shapeTools.keydown(event)
   const mod = event.ctrlKey || event.metaKey
   if (mod && event.key.toLowerCase() === 'z') {
     event.preventDefault()
@@ -937,9 +888,8 @@ const inspectTarget = ref<InspectTarget | null>(null)
 const inspectToolkit = ref<HTMLElement | null>(null)
 const inspector = ref<'content' | 'adjust' | 'advance' | null>(null)
 const previousInspector = ref<'content' | 'adjust'>('content')
-const draggedShape = ref<StudioAdvanced['shape']>()
+const draggedFrame = ref<StudioAdvanced['shape']>()
 const scope = ref<'section' | 'part'>('section')
-const marginMode = ref(false)
 const boxControls = useTemplateRef('boxControls')
 const selectionVisible = computed(() => inspectMode.value && inspectTarget.value && !previewLoading.value)
 const sectionKey = computed(() => {
@@ -967,7 +917,6 @@ function changeAppearance(patch?: StudioElementStyle) {
 }
 function openAdvance(from: 'adjust' | 'content') {
   previousInspector.value = from
-  marginMode.value = false
   inspector.value = 'advance'
 }
 
@@ -994,18 +943,12 @@ function changeAdvanced(patch?: StudioAdvanced) {
   changeAppearance({ advanced: Object.keys(next).length ? next : undefined })
 }
 
-function dropShape() {
-  if (draggedShape.value && inspector.value === 'advance') changeAdvanced({ shape: draggedShape.value })
-  draggedShape.value = undefined
-}
-
-function toggleMargins() {
-  if (inspector.value !== 'adjust') inspector.value = null
-  marginMode.value = !marginMode.value
+function dropFrame() {
+  if (draggedFrame.value && inspector.value === 'advance') changeAdvanced({ shape: draggedFrame.value })
+  draggedFrame.value = undefined
 }
 
 function toggleInspector(next: 'content' | 'adjust') {
-  if (next === 'content') marginMode.value = false
   inspector.value = inspector.value === next ? null : next
 }
 
@@ -1103,10 +1046,29 @@ const layerRows = computed<StudioLayer[]>(() => {
   return [...rows, ...extras].sort((a, b) => a.index - b.index)
 })
 
+const shapeTools = useStudioShapes(activePage, previewFrame, () => studioForm.value.theme, () => {
+  dismissTour()
+  panel.value = null
+  inspector.value = null
+  inspectTarget.value = null
+})
+const { selected: selectedShape, bar: shapeBar, sectionId: shapeSection, dragging: shapeDrag, highlight: shapeHighlight } = shapeTools
+
+watch(panel, () => {
+  if (selectedShape.value) requestAnimationFrame(() => shapeTools.revealShape(true))
+}, { flush: 'post' })
+
+function openShapes() {
+  dismissTour()
+  inspectMode.value = true
+  shapeTools.chooseSection(selectedShape.value?.blockId || inspectTarget.value?.blockId)
+  closeInspectToolkit()
+  panel.value = panel.value === 'shapes' ? null : 'shapes'
+}
+
 function moveLayer(from: number, to: number) {
-  if (from === to) return
-  if (onHome.value) move(from, to - from)
-  else moveStructureBlock(from, to - from)
+  if (onHome.value) moveItem(layout.value, from, to)
+  else moveItem(activeStructure.value, from, to)
 }
 
 function toggleLayer(id: string) {
@@ -1150,12 +1112,8 @@ function openNewPageFromStudio() {
   openNewPage()
 }
 
-function openAdvancedEditor(path: string) {
-  return navigateTo(path)
-}
-
 function selectTarget(target: InspectTarget, edit = false) {
-  marginMode.value = false
+  shapeTools.clear()
   inspector.value = edit ? 'content' : null
   dismissTour()
   panel.value = null
@@ -1211,6 +1169,8 @@ function setInspectBlockProp(key: string, value: string) {
 }
 
 function closeInspectToolkit() {
+  shapeTools.clear()
+  if (panel.value === 'style') panel.value = null
   inspector.value = null
   inspectTarget.value = null
   previewFrame.value?.contentWindow?.postMessage({ type: 'leads:clear-active' }, window.location.origin)
@@ -1359,6 +1319,7 @@ async function createCustomPage() {
     ctaTo: '',
     fields: {},
     blocks: [],
+    shapes: [],
     route,
     custom: true,
     structure: [
@@ -1513,7 +1474,7 @@ function refreshPreview() {
 
 function onPreviewMessage(event: MessageEvent) {
   if (event.origin !== window.location.origin || event.source !== previewFrame.value?.contentWindow) return
-  const data = event.data as { type?: string, nonce?: string, pageKey?: string, payload?: InspectTarget } | null
+  const data = event.data as { type?: string, nonce?: string, pageKey?: string, payload?: InspectTarget, id?: string, box?: ShapeBox } | null
   if (!data || (data.nonce || '') !== String(previewNonce.value)) return
 
   if (data.type === 'leads:preview-page' && data.pageKey && studioForm.value.pages[data.pageKey]) {
@@ -1526,7 +1487,11 @@ function onPreviewMessage(event: MessageEvent) {
     sendPreviewDraft()
     sendInspectMode()
   }
+  if (data.type === 'leads:shape-select' && data.id && inspectMode.value) {
+    shapeTools.select(data.id, false, data.box)
+  }
   if (data.type === 'leads:preview-applied') {
+    if (selectedShape.value) requestAnimationFrame(() => shapeTools.revealShape())
     if (revealAfterMove || inspector.value === 'advance') {
       revealAfterMove = false
       requestAnimationFrame(revealSelection)
@@ -1538,10 +1503,7 @@ function onPreviewMessage(event: MessageEvent) {
   if (data.type === 'leads:inspect' && data.payload && inspectMode.value) {
     selectTarget(data.payload)
   }
-  if (data.type === 'leads:inspect-cleared') {
-    inspector.value = null
-    inspectTarget.value = null
-  }
+  if (data.type === 'leads:inspect-cleared') closeInspectToolkit()
 }
 
 function onPreviewFrameLoad() {
@@ -1568,7 +1530,7 @@ watch(() => JSON.stringify(buildDraftPayload()), () => {
   if (!previewOpen.value) return
   storePreviewDraft()
   if (previewTimer) clearTimeout(previewTimer)
-  if (inspectTarget.value && inspector.value !== 'content') sendPreviewDraft()
+  if (selectedShape.value || (inspectTarget.value && inspector.value !== 'content')) sendPreviewDraft()
   else previewTimer = setTimeout(sendPreviewDraft, 180)
 })
 
@@ -1627,32 +1589,14 @@ function dropOn(target: number) {
   const from = draggingIndex.value
   if (from === null) return
 
-  const clamped = Math.min(Math.max(target, 0), layout.value.length)
-  const adjusted = from < clamped ? clamped - 1 : clamped
-
-  if (adjusted !== from) {
-    const [item] = layout.value.splice(from, 1)
-    if (item) layout.value.splice(adjusted, 0, item)
-  }
-
+  moveLayer(from, from < target ? target - 1 : target)
   endDrag()
-}
-
-function dropAtEnd() {
-  dropOn(layout.value.length)
 }
 
 function endDrag() {
   draggingIndex.value = null
   dragOverIndex.value = null
   endDropActive.value = false
-}
-
-function move(index: number, direction: number) {
-  const target = index + direction
-  if (target < 0 || target >= layout.value.length) return
-  const [item] = layout.value.splice(index, 1)
-  if (item) layout.value.splice(target, 0, item)
 }
 
 function resetOrder() {
@@ -1788,10 +1732,10 @@ async function publish() {
               <small>Section {{ index + 1 }}</small>
             </span>
             <span class="builder-layer-actions">
-              <button type="button" aria-label="Move section up" :disabled="index === 0" @click.stop="move(index, -1)">
+              <button type="button" aria-label="Move section up" :disabled="index === 0" @click.stop="moveLayer(index, index - 1)">
                 <AdminIcon name="chevronLeft" :size="12" style="transform: rotate(90deg);" />
               </button>
-              <button type="button" aria-label="Move section down" :disabled="index === layout.length - 1" @click.stop="move(index, 1)">
+              <button type="button" aria-label="Move section down" :disabled="index === layout.length - 1" @click.stop="moveLayer(index, index + 1)">
                 <AdminIcon name="chevronRight" :size="12" style="transform: rotate(90deg);" />
               </button>
             </span>
@@ -1802,7 +1746,7 @@ async function publish() {
             :class="{ 'is-active': endDropActive }"
             @dragover.prevent="draggingIndex !== null && (endDropActive = true)"
             @dragleave="endDropActive = false"
-            @drop.prevent="dropAtEnd"
+            @drop.prevent="dropOn(layout.length)"
           >
             Drop here to move a section to the end
           </div>
@@ -1945,7 +1889,7 @@ async function publish() {
                 :class="{ 'is-active': endDropActive }"
                 @dragover.prevent="draggingIndex !== null && (endDropActive = true)"
                 @dragleave="endDropActive = false"
-                @drop.prevent="dropAtEnd"
+                @drop.prevent="dropOn(layout.length)"
               >
                 Drop a section here to move it last
               </div>
@@ -2002,162 +1946,26 @@ async function publish() {
             </NuxtLink>
           </template>
 
-          <template v-else-if="selectedKey === 'search'">
-            <label class="admin-field">
-              <span class="admin-label">Search box text</span>
-              <input v-model="homepage.searchPlaceholder" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Search help text</span>
-              <input v-model="studioForm.pages.home.fields.searchHelper" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Popular searches title</span>
-              <input v-model="studioForm.pages.home.fields.popularLabel" class="admin-input" type="text">
-            </label>
-            <AdminStudioList v-model="studioForm.pages.home.fields.popular" label="Popular searches" item="search" separator="," />
-            <label class="admin-field">
-              <span class="admin-label">No result text</span>
-              <input v-model="studioForm.pages.home.fields.noSuggestions" class="admin-input" type="text">
-            </label>
-          </template>
-
-          <template v-else-if="selectedKey === 'solutions'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.solutions.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.solutions.text" class="admin-textarea" />
-            </label>
-            <NuxtLink class="builder-advanced-link" to="/admin/crops">
+          <template v-else-if="sectionMeta[selectedKey]">
+            <AdminStudioHomeFields :section="selectedKey" v-model="homepage" v-model:fields="studioForm.pages.home.fields"
+              v-model:theme="studioForm.theme" :destinations="linkDestinations" />
+            <NuxtLink v-if="selectedKey === 'solutions'" class="builder-advanced-link" to="/admin/crops">
               Edit {{ crops.length }} crop cards
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
-          </template>
-
-          <template v-else-if="selectedKey === 'seeds'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.seeds.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.seeds.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button text</span>
-              <input v-model="homepage.seeds.cta" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.seedsCtaTo" :destinations="linkDestinations" />
-            </label>
-            <NuxtLink class="builder-advanced-link" to="/admin/homepage">
+            <NuxtLink v-else-if="selectedKey === 'seeds'" class="builder-advanced-link" to="/admin/homepage">
               Edit {{ seeds.length }} seed cards
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
-          </template>
-
-          <template v-else-if="selectedKey === 'tips'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.tips.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.tips.text" class="admin-textarea" />
-            </label>
-            <NuxtLink class="builder-advanced-link" to="/admin/tips">
+            <NuxtLink v-else-if="selectedKey === 'tips'" class="builder-advanced-link" to="/admin/tips">
               Edit {{ tips.length }} tip cards
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
-          </template>
-
-          <template v-else-if="selectedKey === 'digisaka'">
-            <div class="builder-info-card">
-              <strong>Full-width app banner</strong>
-              <p>This banner shows the Digisaka app and its link. Change the image in Colors and text &gt; Section images.</p>
-            </div>
-          </template>
-
-          <template v-else-if="selectedKey === 'farmers'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.farmers.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.farmers.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Farmers button text</span>
-              <input v-model="studioForm.pages.home.fields.farmersCta" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Farmers button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.farmersCtaUrl" :destinations="linkDestinations" />
-            </label>
-            <div class="builder-info-card">
-              <strong>{{ farmerVideos.length }} farmer videos</strong>
-              <p>The video cards are linked to the official LEADS Agri Facebook stories.</p>
-            </div>
-          </template>
-
-          <template v-else-if="selectedKey === 'dealer'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.dealer.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.dealer.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button text</span>
-              <input v-model="homepage.dealer.cta" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.dealerCtaTo" :destinations="linkDestinations" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Dealer question</span>
-              <input v-model="studioForm.pages.home.fields.dealerSelect" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Select location button text</span>
-              <input v-model="studioForm.pages.home.fields.dealerChoose" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Select location button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.dealerChooseTo" :destinations="linkDestinations" />
-            </label>
-            <NuxtLink class="builder-advanced-link" to="/admin/dealers">
+            <NuxtLink v-else-if="selectedKey === 'dealer'" class="builder-advanced-link" to="/admin/dealers">
               Manage dealer directory
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
-          </template>
-
-          <template v-else-if="selectedKey === 'news'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.news.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.news.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">View all news text</span>
-              <input v-model="studioForm.pages.home.fields.viewAllNews" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">View all news link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.viewAllNewsTo" :destinations="linkDestinations" />
-            </label>
-            <NuxtLink class="builder-advanced-link" to="/admin/news">
+            <NuxtLink v-else-if="selectedKey === 'news'" class="builder-advanced-link" to="/admin/news">
               Edit news cards & articles
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
@@ -2169,14 +1977,7 @@ async function publish() {
           />
 
           <template v-else-if="selectedKey === 'footer'">
-            <label class="admin-field">
-              <span class="admin-label">About LEADS Agri</span>
-              <textarea v-model="footer.about" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Newsletter text</span>
-              <textarea v-model="footer.subscribe" class="admin-textarea" />
-            </label>
+            <AdminFooterFields v-model="footer" :destinations="linkDestinations" group="text" />
             <NuxtLink class="builder-advanced-link" to="/admin/footer">
               Edit quick links & socials
               <AdminIcon name="external" :size="13" />
@@ -2279,22 +2080,7 @@ async function publish() {
           <template v-else-if="themeFocus === 'header'">
             <div class="builder-inspector-group">
               <h3>Top bar and menu</h3>
-              <AdminImageField v-model="studioForm.header.logo" label="Top bar logo" />
-              <label class="admin-field">
-                <span class="admin-label">Top bar color</span>
-                <div class="builder-color-row">
-                  <input v-model="studioForm.theme.headerBackground" type="color">
-                </div>
-              </label>
-              <AdminNavLinksEditor v-model="studioForm.header.nav" :destinations="linkDestinations" />
-              <label class="admin-field">
-                <span class="admin-label">Button text</span>
-                <input v-model="studioForm.header.ctaLabel" class="admin-input" type="text">
-              </label>
-              <label class="admin-field">
-                <span class="admin-label">Button link</span>
-                <AdminDestinationSelect v-model="studioForm.header.ctaTo" :destinations="linkDestinations" />
-              </label>
+              <AdminStudioHeaderFields v-model="studioForm.header" v-model:background="studioForm.theme.headerBackground" :destinations="linkDestinations" />
             </div>
           </template>
 
@@ -2312,14 +2098,7 @@ async function publish() {
             </div>
             <div class="builder-inspector-group">
               <h3>Bottom bar text</h3>
-              <label class="admin-field">
-                <span class="admin-label">About LEADS Agri</span>
-                <textarea v-model="footer.about" class="admin-textarea" />
-              </label>
-              <label class="admin-field">
-                <span class="admin-label">Newsletter text</span>
-                <textarea v-model="footer.subscribe" class="admin-textarea" />
-              </label>
+              <AdminFooterFields v-model="footer" :destinations="linkDestinations" group="text" />
               <label class="admin-field">
                 <span class="admin-label">Quick links heading</span>
                 <input v-model="studioForm.footer.quickLinksLabel" class="admin-input" type="text">
@@ -2342,13 +2121,7 @@ async function publish() {
               </label>
             </div>
             <div class="builder-inspector-group">
-              <AdminNavLinksEditor
-                v-model="footer.quickLinks"
-                :destinations="linkDestinations"
-                title="Quick links"
-                add-label="Add quick link"
-              />
-              <AdminSocialLinksEditor v-model="footer.socials" />
+              <AdminFooterFields v-model="footer" :destinations="linkDestinations" group="links" />
             </div>
           </template>
 
@@ -2501,15 +2274,15 @@ async function publish() {
                   :class="{
                     'is-selected': selectedStructureBlockId === item.id,
                     'is-hidden': item.hidden,
-                    'is-dragging': draggingBlockIndex === index,
-                    'is-drop-target': dragOverBlockIndex === index,
+                    'is-dragging': draggingIndex === index,
+                    'is-drop-target': dragOverIndex === index,
                   }"
                   draggable="true"
                   @click="selectedStructureBlockId = item.id"
-                  @dragstart="startStructureDrag(index, $event)"
-                  @dragover.prevent="dragOverBlockIndex = index"
-                  @drop.prevent.stop="dropStructureBlock(index)"
-                  @dragend="endStructureDrag"
+                  @dragstart="startDrag(index, $event)"
+                  @dragover.prevent="dragOverIndex = index"
+                  @drop.prevent.stop="dropOn(index)"
+                  @dragend="endDrag"
                 >
                   <span class="builder-drag-handle" title="Drag to reorder"><AdminIcon name="grid" :size="13" /></span>
                   <span class="studio-structure-icon"><AdminIcon :name="blockIcon(item.type)" :size="14" /></span>
@@ -2521,10 +2294,10 @@ async function publish() {
                     <button type="button" :aria-label="item.hidden ? 'Show section' : 'Hide section'" @click.stop="toggleStructureBlock(item)">
                       <AdminIcon :name="item.hidden ? 'eyeOff' : 'eye'" :size="13" />
                     </button>
-                    <button type="button" aria-label="Move section up" :disabled="index === 0" @click.stop="moveStructureBlock(index, -1)">
+                    <button type="button" aria-label="Move section up" :disabled="index === 0" @click.stop="moveLayer(index, index - 1)">
                       <AdminIcon name="chevronLeft" :size="12" style="transform: rotate(90deg);" />
                     </button>
-                    <button type="button" aria-label="Move section down" :disabled="index === activeStructure.length - 1" @click.stop="moveStructureBlock(index, 1)">
+                    <button type="button" aria-label="Move section down" :disabled="index === activeStructure.length - 1" @click.stop="moveLayer(index, index + 1)">
                       <AdminIcon name="chevronRight" :size="12" style="transform: rotate(90deg);" />
                     </button>
                     <button type="button" aria-label="Remove section" @click.stop="removeStructureBlock(index)">
@@ -2656,17 +2429,6 @@ async function publish() {
             <button type="button" :aria-pressed="scope === 'section'" @click="scope = 'section'">Section</button>
             <button type="button" :aria-pressed="scope === 'part'" @click="scope = 'part'">{{ partLabel }}</button>
           </div>
-          <span v-if="marginMode && !inspector" class="studio-margin-hint">Drag out for more space. Drag in for less.</span>
-          <button
-            type="button" class="studio-margin-toggle" :aria-pressed="marginMode"
-            :title="marginMode ? 'Show the resize handles' : 'Adjust the space around your selection'"
-            @click="toggleMargins"
-          >
-            <AdminIcon name="margins" :size="16" />Margins
-          </button>
-          <button v-if="marginMode && !inspector" type="button" aria-label="Reset margins" title="Reset margins" :disabled="!elementStyle.margins" @click="changeAppearance({ margins: undefined })">
-            <AdminIcon name="refresh" :size="15" />
-          </button>
           <button type="button" aria-label="Edit content" :aria-pressed="inspector === 'content'" @click="toggleInspector('content')">
             <AdminIcon name="edit" :size="15" /><span>Edit<span class="studio-edit-detail"> content</span></span>
           </button>
@@ -2676,10 +2438,26 @@ async function publish() {
           <button type="button" aria-label="Clear selection" @click="closeInspectToolkit"><AdminIcon name="close" :size="16" /></button>
         </div>
 
+        <div v-if="selectedShape" ref="shapeBar" class="studio-selection-bar shape-bar" role="group" aria-label="Selected shape" tabindex="-1">
+          <strong><AdminIcon name="frames" :size="17" />{{ selectedShape.kind }}</strong>
+          <button type="button" class="studio-adjust-toggle" :aria-pressed="panel === 'style'" @click="panel = panel === 'style' ? null : 'style'">
+            <img v-if="selectedShape.image" class="fill-preview" :src="selectedShape.image" alt="">
+            <i v-else-if="selectedShape.color === 'none'" class="fill-preview studio-no-fill" />
+            <i v-else class="fill-preview" :style="{ backgroundColor: selectedShape.color }" />
+            Style
+          </button>
+          <button type="button" @click="shapeTools.duplicate"><AdminIcon name="copy" :size="15" />Duplicate</button>
+          <button type="button" @click="shapeTools.remove"><AdminIcon name="trash" :size="15" />Delete</button>
+          <button type="button" aria-label="Clear selection" @click="closeInspectToolkit"><AdminIcon name="close" :size="16" /></button>
+        </div>
+
         <div class="studio-workspace">
           <div class="studio-rail" role="group" aria-label="Page tools">
             <button type="button" class="studio-tour-sections" aria-label="Page sections" :aria-expanded="panel === 'sections'" @click="togglePanel('sections')">
               <AdminIcon name="layers" :size="21" />Sections
+            </button>
+            <button type="button" class="studio-tour-shapes" :aria-expanded="panel === 'shapes'" :disabled="previewLoading" @click="openShapes">
+              <AdminIcon name="frames" :size="21" />Shapes
             </button>
             <button type="button" class="studio-tour-theme" :aria-expanded="panel === 'theme'" @click="togglePanel('theme')">
               <AdminIcon name="palette" :size="21" />Theme
@@ -2695,7 +2473,13 @@ async function publish() {
             </button>
           </div>
 
-          <aside v-if="panel" class="studio-layers-drawer" :class="{ 'is-theme': panel === 'theme' }" :aria-label="panel === 'theme' ? 'Theme' : 'Page sections'">
+          <AdminStudioShapes
+            v-if="panel === 'shapes' || (panel === 'style' && selectedShape)" :key="panel" v-model:section="shapeSection"
+            :rows="layerRows" :shapes="activePage?.shapes || []" :selected="selectedShape" :theme="studioForm.theme"
+            @add="shapeTools.add" @select="shapeTools.select" @order="shapeTools.order" @change="shapeTools.change"
+            @close="panel = null" @drag="$event ? shapeDrag = $event : shapeTools.endDrag()"
+          />
+          <aside v-else-if="panel" class="studio-layers-drawer" :class="{ 'is-theme': panel === 'theme' }" :aria-label="panel === 'theme' ? 'Theme' : 'Page sections'">
             <div class="studio-layers-head">
               <div>
                 <h2>{{ panel === 'theme' ? 'Theme' : 'Page sections' }}</h2>
@@ -2744,42 +2528,13 @@ async function publish() {
             <AdminStudioAdvanceButton :active="!!elementStyle.advanced" @click="openAdvance('content')" />
             <div :key="inspectTarget.textKey || inspectTarget.blockId" class="studio-toolkit-body">
               <template v-if="inspectTarget.kind === 'global' && inspectTarget.global === 'header'">
-                <AdminImageField v-model="studioForm.header.logo" label="Top bar logo" />
-                <label class="admin-field">
-                  <span class="admin-label">Top bar color</span>
-                  <div class="builder-color-row">
-                    <input v-model="studioForm.theme.headerBackground" type="color">
-                  </div>
-                </label>
-                <AdminNavLinksEditor v-model="studioForm.header.nav" :destinations="linkDestinations" />
-                <label class="admin-field">
-                  <span class="admin-label">Button text</span>
-                  <input v-model="studioForm.header.ctaLabel" class="admin-input" type="text">
-                </label>
-                <label class="admin-field">
-                  <span class="admin-label">Button link</span>
-                  <AdminDestinationSelect v-model="studioForm.header.ctaTo" :destinations="linkDestinations" />
-                </label>
+                <AdminStudioHeaderFields v-model="studioForm.header" v-model:background="studioForm.theme.headerBackground" :destinations="linkDestinations" />
               </template>
 
               <template v-else-if="inspectTarget.kind === 'global'">
                 <AdminImageField v-model="studioForm.theme.footerLogo" label="Bottom logo" />
                 <AdminImageField v-model="studioForm.theme.footerWave" label="Bottom wave image" />
-                <label class="admin-field">
-                  <span class="admin-label">About LEADS Agri</span>
-                  <textarea v-model="footer.about" class="admin-textarea" />
-                </label>
-                <label class="admin-field">
-                  <span class="admin-label">Newsletter text</span>
-                  <textarea v-model="footer.subscribe" class="admin-textarea" />
-                </label>
-                <AdminNavLinksEditor
-                  v-model="footer.quickLinks"
-                  :destinations="linkDestinations"
-                  title="Quick links"
-                  add-label="Add quick link"
-                />
-                <AdminSocialLinksEditor v-model="footer.socials" />
+                <AdminFooterFields v-model="footer" :destinations="linkDestinations" />
               </template>
 
               <template v-else-if="inspectHomeDefinition">
@@ -2807,137 +2562,13 @@ async function publish() {
                     <span class="admin-label">Button link</span>
                     <AdminDestinationSelect v-model="currentSlide.to" :destinations="linkDestinations" @update:model-value="currentSlide.external = /^https?:/.test($event)" />
                   </label>
-                  <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="openAdvancedEditor('/admin/hero')">
+                  <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="navigateTo('/admin/hero')">
                     <AdminIcon name="external" :size="14" /> Manage banners
                   </button>
                 </template>
 
-                <template v-else-if="inspectTarget.blockType === 'homeSearch'">
-                  <label class="admin-field">
-                    <span class="admin-label">Search box text</span>
-                    <input v-model="homepage.searchPlaceholder" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Search help text</span>
-                    <input v-model="studioForm.pages.home.fields.searchHelper" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Popular searches title</span>
-                    <input v-model="studioForm.pages.home.fields.popularLabel" class="admin-input" type="text">
-                  </label>
-                  <AdminStudioList v-model="studioForm.pages.home.fields.popular" label="Popular searches" item="search" separator="," />
-                  <label class="admin-field">
-                    <span class="admin-label">No result text</span>
-                    <input v-model="studioForm.pages.home.fields.noSuggestions" class="admin-input" type="text">
-                  </label>
-                </template>
-
-                <template v-else-if="inspectTarget.blockType === 'homeSolutions'">
-                  <label class="admin-field">
-                    <span class="admin-label">Title</span>
-                    <input v-model="homepage.solutions.title" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Text</span>
-                    <textarea v-model="homepage.solutions.text" class="admin-textarea" />
-                  </label>
-                </template>
-
-                <template v-else-if="inspectTarget.blockType === 'homeSeeds'">
-                  <AdminImageField v-model="studioForm.theme.seedBand" label="Background image" />
-                  <label class="admin-field">
-                    <span class="admin-label">Title</span>
-                    <input v-model="homepage.seeds.title" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Text</span>
-                    <textarea v-model="homepage.seeds.text" class="admin-textarea" />
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Button text</span>
-                    <input v-model="homepage.seeds.cta" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Button link</span>
-                    <AdminDestinationSelect v-model="studioForm.pages.home.fields.seedsCtaTo" :destinations="linkDestinations" />
-                  </label>
-                </template>
-
-                <template v-else-if="inspectTarget.blockType === 'homeTips'">
-                  <AdminImageField v-model="studioForm.theme.tipsBand" label="Background image" />
-                  <label class="admin-field">
-                    <span class="admin-label">Title</span>
-                    <input v-model="homepage.tips.title" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Text</span>
-                    <textarea v-model="homepage.tips.text" class="admin-textarea" />
-                  </label>
-                </template>
-
-                <template v-else-if="inspectTarget.blockType === 'homeFarmers'">
-                  <label class="admin-field">
-                    <span class="admin-label">Title</span>
-                    <input v-model="homepage.farmers.title" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Text</span>
-                    <textarea v-model="homepage.farmers.text" class="admin-textarea" />
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Button text</span>
-                    <input v-model="studioForm.pages.home.fields.farmersCta" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Button link</span>
-                    <AdminDestinationSelect v-model="studioForm.pages.home.fields.farmersCtaUrl" :destinations="linkDestinations" />
-                  </label>
-                </template>
-
-                <template v-else-if="inspectTarget.blockType === 'homeDealer'">
-                  <AdminImageField v-model="studioForm.theme.dealerBand" label="Background image" />
-                  <label class="admin-field">
-                    <span class="admin-label">Title</span>
-                    <input v-model="homepage.dealer.title" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Text</span>
-                    <textarea v-model="homepage.dealer.text" class="admin-textarea" />
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Button text</span>
-                    <input v-model="homepage.dealer.cta" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Dealer question</span>
-                    <input v-model="studioForm.pages.home.fields.dealerSelect" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Dealer button text</span>
-                    <input v-model="studioForm.pages.home.fields.dealerChoose" class="admin-input" type="text">
-                  </label>
-                </template>
-
-                <template v-else-if="inspectTarget.blockType === 'homeNews'">
-                  <label class="admin-field">
-                    <span class="admin-label">Title</span>
-                    <input v-model="homepage.news.title" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">Text</span>
-                    <textarea v-model="homepage.news.text" class="admin-textarea" />
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">View all text</span>
-                    <input v-model="studioForm.pages.home.fields.viewAllNews" class="admin-input" type="text">
-                  </label>
-                  <label class="admin-field">
-                    <span class="admin-label">View all link</span>
-                    <AdminDestinationSelect v-model="studioForm.pages.home.fields.viewAllNewsTo" :destinations="linkDestinations" />
-                  </label>
-                </template>
-
-                <AdminImageField v-else-if="inspectTarget.blockType === 'homeDigisaka'" v-model="studioForm.theme.digisakaBand" label="Banner image" />
+                <AdminStudioHomeFields v-else :section="inspectHomeDefinition.key" v-model="homepage" v-model:fields="studioForm.pages.home.fields"
+                  v-model:theme="studioForm.theme" :destinations="linkDestinations" />
               </template>
 
               <template v-else-if="inspectTarget.blockType === 'pageHeading' && inspectPage">
@@ -2965,7 +2596,7 @@ async function publish() {
               <template v-else-if="inspectDefinition?.functional && activeSchema && activePage">
                 <AdminStudioFields :values="pageFieldValues" :fields="sectionFields" :destinations="linkDestinations" @change="setPageValue" />
                 <AdminStudioStories v-if="activeSchema.blocks" v-model="activePage.blocks" />
-                <button v-if="activeSchema.advancedTo" class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openAdvancedEditor(activeSchema.advancedTo)">
+                <button v-if="activeSchema.advancedTo" class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="navigateTo(activeSchema.advancedTo)">
                   <AdminIcon name="external" :size="14" /> {{ activeSchema.advancedLabel }}
                 </button>
               </template>
@@ -3011,16 +2642,16 @@ async function publish() {
             :settings="elementStyle.advanced" :theme="studioForm.theme" :frame="previewFrame" :target-key="styleKey"
             :image="scope === 'part' && !!inspectTarget?.isImage" :text="scope === 'part' && !!inspectTarget?.canFrameText"
             :label="scope === 'part' ? inspectTitle + ' · ' + partLabel : inspectTitle + ' · Section'"
-            @change="changeAdvanced" @reset="changeAdvanced()" @drag="draggedShape = $event"
-            @back="inspector = previousInspector" @close="inspector = null"
+            @change="changeAdvanced" @reset="changeAdvanced()" @drag="draggedFrame = $event"
+            @add-shape="openShapes" @back="inspector = previousInspector" @close="inspector = null"
           />
 
           <AdminStudioAdjust
             v-if="selectionVisible && inspector === 'adjust'" :key="styleKey"
-            :settings="elementStyle" :theme="studioForm.theme" :text-style="partText" :part="scope === 'part'" :margins="marginMode"
+            :settings="elementStyle" :theme="studioForm.theme" :text-style="partText" :part="scope === 'part'"
             :image="scope === 'part' && !!inspectTarget?.isImage"
             @change="changeAppearance" @reset="changeAppearance()" @advance="openAdvance('adjust')"
-            @step="(side, direction) => boxControls?.step(side, direction)" @spacing="marginMode = $event"
+            @step="boxControls?.step($event)" @frame-fill="changeAdvanced({ fill: $event })"
           />
 
           <div class="studio-preview-stage">
@@ -3031,13 +2662,19 @@ async function publish() {
               />
               <AdminStudioResize
                 v-if="selectionVisible && previewFrame && !drag && (!inspector || inspector === 'adjust')"
-                ref="boxControls" :key="styleKey" :frame="previewFrame" :target-key="styleKey" :settings="elementStyle" :margins="marginMode"
+                ref="boxControls" :key="styleKey" :frame="previewFrame" :target-key="styleKey" :settings="elementStyle"
                 :part="scope === 'part'" :movable="activeIndex >= 0" :label="inspectTitle"
                 @resize="changeAppearance" @move="changeAppearance({ offset: $event })"
                 @track="trackSection" @drop="moveSelection()" @reorder="moveSelection" @cancel="endVisualDrag"
               />
-              <div v-if="draggedShape" class="studio-drop-surface" @dragover.prevent @drop.prevent="dropShape">
-                <span>Drop to fit the selected {{ partLabel.toLowerCase() }} in this shape.</span>
+              <div v-if="shapeDrag" class="studio-drop-surface" @dragover.prevent="shapeTools.track($event)" @drop.prevent="shapeTools.track($event, true)">
+                <div v-if="shapeHighlight" class="shape-highlight" :style="{
+                  left: shapeHighlight.left + 'px', top: shapeHighlight.top + 'px', width: shapeHighlight.width + 'px', height: shapeHighlight.height + 'px',
+                }" />
+                <span>Drop the {{ shapeDrag }} in a section.</span>
+              </div>
+              <div v-if="draggedFrame" class="studio-drop-surface" @dragover.prevent @drop.prevent="dropFrame">
+                <span>Drop to fit the selected {{ partLabel.toLowerCase() }} in this frame.</span>
               </div>
               <i v-if="!drag && marker !== null" class="studio-insert-line" :style="{ top: marker + 'px' }" />
               <div v-if="drag" class="studio-drop-surface" @dragover.prevent="dragOver" @drop.prevent="drop()">

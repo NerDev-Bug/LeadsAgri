@@ -13,6 +13,7 @@ export const frames = {
 } as const
 
 export const fills = {
+  none: 'transparent',
   primary: 'var(--leads-primary)',
   soft: 'var(--leads-soft)',
   deep: 'var(--leads-deep)',
@@ -71,7 +72,7 @@ export function studioEffects(options: StudioAdvanced, selector: string, image: 
       set('white-space', 'normal')
       set('overflow-wrap', 'anywhere')
       set('background', fills[tone])
-      set('color', tone === 'primary' || tone === 'deep' ? '#fff' : 'var(--leads-deep)')
+      if (tone !== 'none') set('color', tone === 'primary' || tone === 'deep' ? '#fff' : 'var(--leads-deep)')
       if (/ > (a|label|strong|small|span|b):nth-of-type/.test(selector)) set('display', 'inline-block')
     }
   }

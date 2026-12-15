@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StudioElementStyle, StudioSide, StudioTextStyle, StudioTheme } from '~/data/content'
+import type { StudioAdvanced, StudioElementStyle, StudioTextStyle, StudioTheme } from '~/data/content'
 
 defineProps<{
   settings: StudioElementStyle
@@ -7,26 +7,14 @@ defineProps<{
   textStyle?: StudioTextStyle
   image: boolean
   part: boolean
-  margins: boolean
 }>()
 const emit = defineEmits<{
   change: [patch: StudioElementStyle]
   reset: []
   advance: []
-  step: [side: StudioSide | 'all' | 'height', direction: number]
-  spacing: [enabled: boolean]
+  frameFill: [fill: StudioAdvanced['fill']]
+  step: [direction: number]
 }>()
-const edges = ['all', 'top', 'right', 'bottom', 'left'] as const
-const side = ref<StudioSide | 'all'>('all')
-
-function step(kind: 'height' | 'margins', direction: number) {
-  emit('spacing', kind === 'margins')
-  emit('step', kind === 'height' ? 'height' : side.value, direction)
-}
-const surfaces = [
-  ['paper', 'Page', 'pageBackground'], ['tint', 'Light', 'soft'],
-  ['brand', 'Main', 'primary'], ['deep', 'Dark', 'deep'],
-] as const
 const widths = [[50, 'Half'], [75, 'Wide'], [100, 'Full']] as const
 const spacing = [['compact', 'Close'], ['balanced', 'Medium'], ['open', 'Open']] as const
 const alignments = [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] as const
@@ -44,15 +32,15 @@ const crops = [['wide', 'Landscape'], ['square', 'Square'], ['tall', 'Portrait']
     </header>
     <AdminStudioAdvanceButton :active="!!settings.advanced" @click="emit('advance')" />
     <div class="adjust-options">
-      <section v-if="part || margins" class="position">
-        <AdminIcon :name="margins ? 'margins' : 'move'" :size="18" />
-        <span>{{ margins ? 'Drag out for more space. Drag in for less.' : 'Drag the item to move it.' }}</span>
+      <section v-if="part" class="position">
+        <AdminIcon name="move" :size="18" />
+        <span>Drag the item to move it.</span>
         <button v-if="settings.offset" type="button" @click="emit('change', { offset: undefined })">Reset position</button>
       </section>
       <section>
         <h3>Width</h3>
         <div class="samples">
-          <button v-for="[width, label] in widths" :key="label" type="button" :aria-pressed="settings.width === width" @click="emit('spacing', false); emit('change', { width })">
+          <button v-for="[width, label] in widths" :key="label" type="button" :aria-pressed="settings.width === width" @click="emit('change', { width })">
             <i class="sample-width"><b :style="{ width: width + '%' }" /></i>{{ label }}
           </button>
         </div>
@@ -60,29 +48,11 @@ const crops = [['wide', 'Landscape'], ['square', 'Square'], ['tall', 'Portrait']
       <section>
         <h3>Height</h3>
         <div class="steps">
-          <button type="button" @click="step('height', -1)"><AdminIcon name="minus" :size="14" />Shorter</button>
-          <button type="button" :aria-pressed="!settings.height" @click="emit('spacing', false); emit('change', { height: undefined })">Auto</button>
-          <button type="button" @click="step('height', 1)"><AdminIcon name="plus" :size="14" />Taller</button>
+          <button type="button" @click="emit('step', -1)"><AdminIcon name="minus" :size="14" />Shorter</button>
+          <button type="button" :aria-pressed="!settings.height" @click="emit('change', { height: undefined })">Auto</button>
+          <button type="button" @click="emit('step', 1)"><AdminIcon name="plus" :size="14" />Taller</button>
         </div>
-        <p v-if="margins">Select Margins again to change the size.</p>
-        <p v-else>Drag a corner to change the width and height.</p>
-      </section>
-      <section>
-        <h3>Margins</h3>
-        <div class="samples edges" role="group" aria-label="Margin sides">
-          <button
-            v-for="edge in edges" :key="edge" type="button" :aria-pressed="side === edge"
-            :aria-label="edge === 'all' ? 'All margins' : edge + ' margin'"
-            @click="side = edge; emit('spacing', true)"
-          >
-            <i :class="edge" />{{ edge }}
-          </button>
-        </div>
-        <div class="steps">
-          <button type="button" @click="step('margins', -1)"><AdminIcon name="minus" :size="14" />Less</button>
-          <button type="button" :disabled="!settings.margins" aria-label="Reset all margins" @click="emit('change', { margins: undefined })">Reset</button>
-          <button type="button" @click="step('margins', 1)"><AdminIcon name="plus" :size="14" />More</button>
-        </div>
+        <p>Drag a corner to change the width and height.</p>
       </section>
       <section>
         <h3>Alignment</h3>
@@ -92,15 +62,15 @@ const crops = [['wide', 'Landscape'], ['square', 'Square'], ['tall', 'Portrait']
           </button>
         </div>
       </section>
-      <section v-if="image">
-        <h3>Image shape</h3>
-        <div class="samples" role="group" aria-label="Image shape">
+      <section v-if="image && !settings.advanced?.shape">
+        <h3>Crop</h3>
+        <div class="samples" role="group" aria-label="Crop">
           <button v-for="[crop, label] in crops" :key="crop" type="button" :aria-pressed="settings.crop === crop" @click="emit('change', { crop, height: undefined })">
             <i class="sample-crop" :class="crop"><AdminIcon name="image" :size="16" /></i>{{ label }}
           </button>
         </div>
       </section>
-      <section v-else>
+      <section v-else-if="!image && !settings.advanced?.shape">
         <h3>Space inside</h3>
         <div class="samples">
           <button v-for="[space, label] in spacing" :key="space" type="button" :aria-pressed="settings.spacing === space" @click="emit('change', { spacing: space })">
@@ -108,13 +78,13 @@ const crops = [['wide', 'Landscape'], ['square', 'Square'], ['tall', 'Portrait']
           </button>
         </div>
       </section>
-      <section v-if="!image">
+      <section v-if="settings.advanced?.shape && (!image || settings.advanced.fit === 'contain')">
+        <h3>Frame color</h3>
+        <AdminStudioFill frame :theme="theme" :active="settings.advanced.fill || 'primary'" @fill="emit('frameFill', $event)" />
+      </section>
+      <section v-else-if="!image">
         <h3>Background</h3>
-        <div class="samples">
-          <button v-for="[surface, label, key] in surfaces" :key="surface" type="button" :aria-pressed="settings.surface === surface" @click="emit('change', { surface })">
-            <i class="sample-color" :style="{ background: theme[key] }" />{{ label }}
-          </button>
-        </div>
+        <AdminStudioFill :theme="theme" :active="settings.surface" @surface="emit('change', { surface: $event })" />
       </section>
       <section>
         <h3>Corners</h3>
@@ -145,15 +115,6 @@ h2 { color: var(--ag-ink); font-size: 17px; font-weight: 700; margin: 0; }
 .steps button { flex: 1; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 12px; font-weight: 550; min-height: 36px; border: 1px solid var(--ag-line); border-radius: 9px; color: var(--ag-deep); }
 .steps button[aria-pressed=true] { background: var(--ag-soft); color: var(--ag-deep); border-color: var(--ag-green); }
 .steps button:disabled { opacity: .5; }
-.edges { margin-bottom: 7px; }
-.edges button { min-width: 0; }
-.samples.edges button[aria-pressed=true] i { background: white; }
-.samples.edges i { width: 25px; height: 20px; border: 1px solid var(--ag-line); border-radius: 4px; }
-.samples.edges i.all { border: 3px solid var(--ag-green); }
-.samples.edges i.left { border-left: 5px solid var(--ag-green); }
-.samples.edges i.right { border-right: 5px solid var(--ag-green); }
-.samples.edges i.top { border-top: 5px solid var(--ag-green); }
-.samples.edges i.bottom { border-bottom: 5px solid var(--ag-green); }
 .samples button { display: grid; justify-items: center; flex: 1; gap: 6px; padding: 9px 4px 7px; border: 1px solid var(--ag-line); font-size: 12px; color: var(--ag-body); border-radius: 10px; font-weight: 550; text-transform: capitalize; }
 .samples button[aria-pressed=true] { background: var(--ag-soft); border-color: var(--ag-green); box-shadow: inset 0 0 0 1px var(--ag-green); color: var(--ag-green); }
 .samples i { width: 42px; height: 23px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--ag-mint); }
@@ -164,7 +125,6 @@ h2 { color: var(--ag-ink); font-size: 17px; font-weight: 700; margin: 0; }
 .sample-align b:last-child { width: 82%; }
 .sample-space.compact b { height: 17px; }
 .sample-space.open b { height: 4px; }
-.sample-color { box-shadow: inset 0 0 0 1px #143e231c; }
 .samples .sample-shape { background: var(--ag-lime); border-radius: 0; }
 .samples .sample-shape.soft { border-radius: 6px; }
 .samples .sample-shape.round { border-radius: 18px; }

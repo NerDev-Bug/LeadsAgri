@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { StudioElementStyle, StudioOffset } from '~/data/content'
+import { captureStudioPointer } from '~/utils/studioPointer'
 import { studioSelector } from '~/utils/studioStyles'
-import { boxHandles, readMargins, type BoxHandle } from '~/utils/studioBox'
+import { boxHandles, type BoxHandle } from '~/utils/studioBox'
 import { clearPosition, currentShift, placeItem, positionArea } from '~/utils/studioPosition'
 
 const props = defineProps<{
   part: boolean
-  margins: boolean
   movable: boolean
   label: string
   frame: HTMLIFrameElement
@@ -29,21 +29,19 @@ const selector = computed(() => studioSelector(props.targetKey))
 const target = () => selector.value ? props.frame.contentDocument?.querySelector<HTMLElement>(selector.value) : null
 const { active, start, keyStep, step } = useStudioBox(props, target, measure, patch => emit('resize', patch))
 defineExpose({ step })
-const space = ref({ left: 0, right: 0, top: 0, bottom: 0 })
 
 // Spread the grip targets on short labels. Keep the full hit area inside
 // the device even when the selected section spans the entire screen.
 function handleStyle(handle: BoxHandle) {
   const box = bounds.value
   if (!box) return
-  const gap = space.value
   function coordinate(start: number, length: number, direction: number, limit: number) {
     const span = Math.min(limit - 32, Math.max(68, length))
     const center = Math.max(16 + span / 2, Math.min(limit - 16 - span / 2, start + length / 2))
     return center + direction * span / 2
   }
-  const x = coordinate(box.left - gap.left, box.width + gap.left + gap.right, handle.x, props.frame.clientWidth)
-  const y = coordinate(box.top - gap.top, box.height + gap.top + gap.bottom, handle.y, props.frame.clientHeight)
+  const x = coordinate(box.left, box.width, handle.x, props.frame.clientWidth)
+  const y = coordinate(box.top, box.height, handle.y, props.frame.clientHeight)
   return { left: x - box.left + 'px', top: y - box.top + 'px', cursor: handle.cursor + '-resize' }
 }
 
@@ -61,13 +59,6 @@ function measure() {
   }
   const left = Math.max(1, rect.left)
   const top = Math.max(1, rect.top)
-  const gap = props.margins && element ? readMargins(element) : null
-  space.value = {
-    left: Math.max(0, Math.min(left, gap?.left ?? 0)),
-    right: Math.max(0, Math.min(width - rect.right, gap?.right ?? 0)),
-    top: Math.max(0, Math.min(top, gap?.top ?? 0)),
-    bottom: Math.max(0, Math.min(height - rect.bottom, gap?.bottom ?? 0)),
-  }
   bounds.value = {
     left, top, width: Math.max(1, Math.min(width - 1, rect.right) - left),
     height: Math.max(1, Math.min(height - 1, rect.bottom) - top),
@@ -89,7 +80,7 @@ watchEffect(cleanup => {
     if (event.source === win && event.data?.type === 'leads:preview-applied') requestAnimationFrame(measure)
   }
   window.addEventListener('message', applied)
-  if (props.part && !props.margins) {
+  if (props.part) {
     element.dataset.studioGrab = ''
     element.addEventListener('pointerdown', beginMove)
   }
@@ -148,7 +139,6 @@ function beginMove(event: PointerEvent) {
   if (handle === element && (event.pointerType === 'touch' || event.target !== element)) return
   event.preventDefault()
   if (handle !== element) handle.focus({ preventScroll: true })
-  handle.setPointerCapture(event.pointerId)
   const shift = currentShift(element)
   let offset: StudioOffset | undefined
   let scrollFrame = 0
@@ -164,7 +154,6 @@ function beginMove(event: PointerEvent) {
     }
   }
   function drag(e: PointerEvent) {
-    if (e.pointerId !== event.pointerId) return
     const dx = e.clientX - event.clientX
     const dy = e.clientY - event.clientY
     if (!moving.value && Math.hypot(dx, dy) < 3) return
@@ -180,23 +169,8 @@ function beginMove(event: PointerEvent) {
       track()
     }
   }
-  function escape(e: KeyboardEvent) {
-    if (e.key !== 'Escape') return
-    e.stopImmediatePropagation()
-    e.preventDefault()
-    end()
-  }
-  function end(e?: PointerEvent) {
-    if (e && e.pointerId !== event.pointerId) return
-    const commit = e?.type === 'pointerup'
+  cancelMove = captureStudioPointer(event, drag, commit => {
     cancelAnimationFrame(scrollFrame)
-    handle.removeEventListener('pointermove', drag)
-    handle.removeEventListener('pointerup', end)
-    handle.removeEventListener('pointercancel', end)
-    handle.removeEventListener('lostpointercapture', end)
-    window.removeEventListener('keydown', escape, true)
-    frameWindow?.removeEventListener('keydown', escape, true)
-    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId)
     cancelMove = undefined
     if (!moving.value) return
     moving.value = false
@@ -213,14 +187,7 @@ function beginMove(event: PointerEvent) {
     else if (props.settings.offset) placeItem(element, props.settings.offset)
     else clearPosition(element)
     measure()
-  }
-  cancelMove = end
-  handle.addEventListener('pointermove', drag)
-  handle.addEventListener('pointerup', end)
-  handle.addEventListener('pointercancel', end)
-  handle.addEventListener('lostpointercapture', end)
-  window.addEventListener('keydown', escape, true)
-  frameWindow?.addEventListener('keydown', escape, true)
+  }, frameWindow)
 }
 
 onBeforeUnmount(() => cancelMove?.())
@@ -229,18 +196,11 @@ onBeforeUnmount(() => cancelMove?.())
 <template>
   <div
     v-if="bounds" class="studio-size-box"
-    :class="{ sorting: moving && !part, spacing: margins }"
+    :class="{ sorting: moving && !part }"
     :style="{ left: bounds.left + 'px', top: bounds.top + 'px', width: bounds.width + 'px', height: bounds.height + 'px' }"
   >
-    <i
-      v-if="margins" class="outside" aria-hidden="true"
-      :style="{
-        inset: `-${space.top}px -${space.right}px -${space.bottom}px -${space.left}px`,
-        borderWidth: `${space.top}px ${space.right}px ${space.bottom}px ${space.left}px`,
-      }"
-    />
     <button
-      v-if="!margins && (part || movable)" type="button" class="move-grip"
+      v-if="part || movable" type="button" class="move-grip"
       :class="{ inside: bounds.top < 55, below: bounds.top < 55 && bounds.height < 110, moving }"
       :style="moving && !part ? { top: dragTop + 'px' } : undefined"
       :aria-label="part ? 'Move item' : 'Move section'"
@@ -256,8 +216,8 @@ onBeforeUnmount(() => cancelMove?.())
       v-for="handle in boxHandles" :key="handle.name" type="button" class="box-grip"
       :class="{ corner: handle.x && handle.y, vertical: !handle.x, active: active === handle.name }"
       :style="handleStyle(handle)"
-      :aria-label="margins ? 'Adjust ' + handle.name + ' margin' : 'Resize from ' + handle.name"
-      :title="margins ? 'Drag out for more space. Drag in for less.' : 'Drag to resize. You can also use the arrow keys.'"
+      :aria-label="'Resize from ' + handle.name"
+      title="Drag to resize. You can also use the arrow keys."
       @pointerdown.prevent="!cancelMove && start($event, handle)" @keydown="keyStep($event, handle)"
     ><span /></button>
   </div>
@@ -290,8 +250,6 @@ onBeforeUnmount(() => cancelMove?.())
 }
 .box-grip.vertical span { width: 23px; height: 10px; }
 .box-grip.corner span { width: 13px; height: 13px; border-radius: 4px; background: white; border-color: var(--ag-green); }
-.outside { position: absolute; border: solid color-mix(in srgb, var(--ag-lime) 26%, transparent); outline: 2px dashed var(--ag-lime); outline-offset: -2px; }
-.spacing .box-grip span { background: color-mix(in srgb, var(--ag-lime) 40%, white); border-color: var(--ag-deep); }
 .box-grip:hover span, .box-grip:focus-visible span, .box-grip.active span {
   background: var(--ag-deep); border-color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ag-green) 22%, transparent);
 }

@@ -18,12 +18,13 @@ const emit = defineEmits<{
   change: [patch: StudioAdvanced]
   reset: []
   back: []
+  addShape: []
   close: []
   drag: [shape?: StudioAdvanced['shape']]
 }>()
 
 const tabs = [
-  ['effects', 'Effects', 'sparkle'], ['shapes', 'Shapes', 'frames'],
+  ['effects', 'Effects', 'sparkle'], ['frames', 'Frames', 'frames'],
   ['motion', 'Motion', 'motion'], ['code', 'Code', 'code'],
 ] as const
 const tab = ref<typeof tabs[number][0]>('effects')
@@ -50,11 +51,6 @@ const looks = [
 ] as const
 const shadows = [['', 'None'], ['soft', 'Soft'], ['lift', 'Lift'], ['glow', 'Glow']] as const
 const shapes = Object.keys(frames) as (keyof typeof frames)[]
-const fills = [
-  ['primary', 'Main', 'primary'], ['deep', 'Deep', 'deep'],
-  ['soft', 'Mint', 'soft'], ['paper', 'Page', 'pageBackground'],
-] as const
-const positions = ['Top left', 'Top', 'Top right', 'Left', 'Center', 'Right', 'Bottom left', 'Bottom', 'Bottom right']
 const entrances = [['', 'None', '—'], ['fade', 'Fade', '◐'], ['rise', 'Rise', '↑'], ['slide', 'Slide', '→'], ['zoom', 'Zoom', '⤢'], ['pop', 'Pop', '✧']] as const
 const hovers = [['', 'None'], ['lift', 'Lift'], ['grow', 'Grow'], ['tilt', 'Tilt']] as const
 const speeds = [['slow', 'Slow'], ['normal', 'Normal'], ['quick', 'Quick']] as const
@@ -163,15 +159,16 @@ onBeforeUnmount(() => {
         </section>
       </template>
 
-      <template v-else-if="tab === 'shapes'">
+      <template v-else-if="tab === 'frames'">
+        <button type="button" class="add-shape" @click="emit('addShape')"><AdminIcon name="plus" :size="16" /> Add a shape</button>
         <section v-if="!image && !text" class="hint">
           <AdminIcon name="frames" :size="24" />
-          <p>Select an image or text on the page. Open Advance options to fit it inside a shape.</p>
+          <p>Select an image or text on the page. Open Advance options to fit it inside a frame.</p>
         </section>
         <template v-else>
           <section>
             <h3>{{ image ? 'Image frame' : 'Text frame' }}</h3>
-            <p>Select a shape or drag it to the page.</p>
+            <p>Select a frame or drag it to the page.</p>
             <div class="choices shapes" :class="{ 'text-frames': !image }">
               <button type="button" :aria-pressed="!state.shape" @click="emit('change', { shape: undefined })">
                 <i class="no-frame" />None
@@ -195,20 +192,12 @@ onBeforeUnmount(() => {
             </div>
             <div class="focus-row">
               <div><h3>Focus point</h3><p>Select the area to keep in view.</p></div>
-              <div class="points" role="group" aria-label="Focus point">
-                <button v-for="(name, index) in positions" :key="name" :aria-label="name"
-                  :aria-pressed="(state.focalPoint ?? 4) === index" type="button" @click="emit('change', { focalPoint: index })"><i /></button>
-              </div>
+              <AdminStudioPointGrid label="Focus point" :active="state.focalPoint ?? 4" @select="emit('change', { focalPoint: $event })" />
             </div>
           </section>
           <section v-if="state.shape && (!image || state.fit === 'contain')">
             <h3>Frame color</h3>
-            <div class="choices">
-              <button v-for="[key, name, color] in fills" :key="key" type="button"
-                :aria-pressed="(state.fill || 'primary') === key" @click="emit('change', { fill: key })">
-                <i class="swatch" :style="{ backgroundColor: theme[color] }" />{{ name }}
-              </button>
-            </div>
+            <AdminStudioFill frame :theme="theme" :active="state.fill || 'primary'" @fill="emit('change', { fill: $event })" />
           </section>
         </template>
       </template>
@@ -284,6 +273,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.add-shape { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; padding: 10px; background: var(--ag-soft); color: var(--ag-deep); font-weight: 600; width: 100%; }
 .studio-advanced { color: var(--ag-ink); font-size: 13px; }
 .icon-button, .action, .plain, .examples button { display: flex; justify-content: center; align-items: center; gap: 6px; font-weight: 600; }
 .icon-button { width: 32px; height: 32px; color: var(--ag-deep); background: white; border: 1px solid var(--ag-line); border-radius: 9px; }
@@ -300,7 +290,7 @@ p { margin: 5px 0 0; font-size: 12px; line-height: 1.48; color: var(--ag-body); 
   padding: 8px 1px; border: 1px solid var(--ag-line); border-radius: 10px;
   color: var(--ag-body); font-weight: 550; font-size: 12px;
 }
-.choices button[aria-pressed=true], .points button[aria-pressed=true] {
+.choices button[aria-pressed=true] {
   color: var(--ag-deep); background: var(--ag-soft); border-color: var(--ag-green); box-shadow: inset 0 0 0 1px var(--ag-green);
 }
 .choices i { display: grid; place-items: center; font-style: normal; overflow: hidden; }
@@ -327,12 +317,7 @@ output { color: var(--ag-green); font-variant-numeric: tabular-nums; text-align:
 .frame-sample, .no-frame { width: 44px; height: 44px; }
 .frame-sample { background: var(--ag-green); color: white; font-weight: 700; font-size: 17px; }
 .no-frame { border: 1px dashed var(--ag-muted); border-radius: 6px; background: linear-gradient(135deg, transparent 48%, var(--ag-muted) 49% 51%, transparent 52%); }
-.swatch { width: 30px; height: 23px; border-radius: 6px; border: 1px solid var(--ag-line); }
 .focus-row { display: flex; align-items: center; margin-top: 16px; gap: 18px; }
-.points { display: grid; flex: none; grid-template-columns: repeat(3,32px); gap: 2px; }
-.points button { display: grid; place-items: center; height: 32px; border: 1px solid var(--ag-line); border-radius: 7px; }
-.points i { width: 6px; height: 6px; border-radius: 50%; background: var(--ag-green); }
-.points button[aria-pressed=true] i { width: 12px; height: 12px; }
 .animations i { font: 21px/1.15 system-ui; color: var(--ag-green); }
 .repeat { margin-top: 12px; display: flex; gap: 7px; align-items: center; font-size: 12px; }
 .repeat input { width: 16px; height: 16px; }

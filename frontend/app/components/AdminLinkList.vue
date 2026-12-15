@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends { label: string }">
 import Sortable from 'sortablejs'
+import { moveItem } from '~/utils/adminList'
 
 const props = defineProps<{ items: T[] }>()
 const emit = defineEmits<{ change: [items: T[]] }>()
@@ -12,9 +13,7 @@ function move(from: number, to: number) {
   positionFor.value = null
   const next = [...props.items]
   const item = next[from]
-  if (!item || !next[to] || from === to) return
-  next.splice(from, 1)
-  next.splice(to, 0, item)
+  if (!item || !moveItem(next, from, to)) return
   emit('change', next)
   message.value = item.label + ' moved to position ' + (to + 1) + '.'
   nextTick(() => list.value?.querySelectorAll<HTMLButtonElement>('.admin-link-handle')[to]?.focus({ preventScroll: true }))
