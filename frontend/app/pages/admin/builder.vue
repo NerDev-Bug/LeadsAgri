@@ -27,6 +27,7 @@ import {
   type StudioPageBlock,
   type StudioSettings,
   type StudioElementStyle,
+  type StudioAdvanced,
   type StudioTextStyle,
   type StudioTheme,
 } from '~/data/content'
@@ -924,6 +925,7 @@ interface InspectTarget {
   blockType: string
   text?: string
   isImage?: boolean
+  canFrameText?: boolean
   tag?: string
   textKey?: string
   textStyle?: StudioTextStyle
@@ -933,7 +935,9 @@ interface InspectTarget {
 const inspectMode = ref(true)
 const inspectTarget = ref<InspectTarget | null>(null)
 const inspectToolkit = ref<HTMLElement | null>(null)
-const inspector = ref<'content' | 'adjust' | null>(null)
+const inspector = ref<'content' | 'adjust' | 'advance' | null>(null)
+const previousInspector = ref<'content' | 'adjust'>('content')
+const draggedShape = ref<StudioAdvanced['shape']>()
 const scope = ref<'section' | 'part'>('section')
 const marginMode = ref(false)
 const boxControls = useTemplateRef('boxControls')
@@ -952,7 +956,8 @@ const elementStyle = computed<StudioElementStyle>(() => studioForm.value.textSty
 
 function changeAppearance(patch?: StudioElementStyle) {
   if (!styleKey.value) return
-  const next = patch ? { ...elementStyle.value, ...patch } : {}
+  const next: StudioElementStyle = patch ? { ...elementStyle.value, ...patch } : {}
+  if (!next.advanced) delete next.advanced
   if (!next.offset || (!next.offset.x && !next.offset.y)) delete next.offset
   for (const key of ['margins', 'height', 'width'] as const) {
     if (next[key] == null) delete next[key]
@@ -960,8 +965,42 @@ function changeAppearance(patch?: StudioElementStyle) {
   if (Object.keys(next).length) studioForm.value.textStyles[styleKey.value] = next
   else delete studioForm.value.textStyles[styleKey.value]
 }
+function openAdvance(from: 'adjust' | 'content') {
+  previousInspector.value = from
+  marginMode.value = false
+  inspector.value = 'advance'
+}
+
+function changeAdvanced(patch?: StudioAdvanced) {
+  const next: StudioAdvanced = patch ? { ...elementStyle.value.advanced, ...patch } : {}
+  if (!next.shape) {
+    delete next.fill
+    delete next.fit
+    delete next.focalPoint
+  }
+  if (!next.entrance) delete next.repeat
+  if (!next.entrance && !next.hover) delete next.speed
+  for (const key of ['opacity', 'brightness', 'contrast', 'saturation'] as const) {
+    if (next[key] === 100) delete next[key]
+  }
+  if (next.speed === 'normal') delete next.speed
+  if (next.fit === 'cover') delete next.fit
+  if (next.fill === 'primary') delete next.fill
+  if (next.focalPoint === 4) delete next.focalPoint
+  if (!next.blur) delete next.blur
+  for (const key of Object.keys(next) as (keyof StudioAdvanced)[]) {
+    if (next[key] === undefined || next[key] === false || next[key] === '') delete next[key]
+  }
+  changeAppearance({ advanced: Object.keys(next).length ? next : undefined })
+}
+
+function dropShape() {
+  if (draggedShape.value && inspector.value === 'advance') changeAdvanced({ shape: draggedShape.value })
+  draggedShape.value = undefined
+}
+
 function toggleMargins() {
-  if (inspector.value === 'content') inspector.value = null
+  if (inspector.value !== 'adjust') inspector.value = null
   marginMode.value = !marginMode.value
 }
 
@@ -1488,7 +1527,7 @@ function onPreviewMessage(event: MessageEvent) {
     sendInspectMode()
   }
   if (data.type === 'leads:preview-applied') {
-    if (revealAfterMove) {
+    if (revealAfterMove || inspector.value === 'advance') {
       revealAfterMove = false
       requestAnimationFrame(revealSelection)
     }
@@ -2702,6 +2741,7 @@ async function publish() {
               </button>
             </div>
 
+            <AdminStudioAdvanceButton :active="!!elementStyle.advanced" @click="openAdvance('content')" />
             <div :key="inspectTarget.textKey || inspectTarget.blockId" class="studio-toolkit-body">
               <template v-if="inspectTarget.kind === 'global' && inspectTarget.global === 'header'">
                 <AdminImageField v-model="studioForm.header.logo" label="Top bar logo" />
@@ -2966,11 +3006,20 @@ async function publish() {
             </div>
           </div>
 
+          <AdminStudioAdvance
+            v-if="selectionVisible && inspector === 'advance' && previewFrame" :key="styleKey"
+            :settings="elementStyle.advanced" :theme="studioForm.theme" :frame="previewFrame" :target-key="styleKey"
+            :image="scope === 'part' && !!inspectTarget?.isImage" :text="scope === 'part' && !!inspectTarget?.canFrameText"
+            :label="scope === 'part' ? inspectTitle + ' · ' + partLabel : inspectTitle + ' · Section'"
+            @change="changeAdvanced" @reset="changeAdvanced()" @drag="draggedShape = $event"
+            @back="inspector = previousInspector" @close="inspector = null"
+          />
+
           <AdminStudioAdjust
             v-if="selectionVisible && inspector === 'adjust'" :key="styleKey"
             :settings="elementStyle" :theme="studioForm.theme" :text-style="partText" :part="scope === 'part'" :margins="marginMode"
             :image="scope === 'part' && !!inspectTarget?.isImage"
-            @change="changeAppearance" @reset="changeAppearance()"
+            @change="changeAppearance" @reset="changeAppearance()" @advance="openAdvance('adjust')"
             @step="(side, direction) => boxControls?.step(side, direction)" @spacing="marginMode = $event"
           />
 
@@ -2981,12 +3030,15 @@ async function publish() {
                 title="Live website editor" @load="onPreviewFrameLoad"
               />
               <AdminStudioResize
-                v-if="selectionVisible && previewFrame && !drag && inspector !== 'content'"
+                v-if="selectionVisible && previewFrame && !drag && (!inspector || inspector === 'adjust')"
                 ref="boxControls" :key="styleKey" :frame="previewFrame" :target-key="styleKey" :settings="elementStyle" :margins="marginMode"
                 :part="scope === 'part'" :movable="activeIndex >= 0" :label="inspectTitle"
                 @resize="changeAppearance" @move="changeAppearance({ offset: $event })"
                 @track="trackSection" @drop="moveSelection()" @reorder="moveSelection" @cancel="endVisualDrag"
               />
+              <div v-if="draggedShape" class="studio-drop-surface" @dragover.prevent @drop.prevent="dropShape">
+                <span>Drop to fit the selected {{ partLabel.toLowerCase() }} in this shape.</span>
+              </div>
               <i v-if="!drag && marker !== null" class="studio-insert-line" :style="{ top: marker + 'px' }" />
               <div v-if="drag" class="studio-drop-surface" @dragover.prevent="dragOver" @drop.prevent="drop()">
                 <span v-if="drag.kind === 'theme'">Drop here to change all pages.</span>

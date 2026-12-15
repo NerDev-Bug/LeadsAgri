@@ -181,6 +181,25 @@ Use the arrow keys when a handle has focus. Press **Escape** to cancel a drag. *
 
 Select **Reset margins** to restore the original space. Select **Reset position** to move an item back. Select **Reset style** to remove all appearance changes from the selection.
 
+#### Advance options
+
+1. Select an item on the page. To work on the whole section, select **Section**.
+2. Select **Edit content** or **Adjust**. Select **Advance options**.
+3. Choose a tool and check the result on the page.
+
+| Tool | What you can do |
+| --- | --- |
+| **Effects** | Select a color effect or a shadow. Move the sliders to adjust opacity, brightness, contrast, color intensity, and blur. |
+| **Shapes** | Select an image or text first. Select a frame or drag it to the preview. For an image, select **Fill frame** or **Fit image**. Select a focus point to change which part stays in view. For text, select a frame color. |
+| **Motion** | Select an entrance animation or an effect for hover and focus. Set the speed. Select **Replay animation** to check it. Visitors who limit motion on their device see the selection without these animations. |
+| **Code** | Select a CSS example or enter supported style declarations. Select **Apply code** to include the change in the draft. Select **Clear code** to remove it. |
+
+Use **Back to tools** to return to the previous panel. **Reset advance options** removes all four tools’ settings from the selection. It keeps the size, margins, and position.
+
+The Code tool accepts CSS declarations for the selection only. It checks property names and values before it applies them. Scripts, HTML, selectors, and links are excluded. The other tools work without code.
+
+Check the page on a phone and a desktop before you publish. Use **Preview** to test interactions.
+
 #### Change the menu
 
 1. Select the top bar on the page. Select **Edit content**.

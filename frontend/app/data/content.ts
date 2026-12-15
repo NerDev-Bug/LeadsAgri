@@ -452,7 +452,26 @@ export interface StudioOffset {
 export type StudioSide = 'top' | 'right' | 'bottom' | 'left'
 export type StudioMargins = Partial<Record<StudioSide, number>>
 
+export interface StudioAdvanced {
+  opacity?: number
+  brightness?: number
+  contrast?: number
+  saturation?: number
+  blur?: number
+  shadow?: 'soft' | 'lift' | 'glow'
+  shape?: 'soft' | 'pill' | 'leaf' | 'hexagon' | 'ticket' | 'circle' | 'arch' | 'diamond'
+  fill?: 'primary' | 'deep' | 'soft' | 'paper'
+  fit?: 'contain' | 'cover'
+  focalPoint?: number
+  entrance?: 'fade' | 'rise' | 'slide' | 'zoom' | 'pop'
+  hover?: 'lift' | 'grow' | 'tilt'
+  speed?: 'quick' | 'normal' | 'slow'
+  repeat?: boolean
+  code?: string
+}
+
 export interface StudioElementStyle extends StudioTextStyle {
+  advanced?: StudioAdvanced
   offset?: StudioOffset
   // Horizontal lengths use percentages of the containing block. Vertical
   // lengths use the root font size so spacing scales with the reader's text.

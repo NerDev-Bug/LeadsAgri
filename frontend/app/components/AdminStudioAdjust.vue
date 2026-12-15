@@ -12,6 +12,7 @@ defineProps<{
 const emit = defineEmits<{
   change: [patch: StudioElementStyle]
   reset: []
+  advance: []
   step: [side: StudioSide | 'all' | 'height', direction: number]
   spacing: [enabled: boolean]
 }>()
@@ -41,6 +42,7 @@ const crops = [['wide', 'Landscape'], ['square', 'Square'], ['tall', 'Portrait']
         <AdminIcon name="refresh" :size="14" /> Reset style
       </button>
     </header>
+    <AdminStudioAdvanceButton :active="!!settings.advanced" @click="emit('advance')" />
     <div class="adjust-options">
       <section v-if="part || margins" class="position">
         <AdminIcon :name="margins ? 'margins' : 'move'" :size="18" />

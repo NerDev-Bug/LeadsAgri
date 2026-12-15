@@ -199,6 +199,8 @@ export default defineNuxtPlugin((nuxtApp) => {
             blockType: blockElement?.getAttribute('data-studio-block-type') || '',
             text,
             isImage,
+            canFrameText: !!text && clickTarget.matches('h1,h2,h3,h4,h5,h6,p,a,button,label,strong,b,small,span,blockquote')
+              && !clickTarget.querySelector('img,video,picture,input,select,textarea'),
             tag: clickTarget.tagName.toLowerCase(),
             textKey,
             textStyle,

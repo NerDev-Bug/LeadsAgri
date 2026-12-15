@@ -80,6 +80,16 @@ async function editor(t, width = 1366, height = 768) {
   return { page, frame, panel, toggle }
 }
 
+async function waitForStyle(page, selector, property, value) {
+  await page.waitForFunction(([selector, property, value]) => {
+    const win = document.querySelector('iframe')?.contentWindow
+    const element = win?.document.querySelector(selector)
+    if (!element) return false
+    const actual = win.getComputedStyle(element)[property]
+    return actual === value || (value.endsWith('px') && Math.abs(parseFloat(actual) - parseFloat(value)) < .1)
+  }, [selector, property, value])
+}
+
 async function editContent(panel) {
   const bar = panel.page().locator('.studio-selection-bar')
   await bar.waitFor()
@@ -87,6 +97,165 @@ async function editContent(panel) {
   await bar.getByRole('button', { name: 'Edit content' }).click()
   await panel.waitFor()
 }
+
+const cropTitle = '#solutions-by-crop h2'
+const cropPhoto = '#solutions-by-crop img'
+const button = (parent, name) => parent.getByRole('button', { name, exact: true })
+
+async function advanceOptions(page, via = 'Adjust') {
+  await button(page.locator('.studio-selection-bar'), via).click()
+  await button(page, 'Advance options').click()
+  const panel = page.locator('.studio-advanced')
+  await panel.waitFor()
+  return panel
+}
+
+test('advance options are on demand, scope effects to a selection and reset independently', async (t) => {
+  const { frame, page, panel } = await editor(t)
+  const title = frame.locator(cropTitle)
+  await title.click()
+  assert.ok(await panel.isHidden())
+  await button(page, 'Adjust').click()
+  await button(page.locator('.studio-adjust'), 'Wide').click()
+  await button(page, 'Advance options').click()
+  assert.ok(await page.locator('.studio-size-box').isHidden())
+  await button(panel, 'Vivid').click()
+  await panel.getByRole('slider', { name: 'Opacity' }).fill('64')
+  await waitForStyle(page, cropTitle, 'opacity', '0.64')
+  assert.match(await title.evaluate(el => getComputedStyle(el).filter), /saturate\(1.5\)/)
+  assert.equal(await frame.locator('#solutions-by-crop p').first().evaluate(el => getComputedStyle(el).opacity), '1')
+  await button(panel, 'Reset advance options').click()
+  await waitForStyle(page, cropTitle, 'opacity', '1')
+  assert.equal(await title.evaluate(el => getComputedStyle(el).filter), 'none')
+  closeTo(await title.evaluate(el => el.offsetWidth / el.parentElement.clientWidth), .75, .02)
+  await button(panel, 'Back to tools').click()
+  await page.locator('.studio-adjust').waitFor()
+  await button(page, 'Section').click()
+  await button(page, 'Advance options').click()
+  await panel.getByRole('slider', { name: 'Opacity' }).fill('80')
+  await waitForStyle(page, '#solutions-by-crop', 'opacity', '0.8')
+  await waitForStyle(page, cropTitle, 'opacity', '1')
+})
+
+test('drag a text frame onto a heading, fit the text, undo and redo the shape', async (t) => {
+  const { frame, page } = await editor(t)
+  await frame.locator(cropTitle).click()
+  const tools = await advanceOptions(page, 'Edit content')
+  await button(tools, 'Shapes').click()
+  const hexagon = tools.getByRole('button', { name: /hexagon/i })
+  await dragToPage(page, hexagon)
+  await waitForStyle(page, cropTitle, 'backgroundColor', 'rgb(8, 115, 62)')
+  const title = frame.locator(cropTitle)
+  assert.ok(await title.evaluate(el => {
+    const range = document.createRange()
+    range.setStart(el.firstChild, 0)
+    range.setEnd(el.firstChild, 9)
+    return range.getClientRects().length === 1 && getComputedStyle(el).clipPath.startsWith('polygon')
+  }))
+  await button(page, 'Undo').click()
+  await waitForStyle(page, cropTitle, 'clipPath', 'none')
+  assert.equal(await title.getAttribute('data-studio-fit'), null)
+  await button(page, 'Redo').click()
+  await waitForStyle(page, cropTitle, 'backgroundColor', 'rgb(8, 115, 62)')
+  await title.click()
+  await advanceOptions(page, 'Edit content')
+  await button(tools, 'Shapes').click()
+  await button(tools, 'Mint').click()
+  await waitForStyle(page, cropTitle, 'backgroundColor', 'rgb(231, 243, 226)')
+  await button(tools, 'Back to tools').click()
+  await page.locator('.studio-toolkit-body').waitFor()
+})
+
+test('advance image frames fit, align and persist after reload on a phone', async (t) => {
+  const { page, frame } = await editor(t, 390, 844)
+  const images = frame.locator(cropPhoto)
+  await images.first().tap()
+  const tools = await advanceOptions(page)
+  await button(tools, 'Shapes').tap()
+  await tools.getByRole('button', { name: /circle/i }).tap()
+  await button(tools, 'Fit image').tap()
+  await button(tools, 'Top right').tap()
+  await waitForStyle(page, cropPhoto, 'objectPosition', '100% 0%')
+  await waitForStyle(page, cropPhoto, 'objectFit', 'contain')
+  assert.match(await images.first().evaluate(el => getComputedStyle(el).clipPath), /^circle/)
+  assert.equal(await images.nth(1).evaluate(el => getComputedStyle(el).clipPath), 'none')
+  const preview = await page.locator('.studio-preview-device').boundingBox()
+  const dock = await tools.boundingBox()
+  assert.ok(preview.y + preview.height <= dock.y + 1)
+  assert.ok(await tools.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await page.locator('.studio-reload').click()
+  await frame.locator('html.studio-inspect-on').waitFor()
+  await waitForStyle(page, cropPhoto, 'objectPosition', '100% 0%')
+})
+
+test('advance CSS rejects unsupported declarations and publishes only the selected style', async (t) => {
+  published = {}
+  t.after(() => { published = undefined })
+  const { frame, page } = await editor(t)
+  await frame.locator(cropTitle).click()
+  const tools = await advanceOptions(page)
+  await button(tools, 'Code').click()
+  const field = tools.getByLabel('CSS declarations')
+  for (const invalid of ['main { color: #000000 }', 'background-image: url(example.png)', 'color: #123; display: none;', 'border: invalid;']) {
+    await field.fill(invalid)
+    assert.ok(await button(tools, 'Apply code').isDisabled())
+    assert.ok(await tools.getByRole('alert').isVisible())
+  }
+  await field.fill('color: #123456;')
+  await button(tools, 'Green border').click()
+  await button(tools, 'Apply code').click()
+  await waitForStyle(page, cropTitle, 'color', 'rgb(18, 52, 86)')
+  await page.locator('.studio-tour-publish').click()
+  await page.getByText('Published', { exact: true }).waitFor()
+  const visitor = await browser.newPage()
+  t.after(() => visitor.close())
+  visitor.setDefaultTimeout(8000)
+  await visitor.goto(baseURL)
+  await visitor.waitForFunction(() => getComputedStyle(document.querySelector('#solutions-by-crop h2')).color === 'rgb(18, 52, 86)')
+  assert.equal(await visitor.locator(cropTitle).evaluate(el => getComputedStyle(el).borderTopWidth), '2px')
+  assert.notEqual(await visitor.locator('#solutions-by-crop p').first().evaluate(el => getComputedStyle(el).color), 'rgb(18, 52, 86)')
+  const saved = Object.values(published.studio.textStyles).find(style => style.advanced?.code)
+  saved.advanced.code = 'color: #000000; position: fixed;'
+  await visitor.reload()
+  assert.notEqual(await visitor.locator(cropTitle).evaluate(el => getComputedStyle(el).color), 'rgb(0, 0, 0)')
+})
+
+test('advance animation replays, runs on visibility and hover, and respects reduced motion', async (t) => {
+  published = {}
+  t.after(() => { published = undefined })
+  const { frame, page } = await editor(t)
+  const heading = frame.locator(cropTitle)
+  await heading.click()
+  const tools = await advanceOptions(page)
+  await button(tools, 'Motion').click()
+  await button(tools, 'Rise').click()
+  await button(tools, 'Slow').click()
+  await button(tools, 'Grow').click()
+  const playing = (item, id) => item.evaluate((el, id) => el.getAnimations().some(a => a.id === id), id)
+  assert.ok(await playing(heading, 'studio-grow'))
+  await button(tools, 'Replay animation').click()
+  assert.ok(await playing(heading, 'studio-rise'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await tools.getByRole('status').waitFor()
+  assert.ok(await button(tools, 'Replay animation').isDisabled())
+  assert.ok(!await playing(heading, 'studio-rise'))
+  await page.locator('.studio-tour-publish').click()
+  await page.getByText('Published', { exact: true }).waitFor()
+  const visitor = await browser.newPage({ viewport: { width: 1366, height: 480 } })
+  t.after(() => visitor.close())
+  visitor.setDefaultTimeout(8000)
+  await visitor.goto(baseURL)
+  const item = visitor.locator(cropTitle)
+  await item.scrollIntoViewIfNeeded()
+  await visitor.waitForFunction(() => document.querySelector('#solutions-by-crop h2').getAnimations().some(a => a.id === 'studio-rise'))
+  await item.hover()
+  assert.ok(await playing(item, 'studio-grow'))
+  await visitor.emulateMedia({ reducedMotion: 'reduce' })
+  await visitor.waitForFunction(() => document.querySelector('#solutions-by-crop h2').getAnimations().every(a => !a.id.startsWith('studio-')))
+  await visitor.mouse.move(0, 0)
+  await item.hover()
+  assert.ok(!await playing(item, 'studio-grow'))
+})
 
 test('selection survives scrolling and closes in Preview mode', async (t) => {
   const { frame, panel, toggle } = await editor(t)
@@ -664,6 +833,12 @@ test('a touch corner drag resizes a linked image and changes its margins without
   await handle.waitFor()
   const original = await boxStyle(image)
   await touchDrag(page, handle, 12, -24)
+  // Wait for the committed preview, not the temporary drag stylesheet.
+  await page.waitForFunction(height => {
+    const doc = document.querySelector('iframe').contentDocument
+    const item = doc.querySelector('#solutions-by-crop img')
+    return !doc.querySelector('body > style') && Math.abs(item.getBoundingClientRect().height - height) < 2
+  }, original.height + 24)
   const resized = await boxStyle(image)
   assert.ok(resized.width < original.width - 10)
   closeTo(resized.height, original.height + 24, 2)
@@ -672,6 +847,7 @@ test('a touch corner drag resizes a linked image and changes its margins without
   await touchDrag(page, corner, 16, 24, true)
   closeTo((await boxStyle(image)).bottom, resized.bottom)
   await touchDrag(page, corner, 16, 24)
+  await waitForStyle(page, cropPhoto, 'marginBottom', (resized.bottom + 24) + 'px')
   const spaced = await boxStyle(image)
   closeTo(spaced.bottom, resized.bottom + 24, 2)
   closeTo(spaced.right, resized.right + 16, 2)
@@ -691,14 +867,20 @@ test('phone taps change all margins or a single side and restore automatic heigh
   const initial = await boxStyle(heading)
   await tools.getByRole('button', { name: 'Taller' }).tap()
   await tools.getByRole('button', { name: 'More', exact: true }).tap()
+  await waitForStyle(page, '#solutions-by-crop h2', 'marginLeft', '8px')
   const full = await boxStyle(heading)
   closeTo(full.height, initial.height + 16)
   for (const edge of ['left', 'right', 'top', 'bottom']) closeTo(full[edge], initial[edge] + 8)
   await tools.getByRole('button', { name: 'left margin', exact: true }).tap()
   await tools.getByRole('button', { name: 'Less', exact: true }).tap()
+  await waitForStyle(page, '#solutions-by-crop h2', 'marginLeft', '0px')
   closeTo((await boxStyle(heading)).left, initial.left)
   closeTo((await boxStyle(heading)).right, full.right)
   await tools.getByRole('button', { name: 'Auto', exact: true }).tap()
+  await page.waitForFunction(height => {
+    const el = document.querySelector('iframe').contentDocument.querySelector('#solutions-by-crop h2')
+    return Math.abs(el.getBoundingClientRect().height - height) < 1
+  }, initial.height)
   closeTo((await boxStyle(heading)).height, initial.height)
   for (const width of [390, 360, 320]) {
     await page.setViewportSize({ width, height: 844 })

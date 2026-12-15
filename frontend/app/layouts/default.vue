@@ -5,6 +5,7 @@ import { studioStyleSheet } from '~/utils/studioStyles'
 const route = useRoute()
 const siteRoot = ref<HTMLElement | null>(null)
 useStudioPositions(siteRoot)
+useStudioMotion(siteRoot)
 
 const themeStyle = computed(() => ({
   '--leads-primary': studio.theme.primary,

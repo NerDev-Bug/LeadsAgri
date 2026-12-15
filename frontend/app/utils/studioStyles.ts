@@ -1,4 +1,5 @@
 import type { StudioElementStyle } from '~/data/content'
+import { studioEffects } from '~/utils/studioAdvanced'
 
 // Only selectors produced by the preview's elementPath are valid. The same
 // selector drives the live outline, temporary drag preview and public styles.
@@ -20,7 +21,8 @@ export function studioStyleRule(key: string, style: StudioElementStyle) {
   if (!selector) return ''
   const declarations: string[] = []
   function set(name: string, value: string) {
-    declarations.push(name + ':' + value + ' !important')
+    // Allow the Web Animations API to fade to the chosen opacity.
+    declarations.push(name + ':' + value + (name === 'opacity' ? '' : ' !important'))
   }
   if (style.fontFamily && /^[\p{L}\p{N}\s"',.-]+$/u.test(style.fontFamily)) set('font-family', style.fontFamily)
   if (Number.isFinite(style.fontSize)) set('font-size', style.fontSize + 'px')
@@ -122,7 +124,16 @@ export function studioStyleRule(key: string, style: StudioElementStyle) {
       if (key === 'global::footer::') children += selector + ' a{color:' + color + ' !important}'
     }
   }
-  return declarations.length ? selector + '{' + declarations.join(';') + '}' + children : ''
+  if (style.advanced) {
+    studioEffects(style.advanced, selector, image, hasHeight, set)
+    if (style.advanced.shape && !image) {
+      children += selector + '[data-studio-fit]{font-size:var(--studio-fit-size) !important}'
+    }
+    if (style.advanced.entrance || style.advanced.opacity != null) {
+      children += selector + ':where(.animate-rise){animation:none !important}'
+    }
+  }
+  return (declarations.length ? selector + '{' + declarations.join(';') + '}' : '') + children
 }
 
 export function studioStyleSheet(styles: Record<string, StudioElementStyle>) {

@@ -7,6 +7,10 @@ const props = withDefaults(defineProps<{
 })
 
 const icons: Record<string, string> = {
+  code: '<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
+  motion: '<path d="M2 7h6m-6 5h4m-4 5h6"/><circle cx="15" cy="12" r="7"/><path d="m14 9 4 3-4 3Z"/>',
+  frames: '<path d="m8 3 5 9H3ZM13 14h8v7h-8Z"/><circle cx="6.5" cy="18" r="3.5"/>',
+  play: '<path d="M6 4v16l13-8Z"/>',
   adjust: '<path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h2m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/>',
   tablet: '<rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 19h2"/>',
