@@ -21,18 +21,6 @@ function addLink() {
   emit('update:modelValue', [...props.modelValue, { label: 'Facebook', href: 'https://' }])
 }
 
-function removeLink(index: number) {
-  emit('update:modelValue', props.modelValue.filter((_, itemIndex) => itemIndex !== index))
-}
-
-function move(index: number, direction: number) {
-  const target = index + direction
-  if (target < 0 || target >= props.modelValue.length) return
-  const next = [...props.modelValue]
-  const [item] = next.splice(index, 1)
-  if (item) next.splice(target, 0, item)
-  emit('update:modelValue', next)
-}
 </script>
 
 <template>
@@ -48,11 +36,8 @@ function move(index: number, direction: number) {
       </button>
     </div>
 
-    <div class="admin-link-list">
-      <div v-for="(link, index) in modelValue" :key="index" class="admin-link-row social">
-        <span class="admin-link-handle"><AdminIcon name="grid" :size="13" /></span>
-        <span class="admin-link-icon social"><AdminIcon name="users" :size="14" /></span>
-
+    <AdminLinkList :items="modelValue" @change="emit('update:modelValue', $event)">
+      <template #default="{ link, index }">
         <div class="admin-link-fields">
           <input
             class="admin-input"
@@ -73,19 +58,8 @@ function move(index: number, direction: number) {
           >
         </div>
 
-        <span class="admin-link-actions">
-          <button type="button" aria-label="Move link up" :disabled="index === 0" @click="move(index, -1)">
-            <AdminIcon name="chevronLeft" :size="12" style="transform: rotate(90deg);" />
-          </button>
-          <button type="button" aria-label="Move link down" :disabled="index === modelValue.length - 1" @click="move(index, 1)">
-            <AdminIcon name="chevronRight" :size="12" style="transform: rotate(90deg);" />
-          </button>
-          <button type="button" aria-label="Remove link" @click="removeLink(index)">
-            <AdminIcon name="trash" :size="12" />
-          </button>
-        </span>
-      </div>
-    </div>
+      </template>
+    </AdminLinkList>
 
     <datalist id="admin-social-channels">
       <option v-for="channel in knownChannels" :key="channel" :value="channel" />

@@ -6,7 +6,7 @@ function elementPath(scope: Element, target: Element) {
   const parts: string[] = []
   let node: Element | null = target
 
-  while (node && node !== scope && parts.length < 14) {
+  while (node && node !== scope) {
     const tag = node.tagName.toLowerCase()
     let index = 1
     let sibling = node.previousElementSibling
@@ -33,6 +33,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const embedded = window.parent !== window
   if (!embedded) return
 
+  const slide = useState<number | null>('studio:slide', () => null)
   const style = document.createElement('style')
   style.textContent = `
     html.studio-inspect-on [data-studio-block],
@@ -48,52 +49,41 @@ export default defineNuxtPlugin((nuxtApp) => {
       outline: 2px dashed rgba(121, 165, 46, 0.55) !important;
       outline-offset: -2px !important;
     }
-    html.studio-inspect-on .studio-click-target {
-      outline: 3px solid #79a52e !important;
-      outline-offset: 4px !important;
-      border-radius: 4px;
-      box-shadow:
-        0 0 0 7px rgba(121, 165, 46, 0.14),
-        0 0 28px rgba(121, 165, 46, 0.32);
-      animation: studio-target-glow 0.45s ease both;
+    html.studio-inspect-on .hero-slide[aria-hidden="false"] .copy :is(h1, p) {
+      pointer-events: auto;
     }
-    @keyframes studio-target-glow {
-      0% {
-        outline-offset: 10px;
-        box-shadow: 0 0 0 14px rgba(121, 165, 46, 0.04), 0 0 20px rgba(121, 165, 46, 0.18);
-      }
-      100% {
-        outline-offset: 4px;
-        box-shadow: 0 0 0 7px rgba(121, 165, 46, 0.14), 0 0 28px rgba(121, 165, 46, 0.32);
-      }
+    /* Hover animations alter the box while the pointer crosses a grip. */
+    html.studio-inspect-on .card:not([data-studio-placed]) {
+      translate: none !important;
+      transform: none !important;
     }
-    @keyframes studio-click-ripple {
-      0% { transform: translate(-50%, -50%) scale(0.35); opacity: 1; }
-      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    html.studio-inspect-on .card img {
+      scale: none !important;
+      transition: none !important;
     }
-    .studio-click-ripple {
-      position: fixed;
-      z-index: 2147483647;
-      width: 54px;
-      height: 54px;
-      border: 3px solid #79a52e;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(121, 165, 46, 0.3), transparent 70%);
-      pointer-events: none;
-      animation: studio-click-ripple 0.9s ease-out both;
+    html.studio-inspect-on .studio-click-target:focus-visible {
+      outline: 2px solid #087348;
     }
   `
   document.head.appendChild(style)
 
-  nuxtApp.hook('app:mounted', () => {
+  // The draft may contain sections the server has never rendered. Wait for
+  // the page to finish hydrating before applying them to the preview.
+  onNuxtReady(() => {
     const startPreview = () => {
       let inspectMode = true
       document.documentElement.classList.toggle('studio-inspect-on', inspectMode)
 
       const clearActive = () => {
+        slide.value = null
         document.querySelectorAll('.studio-edit-active, .studio-click-target').forEach((element) => {
           element.classList.remove('studio-edit-active', 'studio-click-target')
         })
+      }
+
+      const dismissSelection = () => {
+        clearActive()
+        window.parent.postMessage({ type: 'leads:inspect-cleared', nonce: previewNonce }, window.location.origin)
       }
 
       const apply = (payload: Record<string, unknown>) => {
@@ -117,8 +107,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       }
 
       window.addEventListener('message', (event) => {
-        if (event.origin !== window.location.origin) return
-        const data = event.data as { type?: string, payload?: Record<string, unknown>, enabled?: boolean } | null
+        if (event.origin !== window.location.origin || event.source !== window.parent) return
+        const data = event.data as { type?: string, payload?: Record<string, unknown>, enabled?: boolean, blockId?: string, index?: number } | null
         if (!data) return
 
         if (data.type === 'leads:preview' && data.payload) {
@@ -134,6 +124,17 @@ export default defineNuxtPlugin((nuxtApp) => {
         if (data.type === 'leads:clear-active') {
           clearActive()
         }
+
+        if (data.type === 'leads:slide' && typeof data.index === 'number') {
+          slide.value = data.index
+        }
+        if (data.type === 'leads:focus-block' && inspectMode && data.blockId) {
+          clearActive()
+          const block = document.querySelector(`[data-studio-block="${CSS.escape(data.blockId)}"]`)
+          if (data.blockId === 'home-hero') slide.value = 0
+          block?.classList.add('studio-edit-active', 'studio-click-target')
+          block?.scrollIntoView({ block: 'center', behavior: 'instant' })
+        }
       })
 
       document.addEventListener('click', (event) => {
@@ -147,8 +148,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         const selectedElement = blockElement || globalElement
 
         if (!selectedElement) {
-          clearActive()
-          window.parent.postMessage({ type: 'leads:inspect-cleared', nonce: previewNonce }, window.location.origin)
+          dismissSelection()
           return
         }
 
@@ -159,23 +159,15 @@ export default defineNuxtPlugin((nuxtApp) => {
         clearActive()
         selectedElement.classList.add('studio-edit-active')
 
-        const semanticTarget = rawTarget.closest('h1, h2, h3, h4, h5, h6, p, a, button, li, img, picture, figure, label, blockquote')
-        const clickTarget = semanticTarget && selectedElement.contains(semanticTarget) ? semanticTarget : rawTarget
+        const semanticTarget = rawTarget.closest('h1, h2, h3, h4, h5, h6, p, a, button, li, img, picture, figure, label, blockquote, input, textarea, select')
+        // The transparent hit area on a slide covers the whole banner.
+        const clickTarget = rawTarget.closest('.bannerhit') ? selectedElement
+          : semanticTarget && selectedElement.contains(semanticTarget) ? semanticTarget : rawTarget
         clickTarget.classList.add('studio-click-target')
-
-        const rect = selectedElement.getBoundingClientRect()
         const pageElement = rawTarget.closest('[data-studio-page]')
-        const clickX = event.clientX || rect.left + rect.width / 2
-        const clickY = event.clientY || rect.top + rect.height / 2
-        const ripple = document.createElement('span')
-        ripple.className = 'studio-click-ripple'
-        ripple.style.left = `${clickX}px`
-        ripple.style.top = `${clickY}px`
-        document.body.appendChild(ripple)
-        setTimeout(() => ripple.remove(), 950)
-        const isImage = rawTarget instanceof HTMLImageElement
-        const text = isImage ? '' : rawTarget.textContent?.trim().slice(0, 140) || ''
-        const computedStyle = getComputedStyle(rawTarget)
+        const isImage = clickTarget instanceof HTMLImageElement
+        const text = isImage ? '' : clickTarget.textContent?.trim().slice(0, 140) || ''
+        const computedStyle = getComputedStyle(clickTarget)
         const fontSize = Number.parseFloat(computedStyle.fontSize) || 16
         const lineHeight = Number.parseFloat(computedStyle.lineHeight)
         const textStyle = isImage
@@ -191,7 +183,7 @@ export default defineNuxtPlugin((nuxtApp) => {
           || globalElement?.getAttribute('data-studio-global')
           || ''
         const textKey = scopeName
-          ? `${scopeType}::${scopeName}::${selectedElement && rawTarget !== selectedElement ? elementPath(selectedElement, rawTarget) : ''}`
+          ? `${scopeType}::${scopeName}::${clickTarget !== selectedElement ? elementPath(selectedElement, clickTarget) : ''}`
           : ''
 
         window.parent.postMessage({
@@ -206,27 +198,29 @@ export default defineNuxtPlugin((nuxtApp) => {
             blockId: blockElement?.getAttribute('data-studio-block') || '',
             blockType: blockElement?.getAttribute('data-studio-block-type') || '',
             text,
-            hasText: Boolean(text),
             isImage,
-            tag: rawTarget.tagName.toLowerCase(),
+            tag: clickTarget.tagName.toLowerCase(),
             textKey,
             textStyle,
-            rect: {
-              x: rect.left,
-              y: rect.top,
-              width: rect.width,
-              height: rect.height,
-            },
+            slide: Number(selectedElement.querySelector('.hero-slide[aria-hidden="false"]')?.getAttribute('data-slide') || 0),
           },
         }, window.location.origin)
       }, true)
 
-      window.addEventListener('scroll', () => {
-        if (inspectMode) {
-          window.parent.postMessage({ type: 'leads:inspect-scroll', nonce: previewNonce }, window.location.origin)
-        }
-      }, { passive: true })
+      document.addEventListener('keydown', (event) => {
+        if (inspectMode && event.key === 'Escape') dismissSelection()
+      })
 
+      const reportPage = () => {
+        const pageKey = document.querySelector<HTMLElement>('[data-studio-page]')?.dataset.studioPage
+          || document.querySelector<HTMLElement>('[data-studio-block-page]')?.dataset.studioBlockPage
+        if (pageKey) {
+          window.parent.postMessage({ type: 'leads:preview-page', nonce: previewNonce, pageKey }, window.location.origin)
+        }
+      }
+      // The out-in transition keeps the previous page in the DOM until it leaves.
+      nuxtApp.hook('page:transition:finish', () => nextTick(reportPage))
+      reportPage()
       window.parent.postMessage({ type: 'leads:preview-ready', nonce: previewNonce }, window.location.origin)
     }
 

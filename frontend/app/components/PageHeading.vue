@@ -8,7 +8,7 @@ const props = defineProps<{
 }>()
 
 const page = computed(() => props.pageKey ? studio.pages[props.pageKey] : null)
-const homeLabel = computed(() => studio.header.nav[0]?.label || 'Home')
+const homeLabel = computed(() => studio.header.nav.find(link => link.to === '/')?.label || 'Home')
 
 const headingStyle = computed(() => {
   const image = page.value?.backgroundImage

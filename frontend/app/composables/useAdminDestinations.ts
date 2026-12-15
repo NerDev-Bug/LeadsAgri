@@ -1,8 +1,9 @@
-import { studio } from '~/data/content'
+import { studio, type StudioPage } from '~/data/content'
 
 export interface AdminDestination {
   label: string
   to: string
+  custom?: boolean
 }
 
 const siteDestinations: AdminDestination[] = [
@@ -21,16 +22,17 @@ const siteDestinations: AdminDestination[] = [
   { label: 'Careers', to: '/careers' },
 ]
 
-export function useAdminDestinations(extra?: () => AdminDestination[]) {
+export function useAdminDestinations(extra?: () => AdminDestination[], pages: () => Record<string, StudioPage> = () => studio.pages) {
   return computed<AdminDestination[]>(() => {
-    const customPages = Object.values(studio.pages)
+    const customPages = Object.values(pages())
       .filter(page => page.custom)
-      .map(page => ({ label: page.title || 'Untitled page', to: page.route }))
+      .map(page => ({ label: page.title || 'Untitled page', to: page.route, custom: true }))
+      .reverse()
 
     const destinations = [
+      ...customPages,
       ...siteDestinations,
       ...(extra ? extra() : []),
-      ...customPages,
     ]
 
     return [...new Map(destinations.map(option => [option.to, option])).values()]

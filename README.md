@@ -145,9 +145,51 @@ The Content Studio is centered on one **Site Studio** module, plus focused catal
 | Products | Product names, categories, labels, descriptions, agronomic notes, and links. |
 | Dealers | The national dealer directory with search, pagination, add/edit/remove. |
 
-The Studio's page switcher includes Homepage, Theme & Brand, Products, Product detail, Crop journey, Hybrid Rice Seeds, Seed detail, Boss ng Bukid, Kaagapay Tips, Tip detail, News, News article, About LEADS, Contact Us, Where to Buy, Search, and Careers. The detailed card/article editors from the previous admin are still available as advanced panels from inside the relevant Studio page.
+The page list includes the homepage, product pages, crop pages, articles, forms, and custom pages. Use **Theme** to change colors and fonts for all pages. Open the full editor for more settings.
 
-**Live preview** opens the real frontend inside the Studio, sends the unsaved draft to the iframe, and supports route switching plus desktop/tablet/mobile widths. The iframe uses the same Nuxt components and CSS as the published site, so the preview is the actual page rather than a mock.
+**Live preview** shows the draft with the same layout and styles as the public site. Select a desktop, tablet, or phone to check the layout.
+
+### Edit a page in Site Studio
+
+The guide opens on your first visit. Select **Guide** to open it again.
+
+To start a page, select **New page**. Enter a title. Check the web address below the title. Select the first section. To include the page in the menu, select **Add this page to the menu**. Select **Create page**.
+
+1. Select the page at the top of the editor.
+2. Select text or an image on the page. A green line shows your selection. The tools stay closed.
+3. To change the content, select **Edit content**. To replace an image, select **Choose image**. You can also drop an image file on the image box.
+4. To move a section, open **Sections**. Drag a section, such as **Main banner** or **Search**, to the new position. You can also use the arrows.
+5. To add a section, select **Add section**. Drag a sample to the line on the page. To add it at the end, select the sample.
+6. To change all pages, open **Theme**. Select colors or a font. You can also drag a sample onto the page.
+7. Select **Preview** to test the links. Select **Edit** to make more changes.
+8. Check the page at each screen size. Use **Undo** to cancel a change.
+9. Select **Publish** to show the changes on the website.
+
+Use **Sections** to edit a hidden section. Press **Escape** to close the tools.
+
+#### Adjust the layout
+
+1. Select text, an image, or a button. To change the whole section, select **Section** above the page.
+2. To move the selection, drag the green arrows. An item stays in its section. For a section, release the handle at the green line.
+3. To change the width or height, drag an edge. Drag a corner to change both. The section keeps enough space for its text.
+4. Select **Margins**. The light green area shows the space around your selection. Drag out for more space. Drag in for less. Drag a corner to change two sides together.
+5. Select **Margins** again to return to the size controls.
+
+To make changes without dragging, select **Adjust**. Choose a width. Select **Shorter**, **Auto**, or **Taller** for the height. Under **Margins**, select a side or **All**. Select **Less** or **More**.
+
+Use the arrow keys when a handle has focus. Press **Escape** to cancel a drag. **Undo** reverses one completed drag.
+
+Select **Reset margins** to restore the original space. Select **Reset position** to move an item back. Select **Reset style** to remove all appearance changes from the selection.
+
+#### Change the menu
+
+1. Select the top bar on the page. Select **Edit content**.
+2. Select **Add link**. Select the page. New pages appear first under **Your pages**.
+3. To change the label, select the link name.
+4. Drag the handle beside a link to move it. You can also select the handle to choose a position.
+5. Select **Preview** to check the menu.
+
+**Reload** refreshes the preview and keeps the draft. If you leave the editor or refresh the browser, you lose unpublished changes.
 
 Published content is stored in the `site_contents` table and exposed through `GET /api/content`. The Nuxt app loads those overrides at startup, resets to the bundled defaults per server request, and falls back to `frontend/app/data/site-content.json` when the API is unavailable. Admin image uploads are written to `backend/public/uploads/content`.
 
@@ -168,6 +210,15 @@ Published content is stored in the `site_contents` table and exposed through `GE
 CORS allows `http://localhost:3000` with credentials. `bootstrap/app.php` calls `statefulApi()` so first-party requests from that origin use session cookies.
 
 ## Useful checks
+
+Run the Site Studio toolkit tests from the repository root. The tests build Nuxt and launch Chromium with a local API fixture. The publish test stores data in memory. Install Chromium once per Playwright version.
+
+```powershell
+cd frontend
+npx playwright install chromium
+npm run test:toolkit
+cd ..
+```
 
 ```powershell
 cd backend

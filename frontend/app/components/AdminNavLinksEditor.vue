@@ -1,102 +1,69 @@
 <script setup lang="ts">
 import type { FooterLink } from '~/data/content'
+import type { AdminDestination } from '~/composables/useAdminDestinations'
 
 const props = withDefaults(defineProps<{
-  modelValue: FooterLink[]
-  destinations: Array<{ label: string, to: string }>
+  destinations: AdminDestination[]
   title?: string
-  description?: string
   addLabel?: string
 }>(), {
   title: 'Menu links',
-  description: 'Select a page name. You do not need to remember the web address.',
   addLabel: 'Add link',
 })
+const links = defineModel<FooterLink[]>({ required: true })
+const editing = ref<number | 'new' | null>(null)
 
-const emit = defineEmits<{
-  'update:modelValue': [value: FooterLink[]]
-}>()
-
-function updateItem(index: number, patch: Partial<FooterLink>) {
-  emit('update:modelValue', props.modelValue.map((item, itemIndex) =>
-    itemIndex === index ? { ...item, ...patch } : item,
-  ))
+function pageName(to: string) {
+  return props.destinations.find(page => page.to === to)?.label
 }
 
-function addLink() {
-  emit('update:modelValue', [...props.modelValue, { label: 'New link', to: '/' }])
-}
-
-function removeLink(index: number) {
-  emit('update:modelValue', props.modelValue.filter((_, itemIndex) => itemIndex !== index))
-}
-
-function move(index: number, direction: number) {
-  const target = index + direction
-  if (target < 0 || target >= props.modelValue.length) return
-  const next = [...props.modelValue]
-  const [item] = next.splice(index, 1)
-  if (item) next.splice(target, 0, item)
-  emit('update:modelValue', next)
-}
-
-function isExternal(link: FooterLink) {
-  return /^https?:\/\//i.test(link.to)
+function choose(to: string, index?: number) {
+  const label = pageName(to) || ''
+  if (index === undefined) {
+    links.value = [...links.value, { label, to }]
+    editing.value = null
+    return
+  }
+  const old = links.value[index]!
+  const automatic = !old.label.trim() || old.label === 'New link' || old.label === pageName(old.to)
+  links.value[index] = { ...old, label: automatic ? label : old.label, to }
 }
 </script>
 
 <template>
   <div class="admin-link-editor">
     <div class="admin-link-editor-head">
-      <div>
-        <strong>{{ title }}</strong>
-        <small>{{ description }}</small>
-      </div>
-      <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="addLink">
-        <AdminIcon name="plus" :size="13" />
-        {{ addLabel }}
+      <strong>{{ title }}</strong>
+      <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" :aria-expanded="editing === 'new'"
+        @click="editing = editing === 'new' ? null : 'new'">
+        <AdminIcon :name="editing === 'new' ? 'close' : 'plus'" :size="13" />
+        {{ editing === 'new' ? 'Cancel' : addLabel }}
       </button>
     </div>
-
-    <div class="admin-link-list">
-      <div v-for="(link, index) in modelValue" :key="index" class="admin-link-row">
-        <span class="admin-link-handle"><AdminIcon name="grid" :size="13" /></span>
-        <span class="admin-link-icon" :class="{ external: isExternal(link) }">
-          <AdminIcon :name="isExternal(link) ? 'external' : 'link'" :size="14" />
-        </span>
-
+    <label v-if="editing === 'new'" class="admin-field">
+      <span class="admin-label">Page to add</span>
+      <AdminDestinationSelect model-value="" :destinations="destinations" @update:model-value="choose($event)" />
+    </label>
+    <small v-else-if="links.length > 1">Drag a handle to move a link. Select a link to edit it.</small>
+    <AdminLinkList :items="links" @change="links = $event; editing = null">
+      <template #default="{ link, index }">
         <div class="admin-link-fields">
-          <input
-            class="admin-input"
-            type="text"
-            :value="link.label"
-            placeholder="Link label"
-            aria-label="Link label"
-            @input="updateItem(index, { label: ($event.target as HTMLInputElement).value })"
-          >
-          <AdminDestinationSelect
-            :model-value="link.to"
-            :destinations="destinations"
-            @update:model-value="updateItem(index, { to: $event })"
-          />
+          <button type="button" class="admin-link-name" :aria-expanded="editing === index" @click="editing = editing === index ? null : index">
+            <span>{{ link.label || 'Link name' }}</span>
+            <AdminIcon :name="editing === index ? 'close' : 'edit'" :size="14" />
+          </button>
+          <template v-if="editing === index">
+            <label class="admin-field">
+              <span class="admin-label">Page</span>
+              <AdminDestinationSelect :model-value="link.to" :destinations="destinations" @update:model-value="choose($event, index)" />
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Link label</span>
+              <input v-model="link.label" class="admin-input" type="text">
+            </label>
+          </template>
         </div>
-
-        <span class="admin-link-actions">
-          <button type="button" aria-label="Move link up" :disabled="index === 0" @click="move(index, -1)">
-            <AdminIcon name="chevronLeft" :size="12" style="transform: rotate(90deg);" />
-          </button>
-          <button type="button" aria-label="Move link down" :disabled="index === modelValue.length - 1" @click="move(index, 1)">
-            <AdminIcon name="chevronRight" :size="12" style="transform: rotate(90deg);" />
-          </button>
-          <button type="button" aria-label="Remove link" @click="removeLink(index)">
-            <AdminIcon name="trash" :size="12" />
-          </button>
-        </span>
-      </div>
-    </div>
-
-    <div v-if="!modelValue.length" class="admin-link-empty">
-      No links yet. Add the first link.
-    </div>
+      </template>
+    </AdminLinkList>
   </div>
 </template>

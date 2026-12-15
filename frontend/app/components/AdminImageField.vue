@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { imageLibrary } from '~/data/content'
+import { banners, homeBands, imageLibrary } from '~/data/content'
 
 withDefaults(defineProps<{
   modelValue?: string | null
@@ -17,9 +17,21 @@ const client = useSanctumClient()
 const uploading = ref(false)
 const error = ref('')
 const galleryOpen = ref(false)
+const gallery = ref<HTMLDialogElement | null>(null)
+watch(gallery, dialog => dialog?.showModal(), { flush: 'post' })
+function closeGallery() {
+  gallery.value?.close()
+  galleryOpen.value = false
+}
+
 const dragDepth = ref(0)
 const dragActive = computed(() => dragDepth.value > 0)
-const library = [...new Set(Object.values(imageLibrary).filter(Boolean))]
+const library = new Map<string, string>()
+for (const [name, src] of Object.entries(imageLibrary)) {
+  if (src && !library.has(src)) library.set(src, name)
+}
+banners.forEach((src, index) => library.set(src, `Banner ${index + 1}`))
+homeBands.forEach((src, index) => library.set(src, `Homepage image ${index + 1}`))
 
 async function uploadFile(file: File) {
   const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name)
@@ -39,7 +51,7 @@ async function uploadFile(file: File) {
       body: form,
     })
     emit('update:modelValue', result.url)
-    galleryOpen.value = false
+    closeGallery()
   }
   catch {
     error.value = 'Upload failed. Use a JPG, PNG, or WebP image under 5 MB.'
@@ -72,7 +84,7 @@ async function onDrop(event: DragEvent) {
 
 function choose(image: string) {
   emit('update:modelValue', image)
-  galleryOpen.value = false
+  closeGallery()
 }
 </script>
 
@@ -113,7 +125,7 @@ function choose(image: string) {
           Remove
         </button>
       </div>
-      <p class="admin-help">Drag an image here, or use the buttons. Use JPG, PNG, or WebP under 5 MB.</p>
+      <p class="admin-help">Drop an image here. Use a JPG, PNG, or WebP file under 5 MB.</p>
       <p v-if="error" class="admin-error">
         <AdminIcon name="alert" :size="14" />
         {{ error }}
@@ -121,14 +133,17 @@ function choose(image: string) {
     </div>
 
     <Teleport to="body">
-      <div v-if="galleryOpen" class="admin-image-gallery-backdrop" @click.self="galleryOpen = false">
-        <div class="admin-image-gallery" role="dialog" aria-modal="true" aria-label="Choose an image">
+      <dialog
+        v-if="galleryOpen" ref="gallery" class="admin-app admin-image-gallery-backdrop"
+        aria-label="Choose an image" @cancel.prevent="closeGallery" @click.self="closeGallery"
+      >
+        <div class="admin-image-gallery">
           <div class="admin-image-gallery-head">
             <div>
               <strong>Choose an image</strong>
-              <small>Select an image, or upload a new one.</small>
+              <small>Select an image. You can also upload a file.</small>
             </div>
-            <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Close image list" @click="galleryOpen = false">
+            <button autofocus class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Close image list" @click="closeGallery">
               <AdminIcon name="close" :size="15" />
             </button>
           </div>
@@ -139,15 +154,16 @@ function choose(image: string) {
               <input type="file" accept="image/*" :disabled="uploading" @change="upload">
             </label>
             <button
-              v-for="image in library"
+              v-for="[image, name] in library"
               :key="image"
               class="admin-image-gallery-item"
               :class="{ 'is-selected': image === modelValue }"
               type="button"
-              aria-label="Choose this image"
+              :aria-label="name"
+              :aria-pressed="image === modelValue"
               @click="choose(image)"
             >
-              <img :src="image" alt="">
+              <img :src="image" alt="" loading="lazy">
             </button>
           </div>
           <p v-if="error" class="admin-error admin-image-gallery-error">
@@ -155,7 +171,7 @@ function choose(image: string) {
             {{ error }}
           </p>
         </div>
-      </div>
+      </dialog>
     </Teleport>
   </div>
 </template>

@@ -39,7 +39,7 @@ const initials = computed(() => {
 })
 
 const stats = computed(() => [
-  { label: 'Sections', value: builderLayout.length + 2 },
+  { label: 'Sections', value: builderLayout.length },
   { label: 'Products', value: catalogProducts.length },
   { label: 'Dealers', value: dealerList.length },
   { label: 'Hero slides', value: slides.length },

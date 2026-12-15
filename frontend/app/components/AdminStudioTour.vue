@@ -1,289 +1,71 @@
 <script setup lang="ts">
-const emit = defineEmits<{
-  close: []
-}>()
+const emit = defineEmits<{ close: [] }>()
 
-interface TourStep {
-  target: string
-  title: string
-  text: string
-}
-
-const steps: TourStep[] = [
-  {
-    target: '.studio-tour-route',
-    title: 'Pick the page to change',
-    text: 'Choose a page here. The real page opens in the frame below, and every change appears at once.',
-  },
-  {
-    target: '.studio-preview-stage',
-    title: 'Click what you want to change',
-    text: 'Click a title, a word, a link, or a picture. A green ring shows your pick. The edit tools then show its words, text style, and image. They change only that part.',
-  },
-  {
-    target: '.studio-inspect-toggle',
-    title: 'Select opens the edit tools',
-    text: 'When Select is on, each click opens the tools for that text or image. Turn it off when you only want to look around.',
-  },
-  {
-    target: '.studio-tour-sections',
-    title: 'See every part of the page',
-    text: 'Page sections lists all parts. Use it to add, move, hide, copy, or remove a part of the page.',
-  },
-  {
-    target: '.studio-device-toggle',
-    title: 'Check every screen size',
-    text: 'Switch between desktop, tablet, and phone to see how the page looks on each screen.',
-  },
-  {
-    target: '.studio-history-group',
-    title: 'Undo a change',
-    text: 'Undo steps back. Redo steps forward again. Nothing goes live until you publish.',
-  },
-  {
-    target: '.studio-tour-publish',
-    title: 'Publish the page',
-    text: 'Publish sends your changes to the live website. Check the page first, then click Publish.',
-  },
-  {
-    target: '.studio-tour-modules',
-    title: 'Go back to all modules',
-    text: 'All modules takes you back to the full list. Open Colors and text there for site-wide colors and fonts. Published changes stay. Click Guide to see this tour again.',
-  },
+const steps = [
+  { target: '.studio-tour-route', icon: 'layout', title: 'Choose a page', text: 'Select a page from the list. The page opens in the editor.' },
+  { target: '.studio-preview-device', icon: 'edit', title: 'Change a section', text: 'Select text or an image. Select Edit content to open the tools.' },
+  { target: '.studio-preview-device', icon: 'adjust', title: 'Adjust the layout', text: 'Drag the green arrows to move an item. Drag an edge or a corner to change its size.' },
+  { target: '.studio-preview-device', icon: 'margins', title: 'Change the margins', text: 'Select Margins. Drag an edge or a corner out for more space. Drag it in for less. Select Margins again to resize.' },
+  { target: '.studio-tour-sections', icon: 'layers', title: 'Move a section', text: 'Select Section. Drag the green arrows to the new position. You can also change the order in Sections.' },
+  { target: '.studio-tour-theme', icon: 'palette', title: 'Change the theme', text: 'Open Theme. Select colors and fonts for all pages.' },
+  { target: '.studio-device-toggle', icon: 'mobile', title: 'Check the layout', text: 'Select a screen size. Check the text and images.' },
+  { target: '.studio-inspect-toggle', icon: 'eye', title: 'Check the links', text: 'Select Preview. Test the links. Select Edit to make more changes.' },
+  { target: '.studio-history-group', icon: 'undo', title: 'Correct a change', text: 'Select Undo to cancel the last change. Select Redo to apply it again.' },
+  { target: '.studio-tour-publish', icon: 'upload', title: 'Publish the changes', text: 'Check the draft. Select Publish to show the changes on the website.' },
 ]
-
 const step = ref(0)
-const cardRef = ref<HTMLElement | null>(null)
-const nextButton = ref<HTMLElement | null>(null)
-const spotlight = ref<{ left: number, top: number, width: number, height: number } | null>(null)
-const cardPosition = ref({ left: 16, top: 16 })
-const arrowX = ref(0)
-const placement = ref<'above' | 'below' | 'corner'>('below')
+const current = computed(() => steps[step.value]!)
+const last = computed(() => step.value === steps.length - 1)
 
-const current = computed(() => steps[step.value] || steps[0]!)
-const isLast = computed(() => step.value === steps.length - 1)
-const showArrow = computed(() => placement.value !== 'corner' && Boolean(spotlight.value))
-
-const spotlightStyle = computed(() => {
-  if (!spotlight.value) return {}
-  return {
-    left: `${spotlight.value.left}px`,
-    top: `${spotlight.value.top}px`,
-    width: `${spotlight.value.width}px`,
-    height: `${spotlight.value.height}px`,
-  }
-})
-
-const cardStyle = computed(() => ({
-  left: `${cardPosition.value.left}px`,
-  top: `${cardPosition.value.top}px`,
-}))
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value))
-}
-
-function placeCardAtCorner() {
-  const height = cardRef.value?.offsetHeight || 190
-  const margin = 18
-  placement.value = 'corner'
-  cardPosition.value = {
-    left: margin,
-    top: Math.max(margin, window.innerHeight - height - margin),
-  }
-  arrowX.value = 0
-}
-
-function measure() {
+watchEffect((cleanup) => {
   if (!import.meta.client) return
-
-  const target = document.querySelector(current.value.target) as HTMLElement | null
-  if (!target) {
-    spotlight.value = null
-    placeCardAtCorner()
-    return
-  }
-
-  const rect = target.getBoundingClientRect()
-  const pad = 7
-  const spot = {
-    left: Math.max(4, rect.left - pad),
-    top: Math.max(4, rect.top - pad),
-    width: Math.min(window.innerWidth - 8, rect.width + pad * 2),
-    height: Math.min(window.innerHeight - 8, rect.height + pad * 2),
-  }
-  spotlight.value = spot
-
-  nextTick(() => {
-    const cardWidth = cardRef.value?.offsetWidth || 330
-    const cardHeight = cardRef.value?.offsetHeight || 190
-    const margin = 18
-    const gap = 16
-    const centerX = rect.left + rect.width / 2
-
-    if (rect.height > window.innerHeight * 0.52 || rect.width > window.innerWidth * 0.8) {
-      placement.value = 'corner'
-      cardPosition.value = {
-        left: margin,
-        top: Math.max(margin, window.innerHeight - cardHeight - margin),
-      }
-      arrowX.value = 0
-      return
-    }
-
-    const spaceBelow = window.innerHeight - (rect.bottom + pad) - margin
-    const spaceAbove = rect.top - pad - margin
-    let top = 0
-
-    if (spaceBelow >= cardHeight + gap) {
-      placement.value = 'below'
-      top = rect.bottom + pad + gap
-    }
-    else if (spaceAbove >= cardHeight + gap) {
-      placement.value = 'above'
-      top = rect.top - pad - gap - cardHeight
-    }
-    else {
-      placement.value = 'corner'
-      cardPosition.value = {
-        left: margin,
-        top: Math.max(margin, window.innerHeight - cardHeight - margin),
-      }
-      arrowX.value = 0
-      return
-    }
-
-    const left = clamp(centerX - cardWidth / 2, margin, window.innerWidth - cardWidth - margin)
-    cardPosition.value = { left, top }
-    arrowX.value = clamp(centerX - left, 26, cardWidth - 26)
-  })
-}
-
-function goTo(index: number) {
-  step.value = clamp(index, 0, steps.length - 1)
-  nextTick(() => {
-    measure()
-    nextButton.value?.focus({ preventScroll: true })
-  })
-}
+  const target = document.querySelector(current.value.target)
+  target?.classList.add('studio-guide-focus')
+  cleanup(() => target?.classList.remove('studio-guide-focus'))
+}, { flush: 'post' })
 
 function next() {
-  if (isLast.value) {
-    emit('close')
-    return
-  }
-  goTo(step.value + 1)
+  if (last.value) emit('close')
+  else step.value++
 }
-
-function back() {
-  goTo(step.value - 1)
-}
-
-function close() {
-  emit('close')
-}
-
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    event.stopPropagation()
-    close()
-    return
-  }
-  if (event.key === 'ArrowRight') {
-    event.preventDefault()
-    next()
-    return
-  }
-  if (event.key === 'ArrowLeft') {
-    event.preventDefault()
-    back()
-    return
-  }
-  if (event.key !== 'Tab') return
-
-  const focusables = [...(cardRef.value?.querySelectorAll<HTMLElement>('button:not(:disabled)') || [])]
-  if (!focusables.length) return
-
-  const first = focusables[0]!
-  const last = focusables[focusables.length - 1]!
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  }
-  else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
-let measureTimer: ReturnType<typeof setInterval> | null = null
-
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown, true)
-  window.addEventListener('resize', measure)
-  measureTimer = setInterval(measure, 400)
-  nextTick(() => {
-    measure()
-    nextButton.value?.focus({ preventScroll: true })
-  })
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown, true)
-  window.removeEventListener('resize', measure)
-  if (measureTimer) clearInterval(measureTimer)
-})
 </script>
 
 <template>
-  <div
-    class="studio-tour"
-    :class="{ 'has-target': spotlight }"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="studio-tour-title"
+  <aside
+    class="studio-tour" aria-label="Site Studio guide"
+    @keydown.left.prevent="step = Math.max(step - 1, 0)" @keydown.right.prevent="next"
   >
-    <div v-if="spotlight" class="studio-tour-spotlight" :style="spotlightStyle" aria-hidden="true">
-      <span :key="step" class="studio-tour-ring" />
+    <div class="guide-top">
+      <AdminIcon :name="current.icon" :size="19" />
+      <span>Step {{ step + 1 }} of {{ steps.length }}</span>
+      <button type="button" @click="emit('close')">Skip guide</button>
     </div>
-
-    <div
-      ref="cardRef"
-      class="studio-tour-card"
-      :class="[`is-${placement}`, { 'is-changing': !spotlight }]"
-      :style="cardStyle"
-    >
-      <span v-if="showArrow" class="studio-tour-arrow" :style="{ left: `${arrowX}px` }" />
-
-      <div class="studio-tour-head">
-        <span class="studio-tour-step">Step {{ step + 1 }} of {{ steps.length }}</span>
-        <button class="studio-tour-skip" type="button" @click="close">Skip guide</button>
-      </div>
-
-      <div :key="step" class="studio-tour-copy" aria-live="polite">
-        <h2 id="studio-tour-title">{{ current.title }}</h2>
-        <p>{{ current.text }}</p>
-      </div>
-
-      <div class="studio-tour-progress" aria-hidden="true">
-        <span
-          v-for="(item, index) in steps"
-          :key="item.target"
-          :class="{ 'is-active': index === step, 'is-done': index < step }"
-        />
-      </div>
-
-      <div class="studio-tour-actions">
-        <button v-if="step > 0" class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="back">
-          <AdminIcon name="chevronLeft" :size="13" />
-          Back
-        </button>
-        <button ref="nextButton" class="admin-btn admin-btn-primary admin-btn-sm" type="button" @click="next">
-          {{ isLast ? 'Start editing' : 'Next' }}
-          <AdminIcon :name="isLast ? 'check' : 'chevronRight'" :size="13" />
-        </button>
-      </div>
+    <div aria-live="polite">
+      <h2>{{ current.title }}</h2>
+      <p>{{ current.text }}</p>
     </div>
-  </div>
+    <div class="guide-actions">
+      <span class="guide-steps" aria-hidden="true"><i v-for="(_, i) in steps" :key="i" :class="{ active: i <= step }" /></span>
+      <button v-if="step" type="button" @click="step--">Back</button>
+      <button type="button" class="guide-next" @click="next">{{ last ? 'Finish' : 'Next' }} <AdminIcon :name="last ? 'check' : 'chevronRight'" :size="14" /></button>
+    </div>
+  </aside>
 </template>
+
+<style scoped>
+.studio-tour { position: fixed; z-index: 190; bottom: 28px; right: 28px; width: min(328px, calc(100% - 24px)); background: #fff; border-radius: 16px; border: 1px solid #bcd7c9; padding: 14px 18px 16px; box-shadow: 0 10px 50px #09281e38, 0 2px 8px #09281e14; }
+.guide-top, .guide-actions { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 650; color: #146948; }
+.guide-top span, .guide-steps { margin-right: auto; }
+.studio-tour h2 { font-size: 18px; margin: 8px 0 4px; line-height: 1.35; font-weight: 700; color: #132c22; }
+.studio-tour p { font-size: 13px; color: #41594e; line-height: 1.5; margin: 0 0 14px; }
+.studio-tour button { font-size: 12px; font-weight: 600; padding: 6px; border-radius: 7px; color: #4b6156; }
+.studio-tour button:hover { background: #eef6f1; }
+.studio-tour .guide-next { background: #087347; color: white; display: flex; align-items: center; gap: 5px; padding: 9px 13px; }
+.studio-tour .guide-next:hover { background: #075834; }
+.guide-steps { display: flex; gap: 4px; }
+.guide-steps i { width: 9px; height: 4px; border-radius: 4px; background: #dbe7df; }
+.guide-steps i.active { background: #138252; }
+@media(max-width: 800px) {
+  .studio-tour { right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 190px); overflow-y: auto; }
+}
+</style>

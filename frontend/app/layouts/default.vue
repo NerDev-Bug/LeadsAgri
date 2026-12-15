@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { studio } from '~/data/content'
+import { studioStyleSheet } from '~/utils/studioStyles'
 
 const route = useRoute()
 const siteRoot = ref<HTMLElement | null>(null)
+useStudioPositions(siteRoot)
 
 const themeStyle = computed(() => ({
   '--leads-primary': studio.theme.primary,
@@ -49,35 +51,7 @@ watchEffect(() => {
   }
 })
 
-function cssAttribute(value: string) {
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
-}
-
-const textStyleSheet = computed(() => {
-  const rules: string[] = []
-
-  for (const [key, style] of Object.entries(studio.textStyles)) {
-    const [scopeType, scopeName, ...pathParts] = key.split('::')
-    if (!scopeName) continue
-
-    const path = pathParts.join('::')
-    const scope = scopeType === 'global'
-      ? `[data-studio-global="${cssAttribute(scopeName)}"]`
-      : `[data-studio-block="${cssAttribute(scopeName)}"]`
-    const declarations: string[] = []
-
-    if (style.fontFamily) declarations.push(`font-family: ${style.fontFamily} !important`)
-    if (Number.isFinite(style.fontSize)) declarations.push(`font-size: ${style.fontSize}px !important`)
-    if (Number.isFinite(style.fontWeight)) declarations.push(`font-weight: ${style.fontWeight} !important`)
-    if (Number.isFinite(style.lineHeight)) declarations.push(`line-height: ${style.lineHeight} !important`)
-
-    if (declarations.length) {
-      rules.push(`${scope}${path ? ` > ${path}` : ''} { ${declarations.join('; ')}; }`)
-    }
-  }
-
-  return rules.join('\n')
-})
+const textStyleSheet = computed(() => studioStyleSheet(studio.textStyles))
 
 const isPreviewFrame = computed(() => route.query.studioPreview === '1')
 </script>

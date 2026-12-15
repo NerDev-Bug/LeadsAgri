@@ -5,6 +5,19 @@
 @import "./prototype.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+/* Keep the theme's transforms (for example, the banner animation) intact. */
+@layer theme {
+  [data-studio-placed] {
+    translate: var(--studio-x, 0px) var(--studio-y, 0px) !important;
+    transition-property: color, background-color, box-shadow, opacity !important;
+    z-index: 4;
+  }
+  [data-studio-placed="inline"] { display: inline-block !important; }
+  .card:has([data-studio-placed]) { overflow: visible !important; z-index: 3; }
+  html.studio-inspect-on [data-studio-grab] { cursor: grab !important; user-select: none; }
+  html.studio-inspect-on [data-studio-moving] { cursor: grabbing !important; }
+}
+
 @theme {
   --animate-rise: rise 0.7s ease both;
 
@@ -48,6 +61,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(24px, 4vw, 56px);
   align-items: center;
+}
+
+.studio-rich-inner:not(:has(.studio-rich-image)) {
+  grid-template-columns: 1fr;
 }
 
 .studio-rich-inner.image-left .studio-rich-copy {
@@ -275,8 +292,8 @@
 }
 
 .leads-site .pagehead h1,
-.leads-site .homebg h2,
-.leads-site main section > h2 {
+.leads-site .homebg h2:not(.studio-cta-block h2),
+.leads-site main section:not(.studio-cta-block) > h2 {
   color: var(--leads-heading);
 }
 

@@ -28,6 +28,8 @@ export function asset(key: string) {
 export const imageLibrary = images
 
 export const defaultBuilderLayout = [
+  'hero',
+  'search',
   'solutions',
   'seeds',
   'tips',
@@ -40,8 +42,11 @@ export const defaultBuilderLayout = [
 export const builderLayout = reactive<string[]>([...defaultBuilderLayout])
 
 function applyBuilderLayout(value: string[]) {
-  const unique = value.filter((key, index) => defaultBuilderLayout.includes(key) && value.indexOf(key) === index)
-  const missing = defaultBuilderLayout.filter(key => !unique.includes(key))
+  const keys = [...defaultBuilderLayout, ...(studio.pages.home?.structure || []).map(block => block.id)]
+  // Older saves list only the sections that used to follow the banner and search.
+  const originalTop = ['hero', 'search'].filter(key => !value.includes(key))
+  const unique = [...originalTop, ...new Set(value.filter(key => keys.includes(key)))]
+  const missing = keys.filter(key => !unique.includes(key))
   builderLayout.splice(0, builderLayout.length, ...unique, ...missing)
 }
 
@@ -438,6 +443,29 @@ export interface StudioTextStyle {
   lineHeight?: number
 }
 
+// Reuse the saved per-element keys so older typography settings still work.
+export interface StudioOffset {
+  x: number
+  y: number
+}
+
+export type StudioSide = 'top' | 'right' | 'bottom' | 'left'
+export type StudioMargins = Partial<Record<StudioSide, number>>
+
+export interface StudioElementStyle extends StudioTextStyle {
+  offset?: StudioOffset
+  // Horizontal lengths use percentages of the containing block. Vertical
+  // lengths use the root font size so spacing scales with the reader's text.
+  width?: number
+  height?: number
+  margins?: StudioMargins
+  align?: 'left' | 'center' | 'right'
+  spacing?: 'compact' | 'balanced' | 'open'
+  corners?: 'square' | 'soft' | 'round'
+  crop?: 'wide' | 'square' | 'tall'
+  surface?: 'paper' | 'tint' | 'brand' | 'deep'
+}
+
 export interface StudioPage {
   title: string
   summary: string
@@ -462,7 +490,7 @@ export interface StudioSettings {
   header: StudioHeader
   footer: StudioFooterSettings
   pages: Record<string, StudioPage>
-  textStyles: Record<string, StudioTextStyle>
+  textStyles: Record<string, StudioElementStyle>
 }
 
 function studioPage(page: Partial<StudioPage> = {}): StudioPage {
@@ -954,11 +982,13 @@ function replaceArray<T>(target: T[], source: T[]) {
  * failed or partial content response always falls back to the bundled data.
  */
 export function applyContentOverrides(overrides: Record<string, unknown>) {
-  const builder = overrides.builder as ContentOverrides['builder']
-  if (builder && Array.isArray(builder.layout)) applyBuilderLayout(builder.layout)
-
   const studioOverride = overrides.studio as ContentOverrides['studio']
   if (studioOverride) applyStudioSettings(studioOverride)
+
+  // The saved layout can include IDs from the homepage draft.
+  const builder = overrides.builder as ContentOverrides['builder']
+  if (builder?.layout && Array.isArray(builder.layout)) applyBuilderLayout(builder.layout)
+  else if (studioOverride?.pages?.home) applyBuilderLayout([...builderLayout])
 
   const hero = overrides.hero as ContentOverrides['hero']
   if (hero?.slides?.length) replaceArray(slides, hero.slides)

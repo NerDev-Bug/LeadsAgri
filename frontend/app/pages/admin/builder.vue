@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import type { StudioDrag, StudioLayer } from '~/types/admin'
+import { studioSelector } from '~/utils/studioStyles'
 import {
   asset,
+  banners,
   builderLayout,
   crops,
   dealerIntro,
@@ -14,7 +17,7 @@ import {
   searchPlaceholder,
   seeds,
   seedsIntro,
-  slides,
+  slides as publishedSlides,
   solutions,
   studio,
   tips,
@@ -23,7 +26,9 @@ import {
   type SocialLink,
   type StudioPageBlock,
   type StudioSettings,
+  type StudioElementStyle,
   type StudioTextStyle,
+  type StudioTheme,
 } from '~/data/content'
 
 definePageMeta({
@@ -37,7 +42,6 @@ interface StudioFieldDef {
   key: string
   label: string
   type?: 'text' | 'textarea' | 'image'
-  help?: string
 }
 
 interface StudioPageSchema {
@@ -254,7 +258,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
       pageSummary,
       pageBackground,
       pageImage,
-      { key: 'body', label: 'Fallback body', type: 'textarea' },
+      pageBody,
     ],
   },
   contact: {
@@ -273,7 +277,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
       { key: 'province', label: 'Province label' },
       { key: 'city', label: 'City label' },
       { key: 'inquiryType', label: 'Inquiry type placeholder' },
-      { key: 'topics', label: 'Inquiry topics', type: 'textarea', help: 'Separate topics with |' },
+      { key: 'topics', label: 'Inquiry topics' },
       { key: 'message', label: 'Message placeholder' },
       { key: 'consent', label: 'Consent text', type: 'textarea' },
       { key: 'submit', label: 'Submit button' },
@@ -344,16 +348,6 @@ const pageSchemas: Record<string, StudioPageSchema> = {
 
 const pageSchemaList = Object.values(pageSchemas)
 
-const sectionMeta: Record<string, { key: string, label: string, description: string, icon: string }> = {
-  solutions: { key: 'solutions', label: 'Crop Solutions', description: 'The crop card section on the homepage.', icon: 'sprout' },
-  seeds: { key: 'seeds', label: 'Hybrid Rice Seeds', description: 'The seed variety feature band on the homepage.', icon: 'package' },
-  tips: { key: 'tips', label: 'Kaagapay Tips', description: 'The practical knowledge cards section.', icon: 'bulb' },
-  digisaka: { key: 'digisaka', label: 'Digisaka', description: 'The full-width app feature banner.', icon: 'sparkle' },
-  farmers: { key: 'farmers', label: 'Real Farmers', description: 'The farmer stories and Facebook video carousel.', icon: 'users' },
-  dealer: { key: 'dealer', label: 'Where to Buy', description: 'The dealer locator band with the Philippines map.', icon: 'pin' },
-  news: { key: 'news', label: 'Latest News', description: 'The latest three news cards on the homepage.', icon: 'news' },
-}
-
 const themeGroups = [
   { key: 'palette', label: 'Colors and backgrounds', description: 'Main colors and page background.', icon: 'sparkle' },
   { key: 'typography', label: 'Text style', description: 'Font, size, and spacing for all pages and links.', icon: 'text' },
@@ -389,7 +383,7 @@ const genericBlocks: StudioBlockDefinition[] = [
       { key: 'body', label: 'Text', type: 'textarea' },
       { key: 'image', label: 'Image', type: 'image' },
       { key: 'imageAlt', label: 'Image description' },
-      { key: 'imagePosition', label: 'Image side (left or right)' },
+      { key: 'imagePosition', label: 'Image position' },
       { key: 'ctaLabel', label: 'Button text' },
       { key: 'ctaTo', label: 'Button link' },
     ],
@@ -443,7 +437,7 @@ const blockDefinitions: Record<string, StudioBlockDefinition> = Object.fromEntri
 )
 
 const homeBlockDefinitions: Record<string, { label: string, description: string, icon: string, key: string }> = {
-  homeHero: { label: 'Main banner and search', description: 'The homepage banner and search.', icon: 'slides', key: 'hero' },
+  homeHero: { label: 'Main banner', description: 'The slides on the homepage.', icon: 'slides', key: 'hero' },
   homeSearch: { label: 'Search', description: 'Search help, suggestions, and popular searches.', icon: 'search', key: 'search' },
   homeSolutions: { label: 'Crop Solutions', description: 'The crop selection section.', icon: 'sprout', key: 'solutions' },
   homeSeeds: { label: 'Hybrid Rice Seeds', description: 'The seed variety section.', icon: 'package', key: 'seeds' },
@@ -458,9 +452,9 @@ const defaultBlockProps: Record<string, Record<string, string>> = {
   pageHeading: {},
   richText: {
     eyebrow: '',
-    title: 'New content section',
-    body: 'Add your page content here.',
-    image: '',
+    title: 'New section',
+    body: 'Add text here.',
+    image: '/leads/rice.webp',
     imageAlt: '',
     imagePosition: 'right',
     ctaLabel: '',
@@ -468,7 +462,7 @@ const defaultBlockProps: Record<string, Record<string, string>> = {
   },
   ctaBand: {
     title: 'Ready to grow with LEADS Agri?',
-    text: 'Add a short supporting line for this call to action.',
+    text: 'Add a short message here.',
     ctaLabel: 'Contact Us',
     ctaTo: '/contact-us',
     backgroundImage: '',
@@ -485,7 +479,9 @@ const selectedStructureBlockId = ref<string | null>(null)
 const draggingBlockIndex = ref<number | null>(null)
 const dragOverBlockIndex = ref<number | null>(null)
 
+const starterSections = genericBlocks.filter(block => block.type !== 'pageHeading')
 function paletteForPage(key: string) {
+  if (key === 'home') return starterSections
   return [...genericBlocks, ...(functionalBlocks[key] || [])]
 }
 
@@ -525,6 +521,9 @@ function clone<T>(value: T): T {
 }
 
 const layout = ref<string[]>([...builderLayout])
+const slides = ref(clone(publishedSlides))
+const slideIndex = ref(0)
+const currentSlide = computed(() => slides.value[slideIndex.value])
 const homepage = ref({
   searchPlaceholder: searchPlaceholder.value,
   solutions: clone(solutions),
@@ -563,12 +562,19 @@ const customPageSchemas = computed<StudioPageSchema[]>(() => Object.entries(stud
 
 const allPageSchemas = computed(() => [...pageSchemaList, ...customPageSchemas.value])
 const activeSchema = computed(() => allPageSchemas.value.find(schema => schema.key === activeView.value))
-const activePage = computed(() => activeSchema.value ? studioForm.value.pages[activeView.value] : null)
+const activePage = computed(() => studioForm.value.pages[activeView.value] || null)
+const onHome = computed(() => activeView.value === 'home')
+const homeExtras = computed(() => new Map(studioForm.value.pages.home!.structure.map(block => [block.id, block] as const)))
+const selectedHomeExtra = computed(() => homeExtras.value.get(selectedKey.value))
+function setHomeProp(key: string, value: string) {
+  if (selectedHomeExtra.value) selectedHomeExtra.value.props[key] = value
+}
 const activeStructure = computed<StudioPageBlock[]>(() => activePage.value?.structure || [])
+const pageOrder = computed(() => onHome.value ? layout.value : activeStructure.value.map(block => block.id))
 const selectedStructureBlock = computed(() => activeStructure.value.find(block => block.id === selectedStructureBlockId.value) || null)
 const selectedBlockDefinition = computed(() => selectedStructureBlock.value ? blockDefinitions[selectedStructureBlock.value.type] : null)
 
-function addStructureBlock(type: string) {
+function addStructureBlock(type: string, slot = pageOrder.value.length) {
   const page = activePage.value
   const definition = blockDefinitions[type]
   if (!page || !definition) return
@@ -582,15 +588,18 @@ function addStructureBlock(type: string) {
     props: { ...(defaultBlockProps[type] || {}) },
   }
 
-  page.structure.push(block)
+  if (onHome.value) layout.value.splice(slot, 0, block.id)
+  page.structure.splice(slot, 0, block)
   selectedStructureBlockId.value = block.id
   structureTab.value = 'structure'
+  if (previewOpen.value) focusBlockOnSite(block.id, block.type, true)
 }
 
 function removeStructureBlock(index: number) {
   const page = activePage.value
   if (!page?.structure) return
   const [removed] = page.structure.splice(index, 1)
+  if (onHome.value && removed) layout.value = layout.value.filter(id => id !== removed.id)
   if (removed?.id === selectedStructureBlockId.value) {
     selectedStructureBlockId.value = null
   }
@@ -638,11 +647,6 @@ function endStructureDrag() {
   dragOverBlockIndex.value = null
 }
 
-function blockProp(key: string) {
-  const value = selectedStructureBlock.value?.props[key]
-  return typeof value === 'string' ? value : ''
-}
-
 function setBlockProp(key: string, value: string) {
   if (!selectedStructureBlock.value) return
   selectedStructureBlock.value.props[key] = value
@@ -666,22 +670,9 @@ function previewCopy(key: string) {
   }
 }
 
-const detailsMeta = {
-  key: 'details',
-  label: 'Page details',
-  description: 'Search help text, popular searches, and homepage buttons.',
-  icon: 'sparkle',
-}
+const sectionMeta = Object.fromEntries(Object.values(homeBlockDefinitions).map(item => [item.key, item]))
 
 const selected = computed(() => {
-  if (selectedKey.value === 'hero') {
-    return {
-      key: 'hero',
-      label: 'Banner and search',
-      description: 'The top of the homepage. Use the banner editor to change the images and text.',
-      icon: 'slides',
-    }
-  }
   if (selectedKey.value === 'footer') {
     return {
       key: 'footer',
@@ -690,13 +681,15 @@ const selected = computed(() => {
       icon: 'footer',
     }
   }
-  if (selectedKey.value === 'details') return detailsMeta
-  return sectionMeta[selectedKey.value] || detailsMeta
+  const extra = homeExtras.value.get(selectedKey.value)
+  if (extra) return blockDefinition(extra.type) || homeBlockDefinitions.homeSearch
+  return sectionMeta[selectedKey.value] || homeBlockDefinitions.homeSearch
 })
 
 function snapshot() {
   return JSON.stringify({
     layout: layout.value,
+    slides: slides.value,
     homepage: homepage.value,
     footer: footer.value,
     studio: studioForm.value,
@@ -708,12 +701,14 @@ const dirty = computed(() => snapshot() !== baseline.value)
 
 const history = ref<string[]>([baseline.value])
 const historyIndex = ref(0)
-const layersOpen = ref(false)
+const panel = ref<'sections' | 'theme' | null>(null)
 let historyTimer: ReturnType<typeof setTimeout> | undefined
+let editingField: Element | null = null
 let suppressHistory = false
 
-const canUndo = computed(() => historyIndex.value > 0)
-const canRedo = computed(() => historyIndex.value < history.value.length - 1)
+const pendingEdit = computed(() => snapshot() !== history.value[historyIndex.value])
+const canUndo = computed(() => historyIndex.value > 0 || pendingEdit.value)
+const canRedo = computed(() => !pendingEdit.value && historyIndex.value < history.value.length - 1)
 
 function pushHistory(state: string) {
   if (suppressHistory) return
@@ -725,37 +720,50 @@ function pushHistory(state: string) {
   historyIndex.value = history.value.length - 1
 }
 
-watch(() => snapshot(), (state) => {
+watch(snapshot, (state, previous) => {
   if (suppressHistory) return
+  // Group typing in a single field. Keep each drag, button or menu choice
+  // separate so Undo always reverses one visual change.
+  const field = document.activeElement?.closest('textarea, input:not([type=checkbox]):not([type=radio])') || null
   if (historyTimer) clearTimeout(historyTimer)
-  historyTimer = setTimeout(() => pushHistory(state), 450)
+  if (editingField && editingField !== field) pushHistory(previous)
+  editingField = field
+  if (!field) return pushHistory(state)
+  historyTimer = setTimeout(() => {
+    editingField = null
+    pushHistory(state)
+  }, 450)
 })
 
 function restoreHistory(state: string) {
+  editingField = null
   suppressHistory = true
   const data = JSON.parse(state) as {
     layout: string[]
+    slides: typeof slides.value
     homepage: typeof homepage.value
     footer: typeof footer.value
     studio: typeof studioForm.value
   }
 
   layout.value = data.layout
+  slides.value = data.slides
   homepage.value = data.homepage
   footer.value = data.footer
   studioForm.value = data.studio
   closeInspectToolkit()
 
-  nextTick(() => {
-    setTimeout(() => {
-      suppressHistory = false
-    }, 30)
-  })
+  if (!studioForm.value.pages[activeView.value] && activeView.value !== 'theme') {
+    activeView.value = 'home'
+    if (previewOpen.value) refreshPreview()
+  }
+  nextTick(() => { suppressHistory = false })
 }
 
 function undo() {
   if (!canUndo.value) return
   if (historyTimer) clearTimeout(historyTimer)
+  if (pendingEdit.value) pushHistory(snapshot())
   historyIndex.value -= 1
   restoreHistory(history.value[historyIndex.value])
 }
@@ -781,6 +789,7 @@ function duplicateStructureBlock(block: StudioPageBlock) {
   }
 
   page.structure.splice(index + 1, 0, copy)
+  if (onHome.value) layout.value.splice(layout.value.indexOf(block.id) + 1, 0, copy.id)
   selectedStructureBlockId.value = copy.id
 }
 
@@ -790,24 +799,17 @@ function duplicateInspectBlock() {
   closeInspectToolkit()
 }
 
-function focusBlockOnSite(blockId: string) {
-  inspectMode.value = true
-  layersOpen.value = false
-
-  nextTick(() => {
-    const frame = previewFrame.value
-    const element = frame?.contentWindow?.document.querySelector(`[data-studio-block="${blockId}"]`)
-    if (!element) return
-    element.dispatchEvent(new MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      view: frame?.contentWindow,
-    }))
-  })
-}
-
 function onStudioKeydown(event: KeyboardEvent) {
-  if (tourOpen.value) return
+  if (newPageOpen.value || document.querySelector('.admin-image-gallery-backdrop')) return
+  if (event.key === 'Escape' && tourOpen.value) {
+    dismissTour()
+    return
+  }
+  if (event.key === 'Escape' && (inspectTarget.value || panel.value)) {
+    closeInspectToolkit()
+    panel.value = null
+    return
+  }
   const target = event.target as HTMLElement | null
   if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
 
@@ -827,10 +829,6 @@ function onStudioKeydown(event: KeyboardEvent) {
     event.preventDefault()
     publish()
     return
-  }
-  if (event.key === 'Escape') {
-    closeInspectToolkit()
-    layersOpen.value = false
   }
 }
 
@@ -866,27 +864,18 @@ function setPageValue(key: string, value: string) {
   }
 }
 
-function themeColor(key: string) {
-  return (studioForm.value.theme as unknown as Record<string, string>)[key] || '#000000'
-}
-
-function setThemeColor(key: string, value: string) {
-  (studioForm.value.theme as unknown as Record<string, string>)[key] = value
-}
-
-function addBlock() {
-  activePage.value?.blocks.push({ title: 'New story section', body: '' })
-}
-
-function removeBlock(index: number) {
-  activePage.value?.blocks.splice(index, 1)
-}
-
-
+const pageFields = computed(() => (activeSchema.value?.fields || []).filter(field =>
+  field.key !== '$body' || !activeSchema.value?.blocks || !activePage.value?.blocks.length,
+))
+const pageFieldValues = computed(() => Object.fromEntries(pageFields.value.map(field => [field.key, pageValue(field.key)])))
+const sectionFields = computed(() => {
+  if (!activeStructure.value.some(block => block.type === 'pageHeading')) return pageFields.value
+  return pageFields.value.filter(field => !['$title', '$summary', '$backgroundImage'].includes(field.key))
+})
 
 const previewNav = computed(() => studioForm.value.header.nav)
 
-const linkDestinations = useAdminDestinations()
+const linkDestinations = useAdminDestinations(undefined, () => studioForm.value.pages)
 
 const previewOpen = ref(!route.query.view)
 const previewLoading = ref(!route.query.view)
@@ -894,9 +883,15 @@ const previewReady = ref(false)
 const previewMounted = ref(false)
 const previewStalled = ref(false)
 const studioClosing = ref(false)
-const tourOpen = ref(!route.query.view)
+const tourOpen = ref(false)
+const tourKey = 'leads:studio-guide-seen'
+function dismissTour() {
+  if (!tourOpen.value) return
+  tourOpen.value = false
+  try { localStorage.setItem(tourKey, '1') } catch { /* Storage is optional. */ }
+}
 const previewDevice = ref<'desktop' | 'tablet' | 'mobile'>('desktop')
-const previewRoute = ref('/')
+const previewSrc = ref('')
 const previewNonce = ref(0)
 const previewFrame = ref<HTMLIFrameElement | null>(null)
 let previewTimer: ReturnType<typeof setTimeout> | undefined
@@ -913,24 +908,67 @@ const previewRoutes = computed(() => [
   ...allPageSchemas.value.map(page => ({ label: page.label, route: page.route })),
 ])
 
+const previewRoute = computed({
+  get: () => activeSchema.value?.route || '/',
+  set(route: string) {
+    activeView.value = allPageSchemas.value.find(page => page.route === route)?.key || 'home'
+    refreshPreview()
+  },
+})
+
 interface InspectTarget {
   kind: 'block' | 'global'
-  global: string
+  global?: string
   pageKey: string
   blockId: string
   blockType: string
-  text: string
-  hasText: boolean
-  isImage: boolean
-  tag: string
-  textKey: string
+  text?: string
+  isImage?: boolean
+  tag?: string
+  textKey?: string
   textStyle?: StudioTextStyle
-  rect: { x: number, y: number, width: number, height: number }
+  slide?: number
 }
 
 const inspectMode = ref(true)
 const inspectTarget = ref<InspectTarget | null>(null)
-const inspectPosition = ref({ left: 16, top: 16 })
+const inspectToolkit = ref<HTMLElement | null>(null)
+const inspector = ref<'content' | 'adjust' | null>(null)
+const scope = ref<'section' | 'part'>('section')
+const marginMode = ref(false)
+const boxControls = useTemplateRef('boxControls')
+const selectionVisible = computed(() => inspectMode.value && inspectTarget.value && !previewLoading.value)
+const sectionKey = computed(() => {
+  const target = inspectTarget.value
+  if (!target) return ''
+  return target.kind + '::' + (target.global || target.blockId) + '::'
+})
+const partKey = computed(() => {
+  const key = inspectTarget.value?.textKey
+  return key && key !== sectionKey.value ? key : ''
+})
+const styleKey = computed(() => scope.value === 'part' && partKey.value ? partKey.value : sectionKey.value)
+const elementStyle = computed<StudioElementStyle>(() => studioForm.value.textStyles[styleKey.value] || {})
+
+function changeAppearance(patch?: StudioElementStyle) {
+  if (!styleKey.value) return
+  const next = patch ? { ...elementStyle.value, ...patch } : {}
+  if (!next.offset || (!next.offset.x && !next.offset.y)) delete next.offset
+  for (const key of ['margins', 'height', 'width'] as const) {
+    if (next[key] == null) delete next[key]
+  }
+  if (Object.keys(next).length) studioForm.value.textStyles[styleKey.value] = next
+  else delete studioForm.value.textStyles[styleKey.value]
+}
+function toggleMargins() {
+  if (inspector.value === 'content') inspector.value = null
+  marginMode.value = !marginMode.value
+}
+
+function toggleInspector(next: 'content' | 'adjust') {
+  if (next === 'content') marginMode.value = false
+  inspector.value = inspector.value === next ? null : next
+}
 
 const inspectPage = computed(() => {
   const key = inspectTarget.value?.pageKey
@@ -945,17 +983,9 @@ const inspectBlock = computed(() => {
 
 const inspectDefinition = computed(() => inspectBlock.value ? blockDefinitions[inspectBlock.value.type] : null)
 const inspectFields = computed(() => inspectDefinition.value?.fields || [])
-const isImageField = (field: StudioFieldDef) =>
-  field.type === 'image' || field.key.startsWith('image') || field.key === 'alt'
-const inspectImageFields = computed(() => inspectFields.value.filter(field => isImageField(field)))
-const inspectTextFields = computed(() => inspectFields.value.filter(field => !isImageField(field)))
 const inspectHomeDefinition = computed(() => {
   const target = inspectTarget.value
   return target?.pageKey === 'home' ? homeBlockDefinitions[target.blockType] || null : null
-})
-const homeInspectIndex = computed(() => {
-  const key = inspectHomeDefinition.value?.key
-  return key && key !== 'hero' && key !== 'search' ? layout.value.indexOf(key) : -1
 })
 const inspectBlockIndex = computed(() => {
   if (!inspectBlock.value || !inspectPage.value) return -1
@@ -987,147 +1017,175 @@ const inspectIcon = computed(() => {
 })
 
 const inspectOpenLabel = computed(() => {
-  if (inspectTarget.value?.blockType === 'homeDigisaka') return 'Open image editor'
+  if (inspectTarget.value?.blockType === 'homeDigisaka') return 'All section images'
   if (inspectHomeDefinition.value) return 'Open homepage editor'
   if (inspectTarget.value?.kind === 'global') return 'Open full editor'
   return 'Open full editor'
 })
 
-const inspectTextKey = computed(() => inspectTarget.value?.textKey || '')
-const inspectTextLabel = computed(() => {
+const partLabel = computed(() => {
+  if (inspectTarget.value?.isImage) return 'Image'
   const tag = inspectTarget.value?.tag || ''
-  if (tag === 'h1') return 'Main heading'
-  if (tag === 'h2') return 'Section heading'
-  if (/^h[3-6]$/.test(tag)) return 'Small heading'
+  if (/^h[1-6]$/.test(tag)) return 'Heading'
   if (tag === 'a') return 'Link'
-  if (tag === 'button') return 'Button text'
-  if (tag === 'li') return 'List text'
-  if (tag === 'label') return 'Label'
-  return 'Text'
+  if (tag === 'button') return 'Button'
+  return inspectTarget.value?.text ? 'Text' : 'Item'
 })
-const inspectTextStyle = computed<StudioTextStyle>(() => {
+const partText = computed(() => {
   const target = inspectTarget.value
-  if (!target) return {}
-
-  const fallback: StudioTextStyle = target.textStyle || {
-    fontFamily: studioForm.value.theme.bodyFont,
-    fontSize: studioForm.value.theme.bodySize,
-    fontWeight: 400,
-    lineHeight: studioForm.value.theme.lineHeight,
-  }
-  const stored = inspectTextKey.value ? studioForm.value.textStyles[inspectTextKey.value] : undefined
-  return { ...fallback, ...(stored || {}) }
+  if (scope.value !== 'part' || !target?.text || target.isImage) return undefined
+  return { ...target.textStyle, ...elementStyle.value }
 })
-const inspectTextHasOverride = computed(() => Boolean(
-  inspectTextKey.value && studioForm.value.textStyles[inspectTextKey.value],
-))
 
-function setInspectTextStyle(value: StudioTextStyle) {
-  if (!inspectTextKey.value) return
-  studioForm.value.textStyles[inspectTextKey.value] = value
-}
-
-function resetInspectTextStyle() {
-  if (inspectTextKey.value) delete studioForm.value.textStyles[inspectTextKey.value]
-}
-
-function moveHomeSection(direction: number) {
-  const key = inspectHomeDefinition.value?.key
-  if (!key) return
-  const index = layout.value.indexOf(key)
-  if (index < 0) return
-  move(index, direction)
-}
-
-const homeBlockIdByKey: Record<string, string> = {
-  hero: 'home-hero',
-  search: 'home-search',
-  solutions: 'home-solutions',
-  seeds: 'home-seeds',
-  tips: 'home-tips',
-  digisaka: 'home-digisaka',
-  farmers: 'home-farmers',
-  dealer: 'home-dealer',
-  news: 'home-news',
-}
-
-const homeLayerSections = computed(() => {
-  const fixed = Object.values(homeBlockDefinitions)
-    .filter(definition => definition.key === 'hero' || definition.key === 'search')
-    .map(definition => ({
-      key: definition.key,
-      label: definition.label,
-      icon: definition.icon,
-      blockId: homeBlockIdByKey[definition.key],
-      fixed: true,
-      index: -1,
-    }))
-
-  const body = layout.value.map((key, index) => {
-    const definition = Object.values(homeBlockDefinitions).find(item => item.key === key)
-    return {
-      key,
-      label: definition?.label || key,
-      icon: definition?.icon || 'layout',
-      blockId: homeBlockIdByKey[key] || '',
-      fixed: false,
-      index,
-    }
+const layerRows = computed<StudioLayer[]>(() => {
+  const section = (block: StudioPageBlock, index: number): StudioLayer => ({
+    id: block.id,
+    type: block.type,
+    index,
+    label: blockLabel(block.type),
+    thumbnail: String(block.props.image || block.props.backgroundImage
+      || (block.type === 'pageHeading' && activePage.value?.backgroundImage) || ''),
+    icon: blockIcon(block.type),
+    hidden: block.hidden,
   })
+  if (!onHome.value) return activeStructure.value.map(section)
 
-  return [...fixed, ...body]
+  const images: Record<string, string | undefined> = {
+    hero: slides.value[0]?.image || banners[0], solutions: crops[0]?.image, seeds: seeds[0]?.image,
+    tips: tips[0]?.image, digisaka: studioForm.value.theme.digisakaBand,
+    farmers: farmerVideos[0]?.image, dealer: asset('map'), news: newsCards[0]?.image,
+  }
+  const rows = Object.entries(homeBlockDefinitions).map(([type, item]) => ({
+    type, id: 'home-' + item.key, icon: item.icon, label: item.label,
+    thumbnail: images[item.key],
+    index: layout.value.indexOf(item.key),
+  }))
+  const extras = activeStructure.value.map(block => section(block, layout.value.indexOf(block.id)))
+  return [...rows, ...extras].sort((a, b) => a.index - b.index)
 })
 
-function moveHomeLayer(index: number, direction: number) {
-  move(index, direction)
+function moveLayer(from: number, to: number) {
+  if (from === to) return
+  if (onHome.value) move(from, to - from)
+  else moveStructureBlock(from, to - from)
 }
 
-watch(layersOpen, (open) => {
-  if (open) closeInspectToolkit()
+function toggleLayer(id: string) {
+  const block = activeStructure.value.find(item => item.id === id)
+  if (block) toggleStructureBlock(block)
+}
+
+const {
+  drag, marker, startDrag: startVisualDrag, endDrag: endVisualDrag, dragOver, drop, trackSection, dropSection,
+} = useStudioDrag(previewFrame, layerRows, (item, slot) => {
+  if (item.kind === 'theme') Object.assign(studioForm.value.theme, item.values)
+  else if (item.kind === 'add') addStructureBlock(item.type, slot)
+  else moveLayer(item.index, slot > item.index ? slot - 1 : slot)
 })
+
+function dragTheme(event: DragEvent, label: string, values: Partial<StudioTheme>) {
+  startVisualDrag(event, { kind: 'theme', label, values })
+}
+
+function togglePanel(name: 'sections' | 'theme') {
+  dismissTour()
+  closeInspectToolkit()
+  panel.value = panel.value === name ? null : name
+}
+
+function showGuide() {
+  panel.value = null
+  closeInspectToolkit()
+  tourOpen.value = true
+}
+
+function selectSlide(index: number) {
+  slideIndex.value = index
+  previewFrame.value?.contentWindow?.postMessage({ type: 'leads:slide', index }, window.location.origin)
+}
+
+function openNewPageFromStudio() {
+  dismissTour()
+  panel.value = null
+  closeInspectToolkit()
+  openNewPage()
+}
 
 function openAdvancedEditor(path: string) {
-  previewOpen.value = false
-  closeInspectToolkit()
-  navigateTo(path)
+  return navigateTo(path)
 }
 
-function positionInspectToolkit(rect: InspectTarget['rect']) {
-  const frame = previewFrame.value
-  if (!frame) return
-
-  const frameRect = frame.getBoundingClientRect()
-  const width = 376
-  const margin = 16
-  let left = frameRect.left + rect.x + 24
-  let top = frameRect.top + rect.y
-
-  if (left + width > window.innerWidth - margin) {
-    left = frameRect.left + rect.x - width - 16
+function selectTarget(target: InspectTarget, edit = false) {
+  marginMode.value = false
+  inspector.value = edit ? 'content' : null
+  dismissTour()
+  panel.value = null
+  if (target.blockType === 'homeHero') selectSlide(target.slide ?? 0)
+  if (target.pageKey && studioForm.value.pages[target.pageKey]) {
+    activeView.value = target.pageKey
   }
-
-  left = Math.max(margin, Math.min(left, window.innerWidth - width - margin))
-  top = Math.max(78, Math.min(top, window.innerHeight - 460))
-  inspectPosition.value = { left, top }
+  inspectTarget.value = target
+  scope.value = partKey.value ? 'part' : 'section'
 }
 
-function inspectBlockProp(key: string) {
-  const value = inspectBlock.value?.props[key]
-  return typeof value === 'string' ? value : ''
+function focusBlockOnSite(blockId: string, blockType: string, added = false) {
+  // A hidden section has no on-page controls. Open its settings directly.
+  const hidden = activeStructure.value.some(block => block.id === blockId && block.hidden)
+  inspectMode.value = true
+  selectTarget({ kind: 'block', pageKey: activeView.value, blockId, blockType }, added || hidden)
+  nextTick(() => {
+    if (inspectTarget.value?.blockId !== blockId) return
+    if (previewTimer) sendPreviewDraft()
+    previewFrame.value?.contentWindow?.postMessage({ type: 'leads:focus-block', blockId }, window.location.origin)
+  })
 }
+
+watch(inspectToolkit, element => element?.focus({ preventScroll: true }), { flush: 'post' })
+
+// Docking a panel can change the site's responsive layout. Keep the current
+// target in view without snapping back when the editor scrolls intentionally.
+function revealSelection() {
+  const doc = previewFrame.value?.contentDocument
+  const selector = studioSelector(styleKey.value)
+  if (!doc || !selector) return
+  const target = doc.querySelector(selector)
+  if (!target) return
+  const rect = target.getBoundingClientRect()
+  if (target.closest('header')) return
+  const top = doc.querySelector('header')?.getBoundingClientRect().bottom || 0
+  const bottom = doc.documentElement.clientHeight
+  const fits = rect.height <= bottom - top
+  if (rect.top >= bottom || rect.bottom <= top || (fits && (rect.top < top || rect.bottom > bottom))) {
+    doc.defaultView?.scrollBy({ top: (rect.top + rect.bottom - top - bottom) / 2, behavior: 'instant' })
+  }
+}
+watch([inspector, styleKey], revealSelection, { flush: 'post' })
+watch(previewFrame, (frame, _, onCleanup) => {
+  if (!frame) return
+  const observer = new ResizeObserver(revealSelection)
+  observer.observe(frame)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 function setInspectBlockProp(key: string, value: string) {
   if (inspectBlock.value) inspectBlock.value.props[key] = value
 }
 
 function closeInspectToolkit() {
+  inspector.value = null
   inspectTarget.value = null
   previewFrame.value?.contentWindow?.postMessage({ type: 'leads:clear-active' }, window.location.origin)
 }
 
-function moveInspectBlock(direction: number) {
-  if (inspectBlockIndex.value < 0) return
-  moveStructureBlock(inspectBlockIndex.value, direction)
+const activeIndex = computed(() => layerRows.value.find(row => row.id === inspectTarget.value?.blockId)?.index ?? -1)
+let revealAfterMove = false
+function moveSelection(direction?: number) {
+  const index = activeIndex.value
+  if (index < 0) return
+  const before = pageOrder.value[index]
+  if (direction === undefined) dropSection(index)
+  else moveLayer(index, index + direction)
+  revealAfterMove = pageOrder.value[index] !== before
 }
 
 function toggleInspectBlock() {
@@ -1146,6 +1204,11 @@ async function openInspectInEditor() {
   const target = inspectTarget.value
   if (!target) return
 
+  if (target.kind === 'block' && target.pageKey === 'home' && !inspectHomeDefinition.value) {
+    selectedKey.value = target.blockId
+    closePreview()
+    return
+  }
   if (target.pageKey === 'home' && inspectHomeDefinition.value) {
     if (target.blockType === 'homeDigisaka') {
       activeView.value = 'theme'
@@ -1155,9 +1218,7 @@ async function openInspectInEditor() {
     else {
       activeView.value = 'home'
       await nextTick()
-      selectedKey.value = target.blockType === 'homeSearch'
-        ? 'details'
-        : inspectHomeDefinition.value.key
+      selectedKey.value = inspectHomeDefinition.value.key
     }
 
     previewOpen.value = false
@@ -1192,34 +1253,40 @@ function sendInspectMode() {
 }
 
 const newPageOpen = ref(false)
+const newPageDialog = ref<HTMLDialogElement | null>(null)
+watch(newPageDialog, dialog => dialog?.showModal(), { flush: 'post' })
 const newPageTitle = ref('')
 const newPageError = ref('')
+const newPageSection = ref('richText')
+const addToMenu = ref(false)
+const newPageAddress = computed(() => {
+  const slug = newPageTitle.value.normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return slug ? '/' + slug : ''
+})
 
 function openNewPage() {
   newPageTitle.value = ''
   newPageError.value = ''
+  newPageSection.value = 'richText'
+  addToMenu.value = false
   newPageOpen.value = true
 }
 
 function closeNewPage() {
+  newPageDialog.value?.close()
   newPageOpen.value = false
-}
-
-function normalizeRoute(value: string) {
-  const cleaned = value.trim().toLowerCase().replace(/\s+/g, '-')
-  if (!cleaned) return ''
-  return `/${cleaned.replace(/^\/+/, '').replace(/\/+$/, '')}`
 }
 
 async function createCustomPage() {
   const title = newPageTitle.value.trim()
-  const route = normalizeRoute(title)
+  const route = newPageAddress.value
 
   if (!title) {
     newPageError.value = 'Give the page a title.'
     return
   }
-  if (!route || route === '/') {
+  if (!route) {
     newPageError.value = 'Use a title with letters or numbers.'
     return
   }
@@ -1237,7 +1304,7 @@ async function createCustomPage() {
     return
   }
 
-  let key = `custom-${route.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page'}`
+  let key = `custom-${route.slice(1)}`
   if (studioForm.value.pages[key]) key = `${key}-${Date.now().toString(36)}`
 
   const headingId = `${key}-heading`
@@ -1259,60 +1326,44 @@ async function createCustomPage() {
       { id: headingId, type: 'pageHeading', hidden: false, props: {} },
       {
         id: introId,
-        type: 'richText',
+        type: newPageSection.value,
         hidden: false,
-        props: {
-          ...clone(defaultBlockProps.richText),
-          title,
-          body: 'Add your page content here. Use the Structure tab to add more sections.',
-        },
+        props: { ...defaultBlockProps[newPageSection.value] },
       },
     ],
   }
 
+  if (addToMenu.value) studioForm.value.header.nav.push({ label: title, to: route })
   activeView.value = key
   await nextTick()
   structureTab.value = 'structure'
   selectedStructureBlockId.value = introId
-  newPageOpen.value = false
-  layersOpen.value = false
+  closeNewPage()
+  panel.value = null
 
   if (previewOpen.value) {
-    storePreviewDraft()
-    previewReady.value = false
-    previewLoading.value = true
-    previewNonce.value += 1
-    previewRoute.value = route
+    inspectMode.value = true
+    refreshPreview()
   }
-
-  push('Draft page created. Publish the site to show the page.', 'info')
+  else push('Draft page created. Select Publish to show the page.', 'info')
 }
 
 function deleteCustomPage() {
   const page = activePage.value
   if (!page?.custom) return
-  if (!window.confirm(`Delete “${page.title}”? This removes the page on the next publish.`)) return
+  if (!window.confirm(`Delete “${page.title}” and its menu and footer links? Select Publish to update the website.`)) return
 
+  studioForm.value.header.nav = studioForm.value.header.nav.filter(link => link.to !== page.route)
+  footer.value.quickLinks = footer.value.quickLinks.filter(link => link.to !== page.route)
   delete studioForm.value.pages[activeView.value]
   activeView.value = 'home'
   selectedStructureBlockId.value = null
-  layersOpen.value = false
+  panel.value = null
 
-  if (previewOpen.value) {
-    storePreviewDraft()
-    previewReady.value = false
-    previewLoading.value = true
-    previewNonce.value += 1
-    previewRoute.value = '/'
-  }
+  if (previewOpen.value) refreshPreview()
 
-  push('Page removed from the draft. Publish the site to update the frontend.', 'info')
+  push('Page removed from the draft. Select Publish to remove the page from the website.', 'info')
 }
-
-const currentStudioRoute = computed(() => {
-  if (activeView.value === 'home' || activeView.value === 'theme') return '/'
-  return activeSchema.value?.route || '/'
-})
 
 function buildStudioPayload(): StudioSettings {
   return {
@@ -1327,6 +1378,7 @@ function buildStudioPayload(): StudioSettings {
 function buildDraftPayload() {
   return {
     builder: { layout: [...layout.value] },
+    hero: { slides: clone(slides.value) },
     homepage: {
       ...clone(homepage.value),
       seedCards: clone(seeds),
@@ -1341,14 +1393,16 @@ function buildDraftPayload() {
   }
 }
 
-const previewSrc = computed(() => {
+// Update the iframe URL only on explicit navigation. Following a link inside
+// the frame should update the editor's selection without reloading the page.
+function buildPreviewSrc() {
   const [path, query = ''] = previewRoute.value.split('?')
   const params = new URLSearchParams(query)
   params.set('studioPreview', '1')
   params.set('studioNonce', String(previewNonce.value))
-  if (activePage.value) params.set('previewPage', activeView.value)
+  if (activePage.value?.custom) params.set('previewPage', activeView.value)
   return `${path}?${params.toString()}`
-})
+}
 
 function storePreviewDraft() {
   if (!import.meta.client) return
@@ -1356,6 +1410,8 @@ function storePreviewDraft() {
 }
 
 function sendPreviewDraft() {
+  if (previewTimer) clearTimeout(previewTimer)
+  previewTimer = undefined
   if (!previewOpen.value || !previewReady.value) return
   previewFrame.value?.contentWindow?.postMessage({
     type: 'leads:preview',
@@ -1364,15 +1420,7 @@ function sendPreviewDraft() {
 }
 
 function openPreview() {
-  closeInspectToolkit()
-  tourOpen.value = true
-  if (previewStallTimer) clearTimeout(previewStallTimer)
-  previewRoute.value = currentStudioRoute.value
-  previewReady.value = false
-  previewStalled.value = false
-  previewLoading.value = true
-  previewNonce.value += 1
-  storePreviewDraft()
+  refreshPreview()
   previewMounted.value = true
   previewOpen.value = true
 }
@@ -1386,13 +1434,34 @@ function closePreview() {
   closeInspectToolkit()
 }
 
+function confirmLeave() {
+  return !dirty.value || window.confirm('If you leave, you will lose the draft. Leave the editor?')
+}
+
+// The exit animation starts after confirmation. Other links and browser
+// navigation must ask before the current draft is discarded, too.
+onBeforeRouteLeave(() => studioClosing.value || confirmLeave())
+
+function warnBeforeUnload(event: BeforeUnloadEvent) {
+  event.preventDefault()
+  event.returnValue = true
+}
+
+watch(dirty, (hasChanges, _, onCleanup) => {
+  if (!hasChanges || !import.meta.client) return
+  window.addEventListener('beforeunload', warnBeforeUnload)
+  onCleanup(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+})
+
 function leaveStudio() {
   if (studioClosing.value) return
+  if (!confirmLeave()) return
   studioClosing.value = true
   setTimeout(() => navigateTo('/admin'), 220)
 }
 
 function refreshPreview() {
+  endVisualDrag()
   closeInspectToolkit()
   if (previewStallTimer) clearTimeout(previewStallTimer)
   storePreviewDraft()
@@ -1400,32 +1469,39 @@ function refreshPreview() {
   previewStalled.value = false
   previewLoading.value = true
   previewNonce.value += 1
+  previewSrc.value = buildPreviewSrc()
 }
 
 function onPreviewMessage(event: MessageEvent) {
-  if (event.origin !== window.location.origin) return
-  const data = event.data as { type?: string, nonce?: string, payload?: InspectTarget } | null
+  if (event.origin !== window.location.origin || event.source !== previewFrame.value?.contentWindow) return
+  const data = event.data as { type?: string, nonce?: string, pageKey?: string, payload?: InspectTarget } | null
   if (!data || (data.nonce || '') !== String(previewNonce.value)) return
 
+  if (data.type === 'leads:preview-page' && data.pageKey && studioForm.value.pages[data.pageKey]) {
+    if (activeView.value === data.pageKey) return
+    closeInspectToolkit()
+    activeView.value = data.pageKey
+  }
   if (data.type === 'leads:preview-ready') {
     previewReady.value = true
     sendPreviewDraft()
     sendInspectMode()
   }
   if (data.type === 'leads:preview-applied') {
+    if (revealAfterMove) {
+      revealAfterMove = false
+      requestAnimationFrame(revealSelection)
+    }
     previewLoading.value = false
     previewStalled.value = false
     if (previewStallTimer) clearTimeout(previewStallTimer)
   }
-  if (data.type === 'leads:inspect' && data.payload) {
-    inspectTarget.value = data.payload
-    if (data.payload.pageKey && studioForm.value.pages[data.payload.pageKey]) {
-      activeView.value = data.payload.pageKey
-    }
-    positionInspectToolkit(data.payload.rect)
+  if (data.type === 'leads:inspect' && data.payload && inspectMode.value) {
+    selectTarget(data.payload)
   }
-  if (data.type === 'leads:inspect-cleared' || data.type === 'leads:inspect-scroll') {
-    closeInspectToolkit()
+  if (data.type === 'leads:inspect-cleared') {
+    inspector.value = null
+    inspectTarget.value = null
   }
 }
 
@@ -1436,36 +1512,33 @@ function onPreviewFrameLoad() {
   }, 6000)
 }
 
-watch(previewRoute, () => {
+watch(previewDevice, () => {
+  dismissTour()
   closeInspectToolkit()
-  if (previewRoute.value === '/') {
-    activeView.value = 'home'
-  }
-  else {
-    const schema = allPageSchemas.value.find(page => page.route === previewRoute.value)
-    if (schema) activeView.value = schema.key
-  }
-
-  if (!previewOpen.value) return
-  storePreviewDraft()
-  previewReady.value = false
-  previewLoading.value = true
-  previewNonce.value += 1
 })
-
-watch(previewDevice, closeInspectToolkit)
-watch(inspectMode, sendInspectMode)
+watch(inspectMode, (enabled) => {
+  if (!enabled) {
+    panel.value = null
+    dismissTour()
+    closeInspectToolkit()
+  }
+  sendInspectMode()
+})
 
 watch(() => JSON.stringify(buildDraftPayload()), () => {
   if (!previewOpen.value) return
   storePreviewDraft()
   if (previewTimer) clearTimeout(previewTimer)
-  previewTimer = setTimeout(sendPreviewDraft, 180)
+  if (inspectTarget.value && inspector.value !== 'content') sendPreviewDraft()
+  else previewTimer = setTimeout(sendPreviewDraft, 180)
 })
 
 watch(previewOpen, (open) => {
   if (!import.meta.client) return
-  if (!open) tourOpen.value = false
+  if (!open) {
+    panel.value = null
+    dismissTour()
+  }
   document.body.style.overflow = open ? 'hidden' : ''
 }, { immediate: true })
 
@@ -1476,10 +1549,8 @@ onMounted(() => {
   // The dedicated Theme/Page modules use the focused editor. The main Site
   // Studio entry opens the immersive live website by default.
   if (!route.query.view) {
-    tourOpen.value = true
-    previewRoute.value = currentStudioRoute.value
-    storePreviewDraft()
-    previewMounted.value = true
+    openPreview()
+    try { tourOpen.value = !localStorage.getItem(tourKey) } catch { tourOpen.value = true }
   }
 })
 
@@ -1546,7 +1617,7 @@ function move(index: number, direction: number) {
 }
 
 function resetOrder() {
-  layout.value = [...defaultBuilderLayout]
+  layout.value = [...defaultBuilderLayout, ...homeExtras.value.keys()]
   push('Default section order restored. Publish to apply it.', 'info')
 }
 
@@ -1560,7 +1631,7 @@ async function publish() {
     return
   }
   if (footer.value.socials.some(link => !link.label.trim() || !link.href.trim())) {
-    push('Every social channel needs a name and a profile URL.', 'error')
+    push('Enter a name and a web address for each social media account.', 'error')
     return
   }
 
@@ -1569,14 +1640,17 @@ async function publish() {
   try {
     const payload = buildDraftPayload()
 
-    await saveMany(Object.entries(payload).map(([key, value]) => ({ key, value })))
+    const submitted = snapshot()
+    const entries = Object.entries(payload).filter(([key]) =>
+      key !== 'hero' || JSON.stringify(slides.value) !== JSON.stringify(publishedSlides))
+    await saveMany(entries.map(([key, value]) => ({ key, value })))
 
-    baseline.value = snapshot()
+    baseline.value = submitted
     savedAt.value = 'just now'
-    push('Site content, layout, and theme published to the website.')
+    push('The website shows your changes.')
   }
   catch {
-    push('Could not publish the site changes. Please check your connection and try again.', 'error')
+    push('The site did not publish all changes. Check the connection. Try again.', 'error')
   }
   finally {
     saving.value = false
@@ -1586,6 +1660,7 @@ async function publish() {
 
 <template>
   <AdminModuleShell
+    :class="{ 'studio-full': previewOpen }"
     title="Site Studio"
     description="Change every page, link, image, and color in one place."
     icon="layout"
@@ -1605,7 +1680,7 @@ async function publish() {
       </NuxtLink>
     </template>
 
-    <div class="builder-studio-nav">
+    <div v-if="!previewOpen" class="builder-studio-nav">
       <label class="admin-field">
         <span class="admin-label">Editing</span>
         <select v-model="activeView" class="admin-select">
@@ -1624,7 +1699,7 @@ async function publish() {
         <div class="builder-studio-nav-note">
           <AdminIcon :name="activeView === 'home' ? 'layout' : activeView === 'theme' ? 'sparkle' : activeSchema?.icon || 'layout'" :size="14" />
           <strong>{{ activeView === 'home' ? 'Homepage' : activeView === 'theme' ? 'Colors and text' : activeSchema?.label }}</strong>
-          <span>· {{ activeView === 'home' ? 'Drag sections, then publish.' : activeView === 'theme' ? 'Colors, top bar, bottom bar, and section images.' : activeSchema?.route }}</span>
+          <span>· {{ activeView === 'home' ? 'Drag a section to move it.' : activeView === 'theme' ? 'Colors, top bar, bottom bar, and section images.' : activeSchema?.route }}</span>
         </div>
         <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openNewPage">
           <AdminIcon name="plus" :size="13" />
@@ -1634,45 +1709,17 @@ async function publish() {
     </div>
 
     <!-- HOMEPAGE BUILDER -->
-    <div v-if="activeView === 'home'" class="builder-layout">
+    <div v-if="!previewOpen && activeView === 'home'" class="builder-layout">
       <aside class="builder-panel builder-layers">
         <div class="builder-panel-head">
           <div>
-            <h2>Page layers</h2>
+            <h2>Page sections</h2>
             <p>Drag sections into their new order.</p>
           </div>
-          <span class="admin-pill">{{ layout.length }} body</span>
+          <span class="admin-pill">{{ layout.length }} sections</span>
         </div>
 
         <div class="builder-layer-list">
-          <button
-            class="builder-layer is-fixed"
-            :class="{ 'is-selected': selectedKey === 'hero' }"
-            type="button"
-            @click="selectedKey = 'hero'"
-          >
-            <span class="builder-layer-icon"><AdminIcon name="slides" :size="15" /></span>
-            <span class="builder-layer-copy">
-              <strong>Banner and search</strong>
-              <small>Always at the top</small>
-            </span>
-            <span class="admin-pill">Always shown</span>
-          </button>
-
-          <button
-            class="builder-layer is-fixed"
-            :class="{ 'is-selected': selectedKey === 'details' }"
-            type="button"
-            @click="selectedKey = 'details'"
-          >
-            <span class="builder-layer-icon"><AdminIcon name="sparkle" :size="15" /></span>
-            <span class="builder-layer-copy">
-              <strong>Page details</strong>
-              <small>Search help and buttons</small>
-            </span>
-            <span class="admin-pill">Fixed</span>
-          </button>
-
           <div
             v-for="(key, index) in layout"
             :key="key"
@@ -1698,7 +1745,7 @@ async function publish() {
             </span>
             <span class="builder-layer-icon"><AdminIcon :name="sectionMeta[key]?.icon || 'layout'" :size="15" /></span>
             <span class="builder-layer-copy">
-              <strong>{{ sectionMeta[key]?.label }}</strong>
+              <strong>{{ sectionMeta[key]?.label || blockLabel(homeExtras.get(key)?.type || '') }}</strong>
               <small>Section {{ index + 1 }}</small>
             </span>
             <span class="builder-layer-actions">
@@ -1756,25 +1803,6 @@ async function publish() {
 
         <div class="builder-canvas">
           <div class="builder-page">
-            <div
-              class="builder-hero-preview"
-              :class="{ 'is-selected': selectedKey === 'hero' }"
-              :style="{ backgroundImage: `url(${slides[0]?.image || '/leads/banner-1.webp'})` }"
-              @click="selectedKey = 'hero'"
-            >
-              <div class="builder-hero-copy">
-                <span class="builder-preview-kicker">Homepage hero</span>
-                <h2>{{ slides[0]?.title || 'Your homepage headline' }}</h2>
-                <p>{{ slides[0]?.description || 'Add a short supporting line for farmers.' }}</p>
-                <span class="builder-preview-cta">{{ slides[0]?.cta || 'Learn more' }} ›</span>
-              </div>
-            </div>
-
-            <div class="builder-search-preview" @click="selectedKey = 'details'">
-              <AdminIcon name="search" :size="12" />
-              <span>{{ homepage.searchPlaceholder }}</span>
-            </div>
-
             <div class="builder-page-sections">
               <article
                 v-for="(key, index) in layout"
@@ -1794,10 +1822,30 @@ async function publish() {
               >
                 <span class="builder-preview-section-badge">
                   <AdminIcon name="grid" :size="9" />
-                  {{ sectionMeta[key]?.label }}
+                  {{ sectionMeta[key]?.label || blockLabel(homeExtras.get(key)?.type || '') }}
                 </span>
 
-                <div v-if="key === 'solutions'" class="builder-preview-pad">
+                <div
+                  v-if="key === 'hero'" class="builder-hero-preview"
+                  :style="{ backgroundImage: `url(${slides[0]?.image || '/leads/banner-1.webp'})` }"
+                >
+                  <div class="builder-hero-copy">
+                    <h2>{{ slides[0]?.title || 'Your homepage headline' }}</h2>
+                    <p>{{ slides[0]?.description || 'Add a short supporting line for farmers.' }}</p>
+                    <span class="builder-preview-cta">{{ slides[0]?.cta || 'Learn more' }} ›</span>
+                  </div>
+                </div>
+
+                <div v-else-if="key === 'search'" class="builder-search-preview">
+                  <AdminIcon name="search" :size="12" />
+                  <span>{{ homepage.searchPlaceholder }}</span>
+                </div>
+
+                <div v-else-if="homeExtras.has(key)" class="builder-preview-pad">
+                  <h3>{{ homeExtras.get(key)?.props.title || blockLabel(homeExtras.get(key)!.type) }}</h3>
+                  <p>{{ homeExtras.get(key)?.hidden ? 'Hidden' : homeExtras.get(key)?.props.body }}</p>
+                </div>
+                <div v-else-if="key === 'solutions'" class="builder-preview-pad">
                   <h3>{{ previewCopy(key).title }}</h3>
                   <p>{{ previewCopy(key).text }}</p>
                   <div class="builder-preview-thumbs">
@@ -1900,7 +1948,7 @@ async function publish() {
           <template v-if="selectedKey === 'hero'">
             <div class="builder-info-card">
               <strong>{{ slides.length }} hero slides</strong>
-              <p>The opening carousel stays fixed at the top of the page. Its content is edited in the hero panel.</p>
+              <p>Select a slide in the preview to change it.</p>
             </div>
             <div class="builder-mini-list">
               <div v-for="(slide, index) in slides.slice(0, 3)" :key="index" class="builder-mini-item">
@@ -1909,17 +1957,17 @@ async function publish() {
                 <span class="builder-mini-count">{{ index + 1 }}</span>
               </div>
             </div>
-            <label class="admin-field">
-              <span class="admin-label">Search placeholder</span>
-              <input v-model="homepage.searchPlaceholder" class="admin-input" type="text">
-            </label>
             <NuxtLink class="builder-advanced-link" to="/admin/hero">
               Edit hero slides
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
           </template>
 
-          <template v-else-if="selectedKey === 'details'">
+          <template v-else-if="selectedKey === 'search'">
+            <label class="admin-field">
+              <span class="admin-label">Search box text</span>
+              <input v-model="homepage.searchPlaceholder" class="admin-input" type="text">
+            </label>
             <label class="admin-field">
               <span class="admin-label">Search help text</span>
               <input v-model="studioForm.pages.home.fields.searchHelper" class="admin-input" type="text">
@@ -1928,49 +1976,9 @@ async function publish() {
               <span class="admin-label">Popular searches title</span>
               <input v-model="studioForm.pages.home.fields.popularLabel" class="admin-input" type="text">
             </label>
+            <AdminStudioList v-model="studioForm.pages.home.fields.popular" label="Popular searches" item="search" separator="," />
             <label class="admin-field">
-              <span class="admin-label">Popular searches list</span>
-              <input v-model="studioForm.pages.home.fields.popular" class="admin-input" type="text">
-              <span class="admin-help">Separate searches with commas.</span>
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Farmers button text</span>
-              <input v-model="studioForm.pages.home.fields.farmersCta" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Farmers button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.farmersCtaUrl" :destinations="linkDestinations" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">View all news text</span>
-              <input v-model="studioForm.pages.home.fields.viewAllNews" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">View all news link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.viewAllNewsTo" :destinations="linkDestinations" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Seeds button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.seedsCtaTo" :destinations="linkDestinations" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Dealer button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.dealerCtaTo" :destinations="linkDestinations" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Dealer question</span>
-              <input v-model="studioForm.pages.home.fields.dealerSelect" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Dealer button text</span>
-              <input v-model="studioForm.pages.home.fields.dealerChoose" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Dealer button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.dealerChooseTo" :destinations="linkDestinations" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Search empty suggestion</span>
+              <span class="admin-label">No result text</span>
               <input v-model="studioForm.pages.home.fields.noSuggestions" class="admin-input" type="text">
             </label>
           </template>
@@ -2002,6 +2010,10 @@ async function publish() {
             <label class="admin-field">
               <span class="admin-label">Button text</span>
               <input v-model="homepage.seeds.cta" class="admin-input" type="text">
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Button link</span>
+              <AdminDestinationSelect v-model="studioForm.pages.home.fields.seedsCtaTo" :destinations="linkDestinations" />
             </label>
             <NuxtLink class="builder-advanced-link" to="/admin/homepage">
               Edit {{ seeds.length }} seed cards
@@ -2040,6 +2052,14 @@ async function publish() {
               <span class="admin-label">Text</span>
               <textarea v-model="homepage.farmers.text" class="admin-textarea" />
             </label>
+            <label class="admin-field">
+              <span class="admin-label">Farmers button text</span>
+              <input v-model="studioForm.pages.home.fields.farmersCta" class="admin-input" type="text">
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Farmers button link</span>
+              <AdminDestinationSelect v-model="studioForm.pages.home.fields.farmersCtaUrl" :destinations="linkDestinations" />
+            </label>
             <div class="builder-info-card">
               <strong>{{ farmerVideos.length }} farmer videos</strong>
               <p>The video cards are linked to the official LEADS Agri Facebook stories.</p>
@@ -2059,6 +2079,22 @@ async function publish() {
               <span class="admin-label">Button text</span>
               <input v-model="homepage.dealer.cta" class="admin-input" type="text">
             </label>
+            <label class="admin-field">
+              <span class="admin-label">Button link</span>
+              <AdminDestinationSelect v-model="studioForm.pages.home.fields.dealerCtaTo" :destinations="linkDestinations" />
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Dealer question</span>
+              <input v-model="studioForm.pages.home.fields.dealerSelect" class="admin-input" type="text">
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Select location button text</span>
+              <input v-model="studioForm.pages.home.fields.dealerChoose" class="admin-input" type="text">
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Select location button link</span>
+              <AdminDestinationSelect v-model="studioForm.pages.home.fields.dealerChooseTo" :destinations="linkDestinations" />
+            </label>
             <NuxtLink class="builder-advanced-link" to="/admin/dealers">
               Manage dealer directory
               <AdminIcon name="external" :size="13" />
@@ -2074,11 +2110,24 @@ async function publish() {
               <span class="admin-label">Text</span>
               <textarea v-model="homepage.news.text" class="admin-textarea" />
             </label>
+            <label class="admin-field">
+              <span class="admin-label">View all news text</span>
+              <input v-model="studioForm.pages.home.fields.viewAllNews" class="admin-input" type="text">
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">View all news link</span>
+              <AdminDestinationSelect v-model="studioForm.pages.home.fields.viewAllNewsTo" :destinations="linkDestinations" />
+            </label>
             <NuxtLink class="builder-advanced-link" to="/admin/news">
               Edit news cards & articles
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
           </template>
+
+          <AdminStudioFields
+            v-else-if="selectedHomeExtra" :values="selectedHomeExtra.props" :destinations="linkDestinations"
+            :fields="blockDefinition(selectedHomeExtra.type)?.fields || []" @change="setHomeProp"
+          />
 
           <template v-else-if="selectedKey === 'footer'">
             <label class="admin-field">
@@ -2099,7 +2148,7 @@ async function publish() {
     </div>
 
     <!-- THEME & BRAND -->
-    <div v-else-if="activeView === 'theme'" class="builder-layout">
+    <div v-else-if="!previewOpen && activeView === 'theme'" class="builder-layout">
       <aside class="builder-panel builder-layers">
         <div class="builder-panel-head">
           <div>
@@ -2150,7 +2199,7 @@ async function publish() {
                 :style="{ background: `linear-gradient(135deg, ${studioForm.theme.deep}, ${studioForm.theme.primary})` }"
               >
                 <h3>Growing together with Filipino farmers.</h3>
-                <p>This preview uses your published color tokens and surfaces.</p>
+                <p>Check the text and button colors on this background.</p>
                 <span class="builder-theme-mini-btn" :style="{ backgroundColor: studioForm.theme.accent }">Explore solutions ›</span>
               </div>
               <div class="builder-theme-mini-pagehead" :style="{ backgroundColor: studioForm.theme.soft }">
@@ -2175,34 +2224,14 @@ async function publish() {
       <aside class="builder-panel builder-inspector">
         <div class="builder-panel-head">
           <div>
-            <h2>Theme inspector</h2>
-            <p>Edit global site styling.</p>
+            <h2>Theme</h2>
+            <p>Changes apply to all pages.</p>
           </div>
           <AdminIcon name="image" :size="16" style="color: #71906f;" />
         </div>
 
         <div class="builder-inspector-body">
-          <template v-if="themeFocus === 'palette'">
-            <div class="builder-inspector-group">
-              <h3>Colors</h3>
-              <p class="group-hint">Choose a color for each part of the site.</p>
-              <label v-for="field in [
-                { key: 'primary', label: 'Main green' },
-                { key: 'primaryDark', label: 'Main green hover' },
-                { key: 'deep', label: 'Dark green' },
-                { key: 'accent', label: 'Leaf green' },
-                { key: 'soft', label: 'Light green' },
-                { key: 'pageBackground', label: 'Page background' },
-                { key: 'heading', label: 'Heading text' },
-                { key: 'body', label: 'Main text' },
-              ]" :key="field.key" class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <div class="builder-color-row">
-                  <input :value="themeColor(field.key)" type="color" @input="setThemeColor(field.key, ($event.target as HTMLInputElement).value)">
-                </div>
-              </label>
-            </div>
-          </template>
+          <AdminStudioTheme v-if="themeFocus === 'palette'" v-model="studioForm.theme" />
 
           <template v-else-if="themeFocus === 'typography'">
             <AdminTypographyEditor v-model="studioForm.theme" />
@@ -2278,7 +2307,6 @@ async function publish() {
                 v-model="footer.quickLinks"
                 :destinations="linkDestinations"
                 title="Quick links"
-                description="These links show in two columns at the bottom."
                 add-label="Add quick link"
               />
               <AdminSocialLinksEditor v-model="footer.socials" />
@@ -2300,7 +2328,7 @@ async function publish() {
     </div>
 
     <!-- ROUTE PAGE EDITOR -->
-    <div v-else class="builder-layout">
+    <div v-else-if="!previewOpen" class="builder-layout">
       <aside class="builder-panel builder-layers">
         <div class="builder-panel-head">
           <div>
@@ -2342,7 +2370,7 @@ async function publish() {
         <div class="builder-canvas">
           <div class="builder-page">
             <div class="builder-page-banner" :style="pagePreviewStyle">
-              <span>{{ studioForm.header.nav[0]?.label || 'Home' }} / {{ activePage?.title || activeSchema?.label }}</span>
+              <span>{{ studioForm.header.nav.find(link => link.to === '/')?.label || 'Home' }} / {{ activePage?.title || activeSchema?.label }}</span>
               <h2>{{ activePage?.title || activeSchema?.label }}</h2>
               <p>{{ activePage?.summary || activeSchema?.description }}</p>
             </div>
@@ -2397,64 +2425,23 @@ async function publish() {
           </div>
 
           <template v-if="structureTab === 'content'">
-          <div class="builder-inspector-group">
-            <h3>Content</h3>
-            <template v-for="field in activeSchema?.fields || []" :key="field.key">
-              <AdminImageField
-                v-if="field.type === 'image'"
-                :model-value="pageValue(field.key)"
-                :label="field.label"
-                @update:model-value="setPageValue(field.key, $event)"
-              />
-              <label v-else-if="field.key === '$ctaTo'" class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <AdminDestinationSelect :model-value="pageValue(field.key)" :destinations="linkDestinations" @update:model-value="setPageValue(field.key, $event)" />
-              </label>
-              <label v-else-if="field.type === 'textarea'" class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <textarea class="admin-textarea" :value="pageValue(field.key)" @input="setPageValue(field.key, ($event.target as HTMLTextAreaElement).value)" />
-                <span v-if="field.help" class="admin-help">{{ field.help }}</span>
-              </label>
-              <label v-else class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <input class="admin-input" type="text" :value="pageValue(field.key) || undefined" @input="setPageValue(field.key, ($event.target as HTMLInputElement).value)">
-                <span v-if="field.help" class="admin-help">{{ field.help }}</span>
-              </label>
-            </template>
-          </div>
-
-          <div v-if="activeSchema?.blocks" class="builder-inspector-group">
-            <h3>Story blocks</h3>
-            <div v-for="(block, index) in activePage?.blocks || []" :key="index" class="builder-block-card">
-              <label class="admin-field">
-                <span class="admin-label">Section title</span>
-                <input v-model="block.title" class="admin-input" type="text">
-              </label>
-              <label class="admin-field">
-                <span class="admin-label">Block body</span>
-                <textarea v-model="block.body" class="admin-textarea" />
-              </label>
-              <button class="admin-btn admin-btn-danger admin-btn-sm" type="button" @click="removeBlock(index)">
-                <AdminIcon name="trash" :size="13" />
-                Remove block
-              </button>
+            <div class="builder-inspector-group">
+              <h3>Content</h3>
+              <AdminStudioFields :values="pageFieldValues" :fields="pageFields" :destinations="linkDestinations" @change="setPageValue" />
             </div>
-            <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="addBlock">
-              <AdminIcon name="plus" :size="13" />
-              Add story block
-            </button>
-          </div>
 
-          <NuxtLink v-if="activeSchema?.advancedTo" class="builder-advanced-link" :to="activeSchema.advancedTo">
-            {{ activeSchema.advancedLabel }}
-            <AdminIcon name="external" :size="13" />
-          </NuxtLink>
+            <AdminStudioStories v-if="activeSchema?.blocks && activePage" v-model="activePage.blocks" />
+
+            <NuxtLink v-if="activeSchema?.advancedTo" class="builder-advanced-link" :to="activeSchema.advancedTo">
+              {{ activeSchema.advancedLabel }}
+              <AdminIcon name="external" :size="13" />
+            </NuxtLink>
           </template>
 
           <template v-else>
             <div class="builder-inspector-group">
               <h3>Page structure</h3>
-              <p class="group-hint">Drag sections to reorder them, hide them, or add a new section. Use Live preview to see the real page.</p>
+              <p class="group-hint">Drag a section to move it. Select Live preview to check the page.</p>
 
               <select
                 class="admin-select"
@@ -2517,46 +2504,31 @@ async function publish() {
               <h3>{{ blockLabel(selectedStructureBlock.type) }} settings</h3>
               <p class="group-hint">{{ blockDefinition(selectedStructureBlock.type)?.description }}</p>
 
-              <template v-if="selectedBlockDefinition?.fields?.length">
-                <template v-for="field in selectedBlockDefinition.fields" :key="field.key">
-                  <AdminImageField
-                    v-if="field.type === 'image'"
-                    :model-value="blockProp(field.key)"
-                    :label="field.label"
-                    @update:model-value="setBlockProp(field.key, $event)"
-                  />
-                  <label v-else-if="field.key === 'ctaTo'" class="admin-field">
-                    <span class="admin-label">{{ field.label }}</span>
-                    <AdminDestinationSelect :model-value="blockProp(field.key)" :destinations="linkDestinations" @update:model-value="setBlockProp(field.key, $event)" />
-                  </label>
-                  <label v-else-if="field.type === 'textarea'" class="admin-field">
-                    <span class="admin-label">{{ field.label }}</span>
-                    <textarea class="admin-textarea" :value="blockProp(field.key)" @input="setBlockProp(field.key, ($event.target as HTMLTextAreaElement).value)" />
-                  </label>
-                  <label v-else class="admin-field">
-                    <span class="admin-label">{{ field.label }}</span>
-                    <input class="admin-input" type="text" :value="blockProp(field.key) || undefined" @input="setBlockProp(field.key, ($event.target as HTMLInputElement).value)">
-                  </label>
-                </template>
-              </template>
+              <AdminStudioFields
+                v-if="selectedBlockDefinition?.fields?.length" :values="selectedStructureBlock.props"
+                :fields="selectedBlockDefinition.fields" :destinations="linkDestinations" @change="setBlockProp"
+              />
 
               <div v-else class="builder-info-card">
                 <strong>Content section</strong>
-                <p>This block reads its content from the Content tab. Use the Content tab to edit its copy, then return here to move it.</p>
+                <p>Select Content to change the text. Select Structure to move the section.</p>
               </div>
             </div>
 
             <div v-else class="builder-info-card">
               <strong>Select a section</strong>
-              <p>Choose a block above to edit its settings or move it.</p>
+              <p>Select a section to change it.</p>
             </div>
           </template>
         </div>
       </aside>
     </div>
 
-    <div v-if="newPageOpen" class="admin-modal-backdrop" @click.self="closeNewPage">
-      <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="new-page-title">
+    <dialog
+      v-if="newPageOpen" ref="newPageDialog" class="admin-modal-backdrop studio-page-dialog"
+      aria-labelledby="new-page-title" @click.self="closeNewPage" @cancel.prevent="closeNewPage"
+    >
+      <form class="admin-modal" @submit.prevent="createCustomPage">
         <div class="admin-modal-head">
           <h2 id="new-page-title">New page</h2>
           <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Close" @click="closeNewPage">
@@ -2566,126 +2538,481 @@ async function publish() {
         <div class="admin-modal-body">
           <label class="admin-field">
             <span class="admin-label">Page title</span>
-            <input v-model="newPageTitle" class="admin-input" type="text" placeholder="Promotions">
-            <span class="admin-help">The site will make the web address from the title.</span>
+            <input v-model="newPageTitle" class="admin-input" type="text" autofocus placeholder="Promotions" @input="newPageError = ''">
           </label>
-          <p v-if="newPageError" class="admin-error">
+          <span class="admin-help">{{ newPageAddress || 'The page title sets the web address.' }}</span>
+          <p v-if="newPageError" class="admin-error" role="alert">
             <AdminIcon name="alert" :size="14" />
             {{ newPageError }}
           </p>
-          <p class="admin-help" style="margin: 0;">
-            The page starts with a title and a text and image section. Publish the site to show the page.
-          </p>
+          <span class="admin-label">Select the first section below the title.</span>
+          <div class="studio-page-samples" role="group" aria-label="First section">
+            <AdminStudioSample
+              v-for="item in starterSections" :key="item.type" :item="item"
+              :aria-pressed="newPageSection === item.type" @click="newPageSection = item.type"
+            />
+          </div>
+          <label class="studio-menu-check">
+            <input v-model="addToMenu" type="checkbox"> Add this page to the menu
+          </label>
+          <p class="admin-help">Select Publish to show the page on the website.</p>
         </div>
         <div class="admin-modal-foot">
           <button class="admin-btn admin-btn-ghost" type="button" @click="closeNewPage">Cancel</button>
-          <button class="admin-btn admin-btn-primary" type="button" @click="createCustomPage">
+          <button class="admin-btn admin-btn-primary" type="submit">
             <AdminIcon name="plus" :size="14" />
             Create page
           </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </dialog>
 
     <div v-if="previewOpen" class="studio-preview-backdrop is-full-view" :class="{ 'is-closing': studioClosing }" @click.self="closePreview">
-      <div class="studio-preview-modal is-full-view" role="dialog" aria-modal="true" aria-label="Page editor">
+      <div class="studio-preview-modal is-full-view" role="region" aria-label="Page editor">
         <div class="studio-preview-head">
           <div class="studio-preview-title">
-            <button class="studio-modules-button studio-tour-modules" type="button" title="All modules" aria-label="Back to all modules" @click="leaveStudio">
-              <AdminIcon name="grid" :size="16" />
+            <button class="studio-tour-modules" type="button" title="All modules" aria-label="Back to all modules" @click="leaveStudio">
+              <AdminIcon name="grid" :size="18" />
             </button>
-            <span class="studio-preview-live">
-              <span class="studio-preview-live-dot" />
-              Page editor
-            </span>
-            <select v-model="previewRoute" class="admin-select studio-preview-route studio-tour-route" aria-label="Page">
-              <option v-for="route in previewRoutes" :key="route.label + route.route" :value="route.route">
-                {{ route.label }}
-              </option>
+            <strong>Site Studio</strong>
+            <select v-model="previewRoute" class="studio-preview-route studio-tour-route" aria-label="Page" @change="dismissTour">
+              <option v-for="route in previewRoutes" :key="route.route" :value="route.route">{{ route.label }}</option>
             </select>
-            <span class="studio-edit-hint">Select any part of the page to change it.</span>
+          </div>
+          <div class="studio-device-toggle" role="group" aria-label="Screen size">
+            <button
+              v-for="device in previewDevices" :key="device.key" type="button"
+              :aria-label="device.label" :title="device.label" :aria-pressed="previewDevice === device.key"
+              @click="previewDevice = device.key"
+            >
+              <AdminIcon :name="device.key" :size="17" />
+            </button>
           </div>
           <div class="studio-preview-actions">
+            <span v-if="dirty || savedAt" class="studio-status" :class="{ 'is-draft': dirty }" role="status">
+              {{ dirty ? 'Draft' : 'Published' }}
+            </span>
             <div class="studio-history-group">
-              <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!canUndo" @click="undo">
-                <AdminIcon name="undo" :size="15" />
+              <button type="button" title="Undo (Ctrl+Z)" aria-label="Undo" :disabled="!canUndo" @click="undo">
+                <AdminIcon name="undo" :size="17" />
               </button>
-              <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!canRedo" @click="redo">
-                <AdminIcon name="redo" :size="15" />
-              </button>
-            </div>
-            <button class="admin-btn admin-btn-ghost admin-btn-sm studio-tour-sections" :class="{ 'is-active': layersOpen }" type="button" @click="layersOpen = !layersOpen">
-              <AdminIcon name="layers" :size="14" />
-              Page sections
-            </button>
-            <button
-              class="admin-btn admin-btn-ghost admin-btn-sm studio-inspect-toggle"
-              :class="{ 'is-active': inspectMode }"
-              type="button"
-              @click="inspectMode = !inspectMode"
-            >
-              <AdminIcon name="eye" :size="14" />
-              Select {{ inspectMode ? 'on' : 'off' }}
-            </button>
-            <div class="studio-device-toggle" role="group" aria-label="Screen size">
-              <button
-                v-for="device in previewDevices"
-                :key="device.key"
-                type="button"
-                :class="{ active: previewDevice === device.key }"
-                @click="previewDevice = device.key"
-              >
-                {{ device.label }}
+              <button type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" :disabled="!canRedo" @click="redo">
+                <AdminIcon name="redo" :size="17" />
               </button>
             </div>
-            <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="tourOpen = true">
-              <AdminIcon name="bulb" :size="14" />
-              Guide
+            <button class="studio-inspect-toggle" type="button" :aria-pressed="!inspectMode" @click="inspectMode = !inspectMode">
+              <AdminIcon :name="inspectMode ? 'eye' : 'edit'" :size="17" />
+              {{ inspectMode ? 'Preview' : 'Edit' }}
             </button>
-            <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="refreshPreview">
-              <AdminIcon name="refresh" :size="14" />
-              Reload
-            </button>
-            <button class="admin-btn admin-btn-primary admin-btn-sm studio-tour-publish" type="button" :disabled="saving" @click="publish">
-              <AdminIcon :name="saving ? 'refresh' : 'save'" :size="13" :class="saving ? 'admin-spin' : ''" />
+            <button class="studio-tour-publish" type="button" :disabled="saving" @click="publish">
+              <AdminIcon :name="saving ? 'refresh' : 'upload'" :size="15" :class="{ 'admin-spin': saving }" />
               {{ saving ? 'Publishing…' : 'Publish' }}
             </button>
           </div>
         </div>
 
-        <div class="studio-preview-stage">
-          <div class="studio-preview-device" :class="[`is-${previewDevice}`, { 'is-loading': previewLoading }]">
-            <iframe
-              v-if="previewMounted"
-              ref="previewFrame"
-              :key="previewNonce"
-              :src="previewSrc"
-              title="Live website editor"
-              @load="onPreviewFrameLoad"
-            />
-            <div v-if="previewLoading" class="studio-preview-loading">
-              <template v-if="!previewStalled">
-                <img class="studio-preview-loading-logo" :src="studio.header.logo" alt="LEADS Agri">
-                <AdminIcon name="refresh" :size="22" class="admin-spin" />
-                <strong>Opening the live editor…</strong>
-                <span>Loading the real frontend and applying your draft.</span>
+        <div v-if="selectionVisible" class="studio-selection-bar" role="group" aria-label="Selection">
+          <strong><AdminIcon :name="inspectIcon" :size="17" />{{ inspectTitle }}</strong>
+          <div v-if="partKey" class="studio-scope" role="group" aria-label="Adjust what">
+            <button type="button" :aria-pressed="scope === 'section'" @click="scope = 'section'">Section</button>
+            <button type="button" :aria-pressed="scope === 'part'" @click="scope = 'part'">{{ partLabel }}</button>
+          </div>
+          <span v-if="marginMode && !inspector" class="studio-margin-hint">Drag out for more space. Drag in for less.</span>
+          <button
+            type="button" class="studio-margin-toggle" :aria-pressed="marginMode"
+            :title="marginMode ? 'Show the resize handles' : 'Adjust the space around your selection'"
+            @click="toggleMargins"
+          >
+            <AdminIcon name="margins" :size="16" />Margins
+          </button>
+          <button v-if="marginMode && !inspector" type="button" aria-label="Reset margins" title="Reset margins" :disabled="!elementStyle.margins" @click="changeAppearance({ margins: undefined })">
+            <AdminIcon name="refresh" :size="15" />
+          </button>
+          <button type="button" aria-label="Edit content" :aria-pressed="inspector === 'content'" @click="toggleInspector('content')">
+            <AdminIcon name="edit" :size="15" /><span>Edit<span class="studio-edit-detail"> content</span></span>
+          </button>
+          <button type="button" class="studio-adjust-toggle" :aria-pressed="inspector === 'adjust'" @click="toggleInspector('adjust')">
+            <AdminIcon name="adjust" :size="16" />Adjust
+          </button>
+          <button type="button" aria-label="Clear selection" @click="closeInspectToolkit"><AdminIcon name="close" :size="16" /></button>
+        </div>
+
+        <div class="studio-workspace">
+          <div class="studio-rail" role="group" aria-label="Page tools">
+            <button type="button" class="studio-tour-sections" aria-label="Page sections" :aria-expanded="panel === 'sections'" @click="togglePanel('sections')">
+              <AdminIcon name="layers" :size="21" />Sections
+            </button>
+            <button type="button" class="studio-tour-theme" :aria-expanded="panel === 'theme'" @click="togglePanel('theme')">
+              <AdminIcon name="palette" :size="21" />Theme
+            </button>
+            <button type="button" @click="openNewPageFromStudio">
+              <AdminIcon name="pageAdd" :size="21" />New page
+            </button>
+            <button type="button" class="studio-reload" @click="refreshPreview">
+              <AdminIcon name="refresh" :size="18" />Reload
+            </button>
+            <button type="button" @click="showGuide">
+              <AdminIcon name="help" :size="20" />Guide
+            </button>
+          </div>
+
+          <aside v-if="panel" class="studio-layers-drawer" :class="{ 'is-theme': panel === 'theme' }" :aria-label="panel === 'theme' ? 'Theme' : 'Page sections'">
+            <div class="studio-layers-head">
+              <div>
+                <h2>{{ panel === 'theme' ? 'Theme' : 'Page sections' }}</h2>
+                <span>{{ panel === 'theme' ? 'All pages' : activeSchema?.label || 'Homepage' }}</span>
+              </div>
+              <button type="button" :aria-label="panel === 'theme' ? 'Close theme' : 'Close page sections'" @click="panel = null">
+                <AdminIcon name="close" :size="17" />
+              </button>
+            </div>
+            <div v-if="panel === 'theme'" class="studio-theme-body">
+              <AdminStudioTheme v-model="studioForm.theme" can-drag @drag="dragTheme" @end="endVisualDrag" />
+            </div>
+            <template v-else>
+              <AdminStudioSections
+                :key="activeView" :rows="layerRows" :options="paletteForPage(activeView)" :drag="drag"
+                @select="focusBlockOnSite" @add="addStructureBlock" @move="moveLayer" @toggle="toggleLayer"
+                @drag="startVisualDrag" @drop="drop" @end="endVisualDrag"
+              />
+              <div v-if="activePage?.custom" class="studio-layers-foot">
+                <button type="button" class="admin-btn admin-btn-danger admin-btn-sm" @click="deleteCustomPage">
+                  <AdminIcon name="trash" :size="14" />Delete page
+                </button>
+              </div>
+            </template>
+          </aside>
+
+          <div
+            v-if="selectionVisible && inspectTarget && inspector === 'content'"
+            ref="inspectToolkit"
+            class="studio-toolkit"
+            role="region"
+            aria-labelledby="studio-toolkit-title"
+            tabindex="-1"
+          >
+            <div class="studio-toolkit-head">
+              <span class="studio-toolkit-icon"><AdminIcon :name="inspectIcon" :size="16" /></span>
+              <div class="studio-toolkit-heading">
+                <strong id="studio-toolkit-title">{{ inspectTitle }}</strong>
+                <small>{{ inspectSubtitle }}</small>
+              </div>
+              <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Close panel" @click="inspector = null">
+                <AdminIcon name="close" :size="14" />
+              </button>
+            </div>
+
+            <div :key="inspectTarget.textKey || inspectTarget.blockId" class="studio-toolkit-body">
+              <template v-if="inspectTarget.kind === 'global' && inspectTarget.global === 'header'">
+                <AdminImageField v-model="studioForm.header.logo" label="Top bar logo" />
+                <label class="admin-field">
+                  <span class="admin-label">Top bar color</span>
+                  <div class="builder-color-row">
+                    <input v-model="studioForm.theme.headerBackground" type="color">
+                  </div>
+                </label>
+                <AdminNavLinksEditor v-model="studioForm.header.nav" :destinations="linkDestinations" />
+                <label class="admin-field">
+                  <span class="admin-label">Button text</span>
+                  <input v-model="studioForm.header.ctaLabel" class="admin-input" type="text">
+                </label>
+                <label class="admin-field">
+                  <span class="admin-label">Button link</span>
+                  <AdminDestinationSelect v-model="studioForm.header.ctaTo" :destinations="linkDestinations" />
+                </label>
               </template>
-              <template v-else>
-                <AdminIcon name="alert" :size="24" style="color: #b54708;" />
-                <strong>Taking longer than expected</strong>
-                <span>The preview server may still be compiling. Try reloading the frame.</span>
-                <button class="admin-btn admin-btn-primary admin-btn-sm" type="button" @click="refreshPreview">
-                  <AdminIcon name="refresh" :size="14" />
-                  Reload preview
+
+              <template v-else-if="inspectTarget.kind === 'global'">
+                <AdminImageField v-model="studioForm.theme.footerLogo" label="Bottom logo" />
+                <AdminImageField v-model="studioForm.theme.footerWave" label="Bottom wave image" />
+                <label class="admin-field">
+                  <span class="admin-label">About LEADS Agri</span>
+                  <textarea v-model="footer.about" class="admin-textarea" />
+                </label>
+                <label class="admin-field">
+                  <span class="admin-label">Newsletter text</span>
+                  <textarea v-model="footer.subscribe" class="admin-textarea" />
+                </label>
+                <AdminNavLinksEditor
+                  v-model="footer.quickLinks"
+                  :destinations="linkDestinations"
+                  title="Quick links"
+                  add-label="Add quick link"
+                />
+                <AdminSocialLinksEditor v-model="footer.socials" />
+              </template>
+
+              <template v-else-if="inspectHomeDefinition">
+                <template v-if="inspectTarget.blockType === 'homeHero' && currentSlide">
+                  <div class="studio-slides" role="group" aria-label="Banners">
+                    <button v-for="(slide, index) in slides" :key="index" type="button"
+                      :aria-label="`Banner ${index + 1}`" :aria-pressed="slideIndex === index" @click="selectSlide(index)">
+                      <img :src="slide.image || banners[index] || banners[0]" alt="">
+                    </button>
+                  </div>
+                  <AdminImageField :key="slideIndex" :model-value="currentSlide.image || banners[slideIndex] || banners[0]" label="Banner image" @update:model-value="currentSlide.image = $event" />
+                  <label class="admin-field">
+                    <span class="admin-label">Title</span>
+                    <input v-model="currentSlide.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Text</span>
+                    <textarea v-model="currentSlide.description" class="admin-textarea" />
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Button text</span>
+                    <input v-model="currentSlide.cta" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Button link</span>
+                    <AdminDestinationSelect v-model="currentSlide.to" :destinations="linkDestinations" @update:model-value="currentSlide.external = /^https?:/.test($event)" />
+                  </label>
+                  <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="openAdvancedEditor('/admin/hero')">
+                    <AdminIcon name="external" :size="14" /> Manage banners
+                  </button>
+                </template>
+
+                <template v-else-if="inspectTarget.blockType === 'homeSearch'">
+                  <label class="admin-field">
+                    <span class="admin-label">Search box text</span>
+                    <input v-model="homepage.searchPlaceholder" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Search help text</span>
+                    <input v-model="studioForm.pages.home.fields.searchHelper" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Popular searches title</span>
+                    <input v-model="studioForm.pages.home.fields.popularLabel" class="admin-input" type="text">
+                  </label>
+                  <AdminStudioList v-model="studioForm.pages.home.fields.popular" label="Popular searches" item="search" separator="," />
+                  <label class="admin-field">
+                    <span class="admin-label">No result text</span>
+                    <input v-model="studioForm.pages.home.fields.noSuggestions" class="admin-input" type="text">
+                  </label>
+                </template>
+
+                <template v-else-if="inspectTarget.blockType === 'homeSolutions'">
+                  <label class="admin-field">
+                    <span class="admin-label">Title</span>
+                    <input v-model="homepage.solutions.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Text</span>
+                    <textarea v-model="homepage.solutions.text" class="admin-textarea" />
+                  </label>
+                </template>
+
+                <template v-else-if="inspectTarget.blockType === 'homeSeeds'">
+                  <AdminImageField v-model="studioForm.theme.seedBand" label="Background image" />
+                  <label class="admin-field">
+                    <span class="admin-label">Title</span>
+                    <input v-model="homepage.seeds.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Text</span>
+                    <textarea v-model="homepage.seeds.text" class="admin-textarea" />
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Button text</span>
+                    <input v-model="homepage.seeds.cta" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Button link</span>
+                    <AdminDestinationSelect v-model="studioForm.pages.home.fields.seedsCtaTo" :destinations="linkDestinations" />
+                  </label>
+                </template>
+
+                <template v-else-if="inspectTarget.blockType === 'homeTips'">
+                  <AdminImageField v-model="studioForm.theme.tipsBand" label="Background image" />
+                  <label class="admin-field">
+                    <span class="admin-label">Title</span>
+                    <input v-model="homepage.tips.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Text</span>
+                    <textarea v-model="homepage.tips.text" class="admin-textarea" />
+                  </label>
+                </template>
+
+                <template v-else-if="inspectTarget.blockType === 'homeFarmers'">
+                  <label class="admin-field">
+                    <span class="admin-label">Title</span>
+                    <input v-model="homepage.farmers.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Text</span>
+                    <textarea v-model="homepage.farmers.text" class="admin-textarea" />
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Button text</span>
+                    <input v-model="studioForm.pages.home.fields.farmersCta" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Button link</span>
+                    <AdminDestinationSelect v-model="studioForm.pages.home.fields.farmersCtaUrl" :destinations="linkDestinations" />
+                  </label>
+                </template>
+
+                <template v-else-if="inspectTarget.blockType === 'homeDealer'">
+                  <AdminImageField v-model="studioForm.theme.dealerBand" label="Background image" />
+                  <label class="admin-field">
+                    <span class="admin-label">Title</span>
+                    <input v-model="homepage.dealer.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Text</span>
+                    <textarea v-model="homepage.dealer.text" class="admin-textarea" />
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Button text</span>
+                    <input v-model="homepage.dealer.cta" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Dealer question</span>
+                    <input v-model="studioForm.pages.home.fields.dealerSelect" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Dealer button text</span>
+                    <input v-model="studioForm.pages.home.fields.dealerChoose" class="admin-input" type="text">
+                  </label>
+                </template>
+
+                <template v-else-if="inspectTarget.blockType === 'homeNews'">
+                  <label class="admin-field">
+                    <span class="admin-label">Title</span>
+                    <input v-model="homepage.news.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Text</span>
+                    <textarea v-model="homepage.news.text" class="admin-textarea" />
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">View all text</span>
+                    <input v-model="studioForm.pages.home.fields.viewAllNews" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">View all link</span>
+                    <AdminDestinationSelect v-model="studioForm.pages.home.fields.viewAllNewsTo" :destinations="linkDestinations" />
+                  </label>
+                </template>
+
+                <AdminImageField v-else-if="inspectTarget.blockType === 'homeDigisaka'" v-model="studioForm.theme.digisakaBand" label="Banner image" />
+              </template>
+
+              <template v-else-if="inspectTarget.blockType === 'pageHeading' && inspectPage">
+                <div class="builder-inspector-group">
+                  <h3>Text</h3>
+                  <label class="admin-field">
+                    <span class="admin-label">Page title</span>
+                    <input v-model="inspectPage.title" class="admin-input" type="text">
+                  </label>
+                  <label class="admin-field">
+                    <span class="admin-label">Page summary</span>
+                    <textarea v-model="inspectPage.summary" class="admin-textarea" />
+                  </label>
+                </div>
+                <div class="builder-inspector-group">
+                  <h3>Image</h3>
+                  <AdminImageField v-model="inspectPage.backgroundImage" label="Page title image" />
+                </div>
+              </template>
+
+              <AdminStudioFields
+                v-else-if="inspectFields.length && inspectBlock" :values="inspectBlock.props" :fields="inspectFields"
+                :destinations="linkDestinations" @change="setInspectBlockProp"
+              />
+              <template v-else-if="inspectDefinition?.functional && activeSchema && activePage">
+                <AdminStudioFields :values="pageFieldValues" :fields="sectionFields" :destinations="linkDestinations" @change="setPageValue" />
+                <AdminStudioStories v-if="activeSchema.blocks" v-model="activePage.blocks" />
+                <button v-if="activeSchema.advancedTo" class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openAdvancedEditor(activeSchema.advancedTo)">
+                  <AdminIcon name="external" :size="14" /> {{ activeSchema.advancedLabel }}
                 </button>
               </template>
+              <div v-else class="builder-info-card">
+                <strong>Page content</strong>
+                <p>Select Open full editor to change the text.</p>
+              </div>
+
+            </div>
+
+            <div class="studio-toolkit-foot">
+              <template v-if="activeIndex >= 0">
+                <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" aria-label="Move section up" :disabled="activeIndex === 0" @click="moveSelection(-1)">
+                  <AdminIcon name="chevronLeft" :size="13" style="transform: rotate(90deg);" />
+                </button>
+                <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" aria-label="Move section down" :disabled="activeIndex >= pageOrder.length - 1" @click="moveSelection(1)">
+                  <AdminIcon name="chevronRight" :size="13" style="transform: rotate(90deg);" />
+                </button>
+              </template>
+              <template v-if="inspectTarget.kind === 'block' && !inspectHomeDefinition">
+                <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="toggleInspectBlock">
+                  <AdminIcon :name="inspectBlock?.hidden ? 'eye' : 'eyeOff'" :size="13" />
+                  {{ inspectBlock?.hidden ? 'Show' : 'Hide' }}
+                </button>
+                <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="duplicateInspectBlock">
+                  <AdminIcon name="copy" :size="13" />
+                  Duplicate
+                </button>
+                <button class="admin-btn admin-btn-danger admin-btn-sm" type="button" aria-label="Remove section" @click="removeInspectBlock">
+                  <AdminIcon name="trash" :size="13" />
+                </button>
+              </template>
+
+              <button class="admin-btn admin-btn-soft admin-btn-sm studio-toolkit-open" type="button" @click="openInspectInEditor">
+                <AdminIcon name="layout" :size="13" />
+                {{ inspectOpenLabel }}
+              </button>
+            </div>
+          </div>
+
+          <AdminStudioAdjust
+            v-if="selectionVisible && inspector === 'adjust'" :key="styleKey"
+            :settings="elementStyle" :theme="studioForm.theme" :text-style="partText" :part="scope === 'part'" :margins="marginMode"
+            :image="scope === 'part' && !!inspectTarget?.isImage"
+            @change="changeAppearance" @reset="changeAppearance()"
+            @step="(side, direction) => boxControls?.step(side, direction)" @spacing="marginMode = $event"
+          />
+
+          <div class="studio-preview-stage">
+            <div class="studio-preview-device" :class="[`is-${previewDevice}`, { 'is-loading': previewLoading }]">
+              <iframe
+                v-if="previewMounted" ref="previewFrame" :key="previewNonce" :src="previewSrc"
+                title="Live website editor" @load="onPreviewFrameLoad"
+              />
+              <AdminStudioResize
+                v-if="selectionVisible && previewFrame && !drag && inspector !== 'content'"
+                ref="boxControls" :key="styleKey" :frame="previewFrame" :target-key="styleKey" :settings="elementStyle" :margins="marginMode"
+                :part="scope === 'part'" :movable="activeIndex >= 0" :label="inspectTitle"
+                @resize="changeAppearance" @move="changeAppearance({ offset: $event })"
+                @track="trackSection" @drop="moveSelection()" @reorder="moveSelection" @cancel="endVisualDrag"
+              />
+              <i v-if="!drag && marker !== null" class="studio-insert-line" :style="{ top: marker + 'px' }" />
+              <div v-if="drag" class="studio-drop-surface" @dragover.prevent="dragOver" @drop.prevent="drop()">
+                <span v-if="drag.kind === 'theme'">Drop here to change all pages.</span>
+                <span v-else>Drop {{ drag.label }} at the line.</span>
+                <i v-if="marker !== null" :style="{ top: marker + 'px' }" />
+              </div>
+              <div v-if="previewLoading" class="studio-preview-loading">
+                <img class="studio-preview-loading-logo" :src="studio.header.logo" alt="LEADS Agri">
+                <template v-if="!previewStalled">
+                  <AdminIcon name="refresh" :size="22" class="admin-spin" />
+                  <strong>Opening the page…</strong>
+                </template>
+                <template v-else>
+                  <strong>The page did not open.</strong>
+                  <button class="admin-btn admin-btn-primary admin-btn-sm" type="button" @click="refreshPreview">
+                    <AdminIcon name="refresh" :size="14" />Reload preview
+                  </button>
+                </template>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <AdminStudioTour v-if="tourOpen" @close="tourOpen = false" />
+    <AdminStudioTour v-if="previewOpen && tourOpen" @close="dismissTour" />
 
     <div v-if="studioClosing" class="studio-closing-screen">
       <img :src="studio.header.logo" alt="LEADS Agri">
@@ -2694,434 +3021,8 @@ async function publish() {
       <span>Closing the live editor…</span>
     </div>
 
-    <div
-      v-if="previewOpen && inspectTarget && !previewLoading"
-      class="studio-toolkit"
-      :style="{ left: `${inspectPosition.left}px`, top: `${inspectPosition.top}px` }"
-    >
-      <div class="studio-toolkit-head">
-        <span class="studio-toolkit-icon"><AdminIcon :name="inspectIcon" :size="16" /></span>
-        <div class="studio-toolkit-heading">
-          <strong>{{ inspectTitle }}</strong>
-          <small>{{ inspectSubtitle }}</small>
-        </div>
-        <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Close panel" @click="closeInspectToolkit">
-          <AdminIcon name="close" :size="14" />
-        </button>
-      </div>
-
-      <div class="studio-toolkit-body">
-        <template v-if="inspectTarget.kind === 'global' && inspectTarget.global === 'header'">
-          <AdminImageField v-model="studioForm.header.logo" label="Top bar logo" />
-          <label class="admin-field">
-            <span class="admin-label">Top bar color</span>
-            <div class="builder-color-row">
-              <input v-model="studioForm.theme.headerBackground" type="color">
-            </div>
-          </label>
-          <AdminNavLinksEditor v-model="studioForm.header.nav" :destinations="linkDestinations" />
-          <label class="admin-field">
-            <span class="admin-label">Button text</span>
-            <input v-model="studioForm.header.ctaLabel" class="admin-input" type="text">
-          </label>
-          <label class="admin-field">
-            <span class="admin-label">Button link</span>
-            <AdminDestinationSelect v-model="studioForm.header.ctaTo" :destinations="linkDestinations" />
-          </label>
-        </template>
-
-        <template v-else-if="inspectTarget.kind === 'global'">
-          <AdminImageField v-model="studioForm.theme.footerLogo" label="Bottom logo" />
-          <AdminImageField v-model="studioForm.theme.footerWave" label="Bottom wave image" />
-          <label class="admin-field">
-            <span class="admin-label">About LEADS Agri</span>
-            <textarea v-model="footer.about" class="admin-textarea" />
-          </label>
-          <label class="admin-field">
-            <span class="admin-label">Newsletter text</span>
-            <textarea v-model="footer.subscribe" class="admin-textarea" />
-          </label>
-          <AdminNavLinksEditor
-            v-model="footer.quickLinks"
-            :destinations="linkDestinations"
-            title="Quick links"
-            description="These links show in two columns at the bottom."
-            add-label="Add quick link"
-          />
-          <AdminSocialLinksEditor v-model="footer.socials" />
-        </template>
-
-        <template v-else-if="inspectHomeDefinition">
-          <template v-if="inspectTarget.blockType === 'homeHero'">
-            <div class="builder-info-card">
-              <strong>{{ slides.length }} banner slides</strong>
-              <p>Use the banner editor to change the images and text.</p>
-            </div>
-            <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openAdvancedEditor('/admin/hero')">
-              <AdminIcon name="external" :size="13" />
-              Change banner images
-            </button>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeSearch'">
-            <label class="admin-field">
-              <span class="admin-label">Search help text</span>
-              <input v-model="studioForm.pages.home.fields.searchHelper" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Popular searches title</span>
-              <input v-model="studioForm.pages.home.fields.popularLabel" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Popular searches list</span>
-              <input v-model="studioForm.pages.home.fields.popular" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">No result text</span>
-              <input v-model="studioForm.pages.home.fields.noSuggestions" class="admin-input" type="text">
-            </label>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeSolutions'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.solutions.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.solutions.text" class="admin-textarea" />
-            </label>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeSeeds'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.seeds.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.seeds.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button text</span>
-              <input v-model="homepage.seeds.cta" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.seedsCtaTo" :destinations="linkDestinations" />
-            </label>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeTips'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.tips.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.tips.text" class="admin-textarea" />
-            </label>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeFarmers'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.farmers.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.farmers.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button text</span>
-              <input v-model="studioForm.pages.home.fields.farmersCta" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.farmersCtaUrl" :destinations="linkDestinations" />
-            </label>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeDealer'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.dealer.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.dealer.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Button text</span>
-              <input v-model="homepage.dealer.cta" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Dealer question</span>
-              <input v-model="studioForm.pages.home.fields.dealerSelect" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Dealer button text</span>
-              <input v-model="studioForm.pages.home.fields.dealerChoose" class="admin-input" type="text">
-            </label>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeNews'">
-            <label class="admin-field">
-              <span class="admin-label">Title</span>
-              <input v-model="homepage.news.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Text</span>
-              <textarea v-model="homepage.news.text" class="admin-textarea" />
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">View all text</span>
-              <input v-model="studioForm.pages.home.fields.viewAllNews" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">View all link</span>
-              <AdminDestinationSelect v-model="studioForm.pages.home.fields.viewAllNewsTo" :destinations="linkDestinations" />
-            </label>
-          </template>
-
-          <template v-else-if="inspectTarget.blockType === 'homeDigisaka'">
-            <div class="builder-info-card">
-              <strong>Full-width app image</strong>
-              <p>Change the image in Colors and text &gt; Section images.</p>
-            </div>
-          </template>
-        </template>
-
-        <template v-else-if="inspectTarget.blockType === 'pageHeading' && inspectPage">
-          <div class="builder-inspector-group">
-            <h3>Text</h3>
-            <label class="admin-field">
-              <span class="admin-label">Page title</span>
-              <input v-model="inspectPage.title" class="admin-input" type="text">
-            </label>
-            <label class="admin-field">
-              <span class="admin-label">Page summary</span>
-              <textarea v-model="inspectPage.summary" class="admin-textarea" />
-            </label>
-          </div>
-          <div class="builder-inspector-group">
-            <h3>Image</h3>
-            <AdminImageField v-model="inspectPage.backgroundImage" label="Page title image" />
-          </div>
-        </template>
-
-        <template v-else-if="inspectFields.length">
-          <div v-if="inspectTextFields.length" class="builder-inspector-group">
-            <h3>Text and links</h3>
-            <template v-for="field in inspectTextFields" :key="field.key">
-              <label v-if="field.key === 'ctaTo'" class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <AdminDestinationSelect :model-value="inspectBlockProp(field.key)" :destinations="linkDestinations" @update:model-value="setInspectBlockProp(field.key, $event)" />
-              </label>
-              <label v-else-if="field.type === 'textarea'" class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <textarea class="admin-textarea" :value="inspectBlockProp(field.key)" @input="setInspectBlockProp(field.key, ($event.target as HTMLTextAreaElement).value)" />
-              </label>
-              <label v-else class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <input class="admin-input" type="text" :value="inspectBlockProp(field.key) || undefined" @input="setInspectBlockProp(field.key, ($event.target as HTMLInputElement).value)">
-              </label>
-            </template>
-          </div>
-
-          <div v-if="inspectImageFields.length" class="builder-inspector-group">
-            <h3>Image</h3>
-            <template v-for="field in inspectImageFields" :key="field.key">
-              <AdminImageField
-                v-if="field.type === 'image'"
-                :model-value="inspectBlockProp(field.key)"
-                :label="field.label"
-                @update:model-value="setInspectBlockProp(field.key, $event)"
-              />
-              <label v-else class="admin-field">
-                <span class="admin-label">{{ field.label }}</span>
-                <input class="admin-input" type="text" :value="inspectBlockProp(field.key) || undefined" @input="setInspectBlockProp(field.key, ($event.target as HTMLInputElement).value)">
-              </label>
-            </template>
-          </div>
-        </template>
-
-        <div v-else class="builder-info-card">
-          <strong>Built-in section</strong>
-          <p>This section keeps its built-in tools. Select Open full editor to change its text.</p>
-        </div>
-
-        <div v-if="inspectTarget.hasText" class="studio-toolkit-type">
-          <div class="builder-info-card">
-            <strong>Text on this page</strong>
-            <p>These controls change only the text you selected.</p>
-          </div>
-          <AdminTextStyleEditor
-            :model-value="inspectTextStyle"
-            :label="inspectTextLabel"
-            :has-override="inspectTextHasOverride"
-            @update:model-value="setInspectTextStyle"
-            @reset="resetInspectTextStyle"
-          />
-        </div>
-      </div>
-
-      <div class="studio-toolkit-foot">
-        <template v-if="inspectTarget.kind === 'block' && !inspectHomeDefinition">
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" aria-label="Move section up" :disabled="inspectBlockIndex <= 0" @click="moveInspectBlock(-1)">
-            <AdminIcon name="chevronLeft" :size="13" style="transform: rotate(90deg);" />
-          </button>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" aria-label="Move section down" :disabled="!inspectPage || inspectBlockIndex >= inspectPage.structure.length - 1" @click="moveInspectBlock(1)">
-            <AdminIcon name="chevronRight" :size="13" style="transform: rotate(90deg);" />
-          </button>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="toggleInspectBlock">
-            <AdminIcon :name="inspectBlock?.hidden ? 'eye' : 'eyeOff'" :size="13" />
-            {{ inspectBlock?.hidden ? 'Show' : 'Hide' }}
-          </button>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="duplicateInspectBlock">
-            <AdminIcon name="copy" :size="13" />
-            Duplicate
-          </button>
-          <button class="admin-btn admin-btn-danger admin-btn-sm" type="button" aria-label="Remove section" @click="removeInspectBlock">
-            <AdminIcon name="trash" :size="13" />
-          </button>
-        </template>
-
-        <template v-if="inspectHomeDefinition && homeInspectIndex >= 0">
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" aria-label="Move homepage section up" :disabled="homeInspectIndex <= 0" @click="moveHomeSection(-1)">
-            <AdminIcon name="chevronLeft" :size="13" style="transform: rotate(90deg);" />
-          </button>
-          <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" aria-label="Move homepage section down" :disabled="homeInspectIndex >= layout.length - 1" @click="moveHomeSection(1)">
-            <AdminIcon name="chevronRight" :size="13" style="transform: rotate(90deg);" />
-          </button>
-        </template>
-
-        <button class="admin-btn admin-btn-soft admin-btn-sm studio-toolkit-open" type="button" @click="openInspectInEditor">
-          <AdminIcon name="layout" :size="13" />
-          {{ inspectOpenLabel }}
-        </button>
-      </div>
-    </div>
-
-    <aside v-if="previewOpen && layersOpen" class="studio-layers-drawer" aria-label="Page sections">
-      <div class="studio-layers-head">
-        <span class="studio-toolkit-icon"><AdminIcon name="layers" :size="16" /></span>
-        <div class="studio-layers-heading">
-          <strong>Page sections</strong>
-          <small>{{ activeView === 'home' ? 'Homepage sections' : activeSchema?.label || 'Page sections' }}</small>
-        </div>
-        <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Close page sections" @click="layersOpen = false">
-          <AdminIcon name="close" :size="14" />
-        </button>
-      </div>
-
-      <div class="studio-layers-body">
-        <p class="studio-layers-hint">Click a layer to edit it on the page. Use the arrows to change the order.</p>
-
-        <template v-if="activeView === 'home'">
-          <div
-            v-for="item in homeLayerSections"
-            :key="item.key"
-            class="studio-layer-row"
-            @click="item.blockId && focusBlockOnSite(item.blockId)"
-          >
-            <span class="studio-layer-handle" :class="{ muted: item.fixed }">
-              <AdminIcon :name="item.fixed ? 'lock' : 'grid'" :size="13" />
-            </span>
-            <span class="studio-layer-icon"><AdminIcon :name="item.icon" :size="14" /></span>
-            <span class="studio-layer-copy">
-              <strong>{{ item.label }}</strong>
-              <small>{{ item.fixed ? 'Fixed top' : `Section ${item.index + 1}` }}</small>
-            </span>
-            <span v-if="!item.fixed" class="studio-layer-actions">
-              <button type="button" aria-label="Move section up" :disabled="item.index === 0" @click.stop="moveHomeLayer(item.index, -1)">
-                <AdminIcon name="chevronLeft" :size="12" style="transform: rotate(90deg);" />
-              </button>
-              <button type="button" aria-label="Move section down" :disabled="item.index >= layout.length - 1" @click.stop="moveHomeLayer(item.index, 1)">
-                <AdminIcon name="chevronRight" :size="12" style="transform: rotate(90deg);" />
-              </button>
-            </span>
-          </div>
-        </template>
-
-        <template v-else-if="activePage">
-          <label class="admin-field">
-            <span class="admin-label">Add a section</span>
-            <select
-              class="admin-select"
-              @change="addStructureBlock(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''"
-            >
-              <option value="">+ Choose a block…</option>
-              <option v-for="definition in paletteForPage(activeView)" :key="definition.type" :value="definition.type">
-                {{ definition.label }}
-              </option>
-            </select>
-          </label>
-
-          <div
-            v-for="(block, index) in activeStructure"
-            :key="block.id"
-            class="studio-layer-row"
-            :class="{
-              'is-hidden': block.hidden,
-              'is-dragging': draggingBlockIndex === index,
-              'is-drop-target': dragOverBlockIndex === index,
-            }"
-            draggable="true"
-            @dragstart="startStructureDrag(index, $event)"
-            @dragover.prevent="dragOverBlockIndex = index"
-            @drop.prevent.stop="dropStructureBlock(index)"
-            @dragend="endStructureDrag"
-            @click="focusBlockOnSite(block.id)"
-          >
-            <span class="studio-layer-handle"><AdminIcon name="grid" :size="13" /></span>
-            <span class="studio-layer-icon"><AdminIcon :name="blockIcon(block.type)" :size="14" /></span>
-            <span class="studio-layer-copy">
-              <strong>{{ blockLabel(block.type) }}</strong>
-              <small>{{ block.hidden ? 'Hidden' : blockDefinition(block.type)?.functional ? 'Built-in section' : 'Content section' }}</small>
-            </span>
-            <span class="studio-layer-actions">
-              <button type="button" :aria-label="block.hidden ? 'Show section' : 'Hide section'" @click.stop="toggleStructureBlock(block)">
-                <AdminIcon :name="block.hidden ? 'eyeOff' : 'eye'" :size="12" />
-              </button>
-              <button type="button" aria-label="Move section up" :disabled="index === 0" @click.stop="moveStructureBlock(index, -1)">
-                <AdminIcon name="chevronLeft" :size="12" style="transform: rotate(90deg);" />
-              </button>
-              <button type="button" aria-label="Move section down" :disabled="index === activeStructure.length - 1" @click.stop="moveStructureBlock(index, 1)">
-                <AdminIcon name="chevronRight" :size="12" style="transform: rotate(90deg);" />
-              </button>
-              <button type="button" aria-label="Duplicate section" @click.stop="duplicateStructureBlock(block)">
-                <AdminIcon name="copy" :size="12" />
-              </button>
-              <button type="button" aria-label="Remove section" @click.stop="removeStructureBlock(index)">
-                <AdminIcon name="trash" :size="12" />
-              </button>
-            </span>
-          </div>
-
-          <div v-if="!activeStructure.length" class="admin-empty">
-            This page has no sections yet. Add a block above.
-          </div>
-        </template>
-
-        <div v-else class="admin-empty">
-          Select a page to manage its layers.
-        </div>
-      </div>
-
-      <div class="studio-layers-foot">
-        <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openNewPage">
-          <AdminIcon name="plus" :size="13" />
-          New page
-        </button>
-        <button v-if="activePage?.custom" class="admin-btn admin-btn-danger admin-btn-sm" type="button" @click="deleteCustomPage">
-          <AdminIcon name="trash" :size="13" />
-          Delete page
-        </button>
-      </div>
-    </aside>
-
     <AdminSaveBar
+      v-if="!previewOpen"
       :dirty="dirty"
       :saving="saving"
       :saved-at="savedAt"
