@@ -55,6 +55,10 @@ export default defineNuxtPlugin((nuxtApp) => {
     html.studio-inspect-on .hero-slide[aria-hidden="false"] .copy :is(h1, p) {
       pointer-events: auto;
     }
+    /* Keep shapes selectable above block artwork and below the sticky header. */
+    html.studio-inspect-on .studio-shape-layer {
+      z-index: 30;
+    }
     /* Hover animations alter the box while the pointer crosses a grip. */
     html.studio-inspect-on .card:not([data-studio-placed]) {
       translate: none !important;

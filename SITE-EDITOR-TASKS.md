@@ -4,6 +4,7 @@
   - [x] 1.1 Show when edit mode is on and distinguish Preview.
   - [x] 1.2 Fit the desktop canvas into the available space when tools open. Keep drag, drop, and resize coordinates aligned.
   - [x] 1.3 Show tools for the clicked text, image, link, button, or block. Keep the whole block accessible.
+  - [x] 1.4 Keep the toolkit open when selecting items in the site view. Preserve the current tool and advanced tab across selections.
 - [x] 2. Sidebar
   - [x] 2.1 Give the tools a consistent visual style. Place New page in Blocks.
   - [x] 2.2 Remove Add to from Shapes. Support tapping, dragging, and selecting existing shapes.
