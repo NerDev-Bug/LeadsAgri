@@ -37,6 +37,7 @@ const crops = [['wide', 'Landscape'], ['square', 'Square'], ['tall', 'Portrait']
         <span>Drag the item to move it.</span>
         <button v-if="settings.offset" type="button" @click="emit('change', { offset: undefined })">Reset position</button>
       </section>
+      <AdminTextStyleEditor v-if="textStyle" :model-value="textStyle" @update:model-value="emit('change', $event)" />
       <section>
         <h3>Width</h3>
         <div class="samples">
@@ -94,7 +95,6 @@ const crops = [['wide', 'Landscape'], ['square', 'Square'], ['tall', 'Portrait']
           </button>
         </div>
       </section>
-      <AdminTextStyleEditor v-if="textStyle" :model-value="textStyle" @update:model-value="emit('change', $event)" />
     </div>
   </aside>
 </template>

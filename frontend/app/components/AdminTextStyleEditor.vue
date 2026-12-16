@@ -2,13 +2,6 @@
 import type { StudioTextStyle } from '~/data/content'
 defineProps<{ modelValue: StudioTextStyle }>()
 const emit = defineEmits<{ 'update:modelValue': [value: StudioTextStyle] }>()
-const fonts = [
-  ['Clean', 'Arial, Helvetica, sans-serif'],
-  ['Modern', '"Segoe UI", system-ui, sans-serif'],
-  ['Wide', 'Verdana, Geneva, sans-serif'],
-  ['Book', 'Georgia, "Times New Roman", serif'],
-  ['Friendly', '"Trebuchet MS", Arial, sans-serif'],
-] as const
 </script>
 
 <template>
@@ -20,11 +13,11 @@ const fonts = [
         @input="emit('update:modelValue', { fontSize: Number(($event.target as HTMLInputElement).value) })">
       <strong>A</strong>
     </label>
-    <h3>Font</h3>
-    <div class="sample-fonts">
-      <button v-for="[name, fontFamily] in fonts" :key="name" type="button" :style="{ fontFamily }"
-        :aria-pressed="modelValue.fontFamily === fontFamily" @click="emit('update:modelValue', { fontFamily })">Aa · {{ name }}</button>
-    </div>
+    <label class="admin-field">
+      <span class="admin-label">Font</span>
+      <AdminFontSelect inherit :model-value="modelValue.fontFamily || ''"
+        @update:model-value="emit('update:modelValue', { fontFamily: $event || undefined })" />
+    </label>
     <h3>Thickness</h3>
     <div class="sample-weights">
       <button v-for="weight in [400, 600, 700, 800, 900]" :key="weight" type="button"
@@ -47,7 +40,7 @@ const fonts = [
 .size-track, .sample-weights { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; font-size: 12px; color: #365545; }
 .size-track strong { font-size: 21px; }
 input { flex: 1; accent-color: #087348; }
-.sample-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 16px; }
+.admin-field { margin-bottom: 16px; }
 button { color: #224637; border: 1px solid #d8e5dc; border-radius: 8px; font-size: 14px; padding: 8px 4px; flex: 1; }
 button[aria-pressed=true] { border-color: #087348; background: #eaf8ee; }
 </style>

@@ -35,6 +35,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   if (!embedded) return
 
   const shapeSelection = useShapeSelection()
+  const carousel = useState<{ blockId: string, index: number } | null>('studio:carousel', () => null)
   const slide = useState<number | null>('studio:slide', () => null)
   const style = document.createElement('style')
   style.textContent = `
@@ -133,6 +134,9 @@ export default defineNuxtPlugin((nuxtApp) => {
           shapeSelection.value = data.shapeId || ''
         }
 
+        if (data.type === 'leads:carousel-slide' && data.blockId && typeof data.index === 'number') {
+          carousel.value = { blockId: data.blockId, index: data.index }
+        }
         if (data.type === 'leads:slide' && typeof data.index === 'number') {
           slide.value = data.index
         }
@@ -140,6 +144,9 @@ export default defineNuxtPlugin((nuxtApp) => {
           clearActive()
           const block = document.querySelector(`[data-studio-block="${CSS.escape(data.blockId)}"]`)
           if (data.blockId === 'home-hero') slide.value = 0
+          if (block?.getAttribute('data-studio-block-type') === 'carousel') {
+            carousel.value = { blockId: data.blockId, index: 0 }
+          }
           block?.classList.add('studio-edit-active', 'studio-click-target')
           block?.scrollIntoView({ block: 'center', behavior: 'instant' })
         }
@@ -162,7 +169,8 @@ export default defineNuxtPlugin((nuxtApp) => {
         const selectedElement = blockElement || globalElement
 
         if (!selectedElement) {
-          dismissSelection()
+          // Only the parent knows whether a toolkit is holding the selection.
+          window.parent.postMessage({ type: 'leads:inspect-background', nonce: previewNonce }, window.location.origin)
           return
         }
 
@@ -180,6 +188,8 @@ export default defineNuxtPlugin((nuxtApp) => {
         clickTarget.classList.add('studio-click-target')
         const pageElement = rawTarget.closest('[data-studio-page]')
         const isImage = clickTarget instanceof HTMLImageElement
+        const card = clickTarget.closest('.card')
+        const cardIndex = card ? Array.from(selectedElement.querySelectorAll('.card')).indexOf(card) : -1
         const text = isImage ? '' : clickTarget.textContent?.trim().slice(0, 140) || ''
         const computedStyle = getComputedStyle(clickTarget)
         const fontSize = Number.parseFloat(computedStyle.fontSize) || 16
@@ -213,12 +223,16 @@ export default defineNuxtPlugin((nuxtApp) => {
             blockType: blockElement?.getAttribute('data-studio-block-type') || '',
             text,
             isImage,
+            cardIndex,
+            isButton: clickTarget.matches('.btn, .header-cta'),
+            field: clickTarget.getAttribute('data-studio-field') || '',
             canFrameText: !!text && clickTarget.matches('h1,h2,h3,h4,h5,h6,p,a,button,label,strong,b,small,span,blockquote')
               && !clickTarget.querySelector('img,video,picture,input,select,textarea'),
             tag: clickTarget.tagName.toLowerCase(),
             textKey,
             textStyle,
-            slide: Number(selectedElement.querySelector('.hero-slide[aria-hidden="false"]')?.getAttribute('data-slide') || 0),
+            slide: Number(selectedElement.querySelector('[data-carousel-index]')?.getAttribute('data-carousel-index')
+              || selectedElement.querySelector('.hero-slide[aria-hidden="false"]')?.getAttribute('data-slide') || 0),
           },
         }, window.location.origin)
       }, true)

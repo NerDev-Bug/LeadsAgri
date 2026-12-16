@@ -10,6 +10,7 @@ export interface StudioLayer {
   type: string
   index: number
   label: string
+  detail?: string
   thumbnail?: string
   icon: string
   hidden?: boolean

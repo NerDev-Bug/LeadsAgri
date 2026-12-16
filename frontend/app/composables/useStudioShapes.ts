@@ -1,5 +1,5 @@
 import type { StudioPage, StudioTheme } from '~/data/content'
-import { arrowDirection } from '~/utils/studioPointer'
+import { arrowDirection, canvasScale } from '~/utils/studioPointer'
 import { fitShape, shapeColor, transformShape, type ShapeBox, type ShapeKind, type StudioShape } from '~/utils/studioShapes'
 
 export function useStudioShapes(
@@ -96,7 +96,8 @@ export function useStudioShapes(
     const iframe = frame.value
     if (!iframe || !dragging.value) return
     const rect = iframe.getBoundingClientRect()
-    const x = event.clientX - rect.left, y = event.clientY - rect.top
+    const scale = canvasScale(iframe)
+    const x = (event.clientX - rect.left) / scale, y = (event.clientY - rect.top) / scale
     const host = iframe.contentDocument?.elementFromPoint(x, y)?.closest<HTMLElement>('[data-studio-block]')
     const area = host?.getBoundingClientRect()
     highlight.value = area && { left: area.left, top: area.top, width: area.width, height: area.height }

@@ -15,12 +15,6 @@ const colors = [
   { name: 'Orchid', primary: '#71478e', primaryDark: '#502d68', deep: '#3a244f', accent: '#c46688', soft: '#f2eafa', heading: '#4d2c64', body: '#372b3c', footerBackground: '#422451' },
 ].map(({ name, ...values }) => ({ name, values: { ...values, pageBackground: '#ffffff', headerBackground: '#ffffff' } }))
 
-const fonts = [
-  { name: 'Classic', values: { bodyFont: 'Arial, Helvetica, sans-serif', headingFont: '' } },
-  { name: 'Book', values: { bodyFont: 'Arial, Helvetica, sans-serif', headingFont: 'Georgia, "Times New Roman", serif' } },
-  { name: 'Modern', values: { bodyFont: '"Segoe UI", system-ui, sans-serif', headingFont: '"Trebuchet MS", Arial, sans-serif' } },
-]
-
 const fields = [
   ['primary', 'Buttons'], ['primaryDark', 'Button highlight'], ['deep', 'Dark background'], ['accent', 'Accent'],
   ['soft', 'Light background'], ['pageBackground', 'Page'], ['heading', 'Headings'], ['body', 'Main text'],
@@ -56,20 +50,7 @@ function matches(values: Partial<StudioTheme>) {
         {{ label }} <input v-model="theme[key]" type="color">
       </label>
     </details>
-    <h3>Fonts</h3>
-    <button
-      v-for="{ name, values } in fonts" :key="name" class="studio-font-sample"
-      :aria-pressed="matches(values)" type="button" :draggable="canDrag"
-      @dragstart="emit('drag', $event, name, values)" @dragend="emit('end')" @click="Object.assign(theme, values)"
-    >
-      <span :style="{ color: theme.heading, fontFamily: values.headingFont || values.bodyFont }">Aa</span>
-      <span :style="{ fontFamily: values.bodyFont }"><b>{{ name }}</b>Grow with LEADS</span>
-      <AdminIcon v-if="matches(values)" name="check" :size="17" />
-    </button>
-    <details>
-      <summary>Font settings</summary>
-      <AdminTypographyEditor v-model="theme" compact />
-    </details>
+    <AdminTypographyEditor v-model="theme" compact />
   </div>
 </template>
 
@@ -86,9 +67,6 @@ function matches(values: Partial<StudioTheme>) {
 .studio-swatches button .color-sample { border-radius: 7px; padding: 10px 8px; }
 .color-sample b { font-size: 24px; line-height: 1.25; }
 .color-sample i { display: inline-block; width: 16px; height: 16px; border: 1.5px solid white; border-radius: 50%; margin-left: -4px; }
-.studio-styles button.studio-font-sample { grid-template-columns: 42px 1fr auto; align-items: center; padding: 10px 12px; }
-.studio-font-sample span:first-child { font-weight: 700; font-size: 24px; }
-.studio-font-sample b { display: block; margin-bottom: 1px; font-size: 13px; }
 summary { font-size: 12px; font-weight: 650; color: #276144; cursor: pointer; padding: 8px 0; }
 .studio-color-setting { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ecf0ee; padding: 6px 0; }
 input[type=color] { width: 40px; height: 30px; border: 0; cursor: pointer; background: transparent; }

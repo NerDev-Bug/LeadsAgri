@@ -3,12 +3,12 @@ const emit = defineEmits<{ close: [] }>()
 
 const steps = [
   { target: '.studio-tour-route', icon: 'layout', title: 'Choose a page', text: 'Select a page from the list. The page opens in the editor.' },
-  { target: '.studio-preview-device', icon: 'edit', title: 'Change a section', text: 'Select text or an image. Select Edit content to open the tools.' },
+  { target: '.studio-preview-device', icon: 'edit', title: 'Change a block', text: 'With Edit mode on, select a heading, image, or link and choose Edit. Select Block to work on the whole block.' },
   { target: '.studio-preview-device', icon: 'adjust', title: 'Adjust the layout', text: 'Drag the green arrows to move an item. Drag an edge or a corner to change its size.' },
   { target: '.studio-tour-shapes', icon: 'frames', title: 'Add a shape', text: 'Select Shapes. Drag a shape to the page or select one to add it. Drag its corners to change its size.' },
   { target: '.studio-preview-device', icon: 'sparkle', title: 'Add effects', text: 'Select an item. Select Adjust, then Advance options. Try a frame, change the opacity, or play an animation.' },
-  { target: '.studio-tour-sections', icon: 'layers', title: 'Move a section', text: 'Select Section. Drag the green arrows to the new position. You can also change the order in Sections.' },
-  { target: '.studio-tour-theme', icon: 'palette', title: 'Change the theme', text: 'Open Theme. Select colors and fonts for all pages.' },
+  { target: '.studio-tour-sections', icon: 'layers', title: 'Stack blocks', text: 'Open Blocks to add links, buttons, or carousels. Drag blocks or use the arrows to reorder them. Choose New page to start another page.' },
+  { target: '.studio-tour-theme', icon: 'palette', title: 'Change the theme', text: 'Open Theme. Choose colors and a site font for all pages.' },
   { target: '.studio-device-toggle', icon: 'mobile', title: 'Check the layout', text: 'Select a screen size. Check the text and images.' },
   { target: '.studio-inspect-toggle', icon: 'eye', title: 'Check the links', text: 'Select Preview. Test the links. Select Edit to make more changes.' },
   { target: '.studio-history-group', icon: 'undo', title: 'Correct a change', text: 'Select Undo to cancel the last change. Select Redo to apply it again.' },
@@ -67,6 +67,10 @@ function next() {
 .guide-steps i { width: 9px; height: 4px; border-radius: 4px; background: #dbe7df; }
 .guide-steps i.active { background: #138252; }
 @media(max-width: 800px) {
-  .studio-tour { right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 190px); overflow-y: auto; }
+  .studio-tour {
+    position: static; flex: none; align-self: center; width: min(520px, calc(100% - 24px));
+    margin: 4px 0 10px; padding: 10px 14px; max-height: 45%; overflow-y: auto;
+    box-shadow: 0 2px 8px #09281e14;
+  }
 }
 </style>

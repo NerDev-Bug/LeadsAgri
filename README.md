@@ -141,37 +141,39 @@ The Content Studio is centered on one **Site Studio** module, plus focused catal
 
 | Module | Edits |
 | --- | --- |
-| Site Studio | Drag-and-drop homepage section order, every route's page copy, header navigation, footer links/socials, colors, page background images, section artwork, and homepage CTAs. |
+| Site Studio | Page layouts, text, images, buttons, links, carousels, navigation, footer, colors, and typography. |
 | Products | Product names, categories, labels, descriptions, agronomic notes, and links. |
 | Dealers | The national dealer directory with search, pagination, add/edit/remove. |
 
-The page list includes the homepage, product pages, crop pages, articles, forms, and custom pages. Use **Theme** to change colors and fonts for all pages. Open the full editor for more settings.
-
-**Live preview** shows the draft with the same layout and styles as the public site. Select a desktop, tablet, or phone to check the layout.
+Open [Site Studio](http://localhost:3000/admin/builder) and choose a page from the list. It includes the homepage, product pages, crop pages, articles, forms, and custom pages. The guide opens on your first visit. Select **Guide** to open it again.
 
 ### Edit a page in Site Studio
 
-The guide opens on your first visit. Select **Guide** to open it again.
+1. With **Edit mode on**, select a heading, image, link, or button. A green outline marks your selection. Select **Edit** in the selection bar to see the fields for that item.
+2. The toolkit stays open as you click or tap the page. Select another item to edit it in the same panel. Select **Block** or **All block tools** to work on the whole block. Use the panel's close button or press **Escape** to dismiss the tools.
+3. Open **Theme** to change colors or choose a **Site font** for headings, text, buttons, and links. To override the font for one selection, open **Adjust** and choose a font. Select **Use site font** to restore inheritance. Fonts use local fallbacks when a visitor's device lacks the selected family.
+4. Select **Preview** to follow links and test the page. Switch between desktop, tablet, and phone. Opening a panel scales the desktop preview to keep the same layout. Select **Edit** to resume editing.
+5. Use **Undo** and **Redo** to review changes. Select **Publish** to make the draft visible to visitors.
 
-To start a page, select **New page**. Enter a title. Check the web address below the title. Select the first section. To include the page in the menu, select **Add this page to the menu**. Select **Create page**.
+#### Stack blocks and create pages
 
-1. Select the page at the top of the editor.
-2. Select text or an image on the page. A green line shows your selection. The tools stay closed.
-3. To change the content, select **Edit content**. To replace an image, select **Choose image**. You can also drop an image file on the image box.
-4. To move a section, open **Sections**. Drag a section, such as **Main banner** or **Search**, to the new position. You can also use the arrows.
-5. To add a section, select **Add section**. Drag a sample to the line on the page. To add it at the end, select the sample.
-6. To change all pages, open **Theme**. Select colors or a font. You can also drag a sample onto the page.
-7. Select **Preview** to test the links. Select **Edit** to make more changes.
-8. Check the page at each screen size. Use **Undo** to cancel a change.
-9. Select **Publish** to show the changes on the website.
+Open **Blocks** to see the current page in reading order. Drag a row or use its arrows to move a block. Select a hidden row to edit it, then use **Show block** when it is ready.
 
-Use **Sections** to edit a hidden section. Press **Escape** to close the tools.
+Choose **Add block**. Select a sample to append it or drag it to the line between existing blocks. For a new page, choose **Blocks** → **New page**, enter a title, check the address, and choose the first block below the title. Optionally check **Add this page to the menu**. Select **Create page**.
+
+| Block | How to edit it |
+| --- | --- |
+| **Text link** or **Button** | Enter the label and choose the destination. Draft pages appear under **Your pages**, followed by site pages and directories such as crops and products. |
+| **Text and image** | Enter the text, then set **Link text** and **Link destination** to append a link. The block can also have a separate button. Use **Choose image** or drop an image file on the image box. |
+| **Carousel** | Select a thumbnail to edit its image, description, title, caption, and optional button. Use **Add slide**, the arrows, or **Remove slide** to change the sequence. In **Preview**, test the previous and next buttons and each slide's link. |
+
+To redirect a homepage crop or tip card, select its image, choose **Edit image**, and set **Card link**. The original detail page keeps its address and stays available in search.
 
 #### Adjust the layout
 
-1. Select text, an image, or a button. To change the whole section, select **Section** above the page.
-2. To move the selection, drag the green arrows. An item stays in its section. For a section, release the handle at the green line.
-3. To change the width or height, drag an edge. Drag a corner to change both. The section keeps enough space for its text.
+1. Select text, an image, or a button. To change the whole block, select **Block** above the page.
+2. Drag the green arrows to move an item within its block. To reorder a block, release its handle at the green line.
+3. To change the width or height, drag an edge. Drag a corner to change both. The block keeps enough space for its text.
 
 To make changes without dragging, select **Adjust**. Choose a width. Select **Shorter**, **Auto**, or **Taller** for the height.
 
@@ -181,11 +183,11 @@ Select **Reset position** to move an item back. Select **Reset style** to remove
 
 #### Add a shape
 
-1. Select **Shapes** in the page tools. Drag a shape to a section. On a phone, select a section under **Add to**. Tap a shape.
-2. Drag the shape to move it. The green lines show the center of the section. Drag a corner or an edge to resize it. Drag the round arrow to turn it.
+1. Select a block on the page, open **Shapes**, and tap a shape to place it in the named block. You can also drag a shape directly onto a block.
+2. Drag the shape to move it. The green lines show the center of the block. Drag a corner or an edge to resize it. Drag the round arrow to turn it.
 3. Select **Style**. Choose a color, change the opacity, or add a short label. To put a photo inside the shape, select **Choose image** or **Upload image**.
-4. Under **Position**, choose a section or select a point on the grid. Use the sliders to set the size and rotation. If shapes overlap, select **Bring to front** or **Send to back**.
-5. Use **Duplicate** to make a copy. Use **Delete** to remove the selected shape. To select a covered shape, open **Shapes**, choose its section, and select the shape from the list.
+4. Under **Position**, choose a block or select a point on the grid. Use the sliders to set the size and rotation. If shapes overlap, select **Bring to front** or **Send to back**.
+5. Use **Duplicate** to make a copy. Use **Delete** to remove the selected shape. To select a covered shape, open **Shapes** and choose it under **Shapes on this page**.
 
 #### Make a shape transparent
 
@@ -195,14 +197,14 @@ Select **Reset position** to move an item back. Select **Reset style** to remove
 
 An empty shape has a dashed line in the editor. Visitors do not see this line. Use **Opacity** to fade the whole shape, including its text and border.
 
-For a section or text, select **Adjust** and choose **No fill** under **Background**. For a frame, select **Advance options** and **Frames**. Select **No fill** under **Frame color**. For a photo, select **Fit image** first.
+For a block or text, select **Adjust** and choose **No fill** under **Background**. For a frame, select **Advance options** and **Frames**. Select **No fill** under **Frame color**. For a photo, select **Fit image** first.
 
-Shapes stay in their section as the screen size changes. A shape on the main banner appears on all its slides. Visitors can use the links below a shape.
+Shapes stay in their block as the screen size changes. A shape on the main banner appears on all its slides. Visitors can use the links below a shape.
 
 #### Advance options
 
-1. Select an item on the page. To work on the whole section, select **Section**.
-2. Select **Edit content** or **Adjust**. Select **Advance options**.
+1. Select an item on the page. To work on the whole block, select **Block**.
+2. Select **Edit** or **Adjust**, then **Advance options**.
 3. Choose a tool and check the result on the page.
 
 | Tool | What you can do |
@@ -220,7 +222,7 @@ Check the page on a phone and a desktop before you publish. Use **Preview** to t
 
 #### Change the menu
 
-1. Select the top bar on the page. Select **Edit content**.
+1. Select a menu link on the page, then **Edit link**.
 2. Select **Add link**. Select the page. New pages appear first under **Your pages**.
 3. To change the label, select the link name.
 4. Drag the handle beside a link to move it. You can also select the handle to choose a position.

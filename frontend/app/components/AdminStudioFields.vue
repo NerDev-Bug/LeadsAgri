@@ -40,10 +40,10 @@ function priority(key: string) {
       v-else-if="field.key === 'topics'" :label="field.label" item="topic" separator="|"
       :model-value="value(field.key)" @update:model-value="emit('change', field.key, $event)"
     />
-    <template v-else-if="['ctaTo', '$ctaTo', 'linkTo', 'backTo', 'buyTo'].includes(field.key)">
+    <template v-else-if="['ctaTo', '$ctaTo', 'linkTo', 'textLinkTo', 'backTo', 'buyTo'].includes(field.key)">
       <label class="admin-field">
         <span class="admin-label">{{ field.label }}</span>
-        <AdminDestinationSelect :model-value="value(field.key)" :destinations="destinations" @update:model-value="emit('change', field.key, $event)" />
+        <AdminDestinationSelect :optional="['textLinkTo', 'linkTo'].includes(field.key)" :model-value="value(field.key)" :destinations="destinations" @update:model-value="emit('change', field.key, $event)" />
       </label>
       <details v-if="field.key === 'linkTo'" class="studio-optional">
         <summary>Other website</summary>

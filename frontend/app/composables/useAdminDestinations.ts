@@ -1,9 +1,10 @@
-import { studio, type StudioPage } from '~/data/content'
+import { searchIndex, studio, type StudioPage } from '~/data/content'
 
 export interface AdminDestination {
   label: string
   to: string
   custom?: boolean
+  group?: string
 }
 
 const siteDestinations: AdminDestination[] = [
@@ -31,6 +32,9 @@ export function useAdminDestinations(extra?: () => AdminDestination[], pages: ()
 
     const destinations = [
       ...customPages,
+      ...searchIndex()
+        .filter(item => item.name && /^\/(?!\/)/.test(item.to))
+        .map(item => ({ label: item.name, to: item.to, group: item.type })),
       ...siteDestinations,
       ...(extra ? extra() : []),
     ]

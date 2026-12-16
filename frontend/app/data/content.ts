@@ -65,7 +65,15 @@ export interface CardItem {
   title: string
   text: string
   to: string
+  homeTo?: string
   image: string
+}
+
+// Crop and tip detail pages use "to" for slug lookup. Changing a homepage
+// link must leave that page and its search result available.
+export function setHomeCardLink(item: CardItem, destination: string) {
+  if (!destination || destination === item.to) delete item.homeTo
+  else item.homeTo = destination
 }
 
 function card(row: Row, image: string): CardItem {
@@ -114,6 +122,7 @@ export const farmerVideos = videos.slice(0, 5).map((row, index) => ({
   person: row[1] || '',
   place: row[2] || '',
   href: row[4] || 'https://www.facebook.com',
+  imageKey: `farmerStory${index + 1}`,
   image: asset(`farmerStory${index + 1}`),
 }))
 

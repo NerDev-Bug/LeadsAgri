@@ -30,8 +30,8 @@ const tabs = [
 const tab = ref<typeof tabs[number][0]>('effects')
 const state = computed<StudioAdvanced>(() => props.settings || {})
 const root = ref<HTMLElement | null>(null)
-const target = () => {
-  const selector = studioSelector(props.targetKey)
+const target = (key = props.targetKey) => {
+  const selector = studioSelector(key)
   return selector && props.frame.contentDocument?.querySelector<HTMLElement>(selector)
 }
 const photo = computed(() => {
@@ -96,7 +96,14 @@ function motionPreference() {
   const item = target()
   if (item && media.matches) stopStudioMotion(item)
 }
-watch(() => state.value.code, value => { code.value = value || '' })
+// Keep the tab open, but never carry a motion preview or unapplied CSS
+// from the previous item onto the new selection.
+watch(() => props.targetKey, (_, oldKey) => {
+  const previous = target(oldKey)
+  if (previous) stopStudioMotion(previous)
+  emit('drag')
+})
+watch([() => props.targetKey, () => state.value.code], ([, value]) => { code.value = value || '' })
 onMounted(() => {
   motionPreference()
   media.addEventListener('change', motionPreference)
@@ -163,7 +170,7 @@ onBeforeUnmount(() => {
         <button type="button" class="add-shape" @click="emit('addShape')"><AdminIcon name="plus" :size="16" /> Add a shape</button>
         <section v-if="!image && !text" class="hint">
           <AdminIcon name="frames" :size="24" />
-          <p>Select an image or text on the page. Open Advance options to fit it inside a frame.</p>
+          <p>Select an image or text on the page to fit it inside a frame.</p>
         </section>
         <template v-else>
           <section>

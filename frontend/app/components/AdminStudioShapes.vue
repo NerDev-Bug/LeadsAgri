@@ -4,12 +4,12 @@ import type { StudioLayer } from '~/types/admin'
 import { shapeColor, shapeKinds, type ShapeKind, type StudioShape } from '~/utils/studioShapes'
 
 const props = defineProps<{
+  section: string
   rows: StudioLayer[]
   shapes: StudioShape[]
   theme: StudioTheme
   selected?: StudioShape
 }>()
-const section = defineModel<string>('section', { required: true })
 const emit = defineEmits<{
   close: []
   add: [kind: ShapeKind]
@@ -19,7 +19,9 @@ const emit = defineEmits<{
   order: [front: boolean]
 }>()
 const visible = computed(() => props.rows.filter(row => !row.hidden && row.index >= 0))
-const stack = computed(() => props.shapes.filter(s => s.blockId === (props.selected?.blockId || section.value)).reverse())
+const stack = computed(() => props.shapes.filter(shape => props.selected
+  ? shape.blockId === props.selected.blockId
+  : visible.value.some(row => row.id === shape.blockId)).reverse())
 const colors = computed(() => [...new Set([props.theme.primary, props.theme.deep, props.theme.accent, props.theme.soft, '#ffffff', '#222c25'])])
 function drag(event: DragEvent, kind: ShapeKind) {
   if (!event.dataTransfer) return
@@ -93,7 +95,7 @@ function fill(color: string) {
         </section>
         <section>
           <h3>Position</h3>
-          <select aria-label="Move to section" :value="selected.blockId" @change="emit('change', { blockId: ($event.target as HTMLSelectElement).value })">
+          <select aria-label="Move to block" :value="selected.blockId" @change="emit('change', { blockId: ($event.target as HTMLSelectElement).value })">
             <option v-for="row in visible" :key="row.id" :value="row.id">{{ row.label }}</option>
           </select>
           <div class="row">
@@ -118,12 +120,8 @@ function fill(color: string) {
           <AdminImageField label="Image fill" :model-value="selected.image" @update:model-value="emit('change', { image: $event })" />
         </section>
       </template>
-      <label v-else-if="visible.length">Add to
-        <select v-model="section">
-          <option v-for="row in visible" :key="row.id" :value="row.id">{{ row.label }}</option>
-        </select>
-      </label>
-      <p v-else>Add a section to this page first.</p>
+      <p v-else-if="section">Tap a shape to place it in <strong>{{ rows.find(row => row.id === section)?.label }}</strong>.</p>
+      <p v-else>Add a visible block to this page first.</p>
       <section v-if="visible.length">
         <h3 v-if="selected">Change shape</h3>
         <div class="shape-grid">
@@ -137,12 +135,12 @@ function fill(color: string) {
         </div>
       </section>
       <section v-if="!selected && stack.length">
-        <h3>Shapes in this section</h3>
+        <h3>Shapes on this page</h3>
         <button v-for="shape in stack" :key="shape.id" type="button" class="layer" @click="emit('select', shape.id)">
           <i v-if="shape.color === 'none' && !shape.image && !shape.outline" class="studio-no-fill" />
           <StudioShapeArt v-else :kind="shape.kind" :color="shape.color" :image="shape.image"
             :outline="shape.outline" :outline-color="shape.outlineColor" />
-          <span>{{ shape.text || shape.kind }}</span><AdminIcon name="chevronRight" :size="15" />
+          <span>{{ shape.text || shape.kind }} · {{ rows.find(row => row.id === shape.blockId)?.label }}</span><AdminIcon name="chevronRight" :size="15" />
         </button>
       </section>
     </div>

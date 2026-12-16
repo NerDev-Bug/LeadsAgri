@@ -1,5 +1,7 @@
 import type { StudioDrag, StudioLayer } from '~/types/admin'
 
+import { canvasScale } from '~/utils/studioPointer'
+
 // Library drops and the on-page handle share the same insertion points.
 export function useStudioDrag(
   frame: Ref<HTMLIFrameElement | null>,
@@ -31,10 +33,11 @@ export function useStudioDrag(
     const doc = iframe?.contentDocument
     if (!iframe || !doc) return
     const bounds = iframe.getBoundingClientRect()
-    const y = clientY - bounds.top
-    if (y < 42 || y > bounds.height - 42) {
+    const screenY = clientY - bounds.top
+    const y = screenY / canvasScale(iframe)
+    if (screenY < 42 || screenY > bounds.height - 42) {
       const step = drag.value ? 48 : 12
-      iframe.contentWindow?.scrollBy({ top: y < 42 ? -step : step, behavior: 'instant' })
+      iframe.contentWindow?.scrollBy({ top: screenY < 42 ? -step : step, behavior: 'instant' })
     }
     const blocks = new Map(Array.from(doc.querySelectorAll<HTMLElement>('[data-studio-block]'),
       el => [el.dataset.studioBlock, el.getBoundingClientRect()] as const))
@@ -52,7 +55,7 @@ export function useStudioDrag(
       slot = row.index + 1
       line = box.bottom
     }
-    marker.value = Math.max(8, Math.min(bounds.height - 8, line))
+    marker.value = Math.max(8, Math.min(iframe.clientHeight - 8, line))
   }
 
   function drop(at = slot) {

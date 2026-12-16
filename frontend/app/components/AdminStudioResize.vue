@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { StudioElementStyle, StudioOffset } from '~/data/content'
-import { captureStudioPointer } from '~/utils/studioPointer'
+import { canvasScale, captureStudioPointer } from '~/utils/studioPointer'
 import { studioSelector } from '~/utils/studioStyles'
 import { boxHandles, type BoxHandle } from '~/utils/studioBox'
 import { clearPosition, currentShift, placeItem, positionArea } from '~/utils/studioPosition'
@@ -144,18 +144,19 @@ function beginMove(event: PointerEvent) {
   let scrollFrame = 0
   let pointerY = event.clientY
   const frameWindow = props.frame.contentWindow
+  const scale = handle === element ? 1 : canvasScale(props.frame)
 
   function track() {
     emit('track', pointerY)
     const box = props.frame.getBoundingClientRect()
-    dragTop.value = Math.max(4, Math.min(box.height - 38, pointerY - box.top - 17)) - (bounds.value?.top ?? 0)
+    dragTop.value = Math.max(4, Math.min(props.frame.clientHeight - 38, (pointerY - box.top) / scale - 17)) - (bounds.value?.top ?? 0)
     if (pointerY < box.top + 42 || pointerY > box.bottom - 42) {
       scrollFrame = requestAnimationFrame(track)
     }
   }
   function drag(e: PointerEvent) {
-    const dx = e.clientX - event.clientX
-    const dy = e.clientY - event.clientY
+    const dx = (e.clientX - event.clientX) / scale
+    const dy = (e.clientY - event.clientY) / scale
     if (!moving.value && Math.hypot(dx, dy) < 3) return
     moving.value = true
     if (props.part) {
@@ -203,8 +204,8 @@ onBeforeUnmount(() => cancelMove?.())
       v-if="part || movable" type="button" class="move-grip"
       :class="{ inside: bounds.top < 55, below: bounds.top < 55 && bounds.height < 110, moving }"
       :style="moving && !part ? { top: dragTop + 'px' } : undefined"
-      :aria-label="part ? 'Move item' : 'Move section'"
-      :title="part ? 'Drag to move this item. You can also use the arrow keys.' : 'Drag this section to the green line. You can also use the up and down keys.'"
+      :aria-label="part ? 'Move item' : 'Move block'"
+      :title="part ? 'Drag to move this item. You can also use the arrow keys.' : 'Drag this block to the green line. You can also use the up and down keys.'"
       @pointerdown="beginMove"
       @keydown.left.prevent="nudge(-4, 0)" @keydown.right.prevent="nudge(4, 0)"
       @keydown.up.prevent="nudge(0, -4)" @keydown.down.prevent="nudge(0, 4)"

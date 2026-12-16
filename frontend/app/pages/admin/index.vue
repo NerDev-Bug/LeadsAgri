@@ -24,7 +24,7 @@ const labels: Record<string, string> = {
   builder: 'Homepage layout',
   studio: 'Site theme & pages',
   hero: 'Hero slides',
-  homepage: 'Homepage sections',
+  homepage: 'Homepage blocks',
   crops: 'Crop solutions',
   tips: 'Kaagapay Tips',
   news: 'News & articles',
@@ -39,7 +39,7 @@ const initials = computed(() => {
 })
 
 const stats = computed(() => [
-  { label: 'Sections', value: builderLayout.length },
+  { label: 'Blocks', value: builderLayout.length },
   { label: 'Products', value: catalogProducts.length },
   { label: 'Dealers', value: dealerList.length },
   { label: 'Hero slides', value: slides.length },

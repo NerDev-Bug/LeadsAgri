@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { crops, type CardItem } from '~/data/content'
+import { crops, setHomeCardLink, type CardItem } from '~/data/content'
 
 definePageMeta({
   layout: 'admin',
@@ -36,7 +36,7 @@ async function publish() {
 <template>
   <AdminModuleShell
     title="Crop Solutions"
-    description="Edit the six crop cards shown on the homepage. Each card opens an existing crop journey with stage-by-stage guidance."
+    description="Edit the homepage cards and their links. Each crop keeps its own page with stage-by-stage guidance."
     icon="sprout"
   >
     <template #actions>
@@ -81,8 +81,9 @@ async function publish() {
             </label>
 
             <label class="admin-field">
-              <span class="admin-label">Link</span>
-              <AdminDestinationSelect v-model="item.to" :destinations="cropDestinations" />
+              <span class="admin-label">Homepage card link</span>
+              <AdminDestinationSelect :model-value="item.homeTo || item.to" :destinations="cropDestinations"
+                @update:model-value="setHomeCardLink(item, $event)" />
             </label>
           </div>
 

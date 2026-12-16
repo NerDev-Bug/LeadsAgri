@@ -9,18 +9,10 @@ withDefaults(defineProps<{
   compact: false,
 })
 
-const fontPresets = [
-  { label: 'Clean — Arial', value: 'Arial, Helvetica, sans-serif' },
-  { label: 'Modern — Segoe UI', value: '"Segoe UI", system-ui, sans-serif' },
-  { label: 'Wide — Verdana', value: 'Verdana, Geneva, sans-serif' },
-  { label: 'Book — Georgia', value: 'Georgia, "Times New Roman", serif' },
-  { label: 'Friendly — Trebuchet', value: '"Trebuchet MS", Arial, sans-serif' },
-]
-
-const headingFontPresets = [
-  { label: 'Same as main text', value: '' },
-  ...fontPresets,
-]
+const siteFont = computed({
+  get: () => theme.value.headingFont && theme.value.headingFont !== theme.value.bodyFont ? '' : theme.value.bodyFont,
+  set: (bodyFont: string) => Object.assign(theme.value, { bodyFont, headingFont: '' }),
+})
 
 const sizes = [
   { key: 'bodySize', label: 'Main text', min: 13, max: 22, step: 1 },
@@ -45,22 +37,11 @@ function setSize(key: SizeKey, value: number) {
 <template>
   <div class="admin-type-editor">
     <div class="builder-inspector-group">
-      <h3>Font</h3>
-      <p v-if="!compact" class="group-hint">
-        This font applies to all pages and links. You can use a different font for headings.
-      </p>
       <label class="admin-field">
-        <span class="admin-label">Main text font</span>
-        <select v-model="theme.bodyFont" class="admin-select">
-          <option v-for="font in fontPresets" :key="font.value" :value="font.value">{{ font.label }}</option>
-        </select>
+        <span class="admin-label">Site font</span>
+        <AdminFontSelect v-model="siteFont" />
       </label>
-      <label class="admin-field">
-        <span class="admin-label">Heading font</span>
-        <select v-model="theme.headingFont" class="admin-select">
-          <option v-for="font in headingFontPresets" :key="font.value" :value="font.value">{{ font.label }}</option>
-        </select>
-      </label>
+      <p class="admin-help">Applies to headings, body text, buttons and links on all pages.</p>
       <label class="admin-field">
         <span class="admin-label">Heading thickness</span>
         <select v-model.number="theme.headingWeight" class="admin-select">

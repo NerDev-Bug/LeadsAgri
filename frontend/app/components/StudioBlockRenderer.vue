@@ -3,6 +3,8 @@ import type { Component } from 'vue'
 import type { StudioPageBlock } from '~/data/content'
 import BlockPageHeading from '~/components/blocks/BlockPageHeading.vue'
 import BlockRichText from '~/components/blocks/BlockRichText.vue'
+import BlockAction from '~/components/blocks/BlockAction.vue'
+import BlockCarousel from '~/components/blocks/BlockCarousel.vue'
 import BlockCtaBand from '~/components/blocks/BlockCtaBand.vue'
 import BlockImageBanner from '~/components/blocks/BlockImageBanner.vue'
 import BlockProductsCatalog from '~/components/blocks/BlockProductsCatalog.vue'
@@ -28,6 +30,9 @@ const props = defineProps<{
 const registry: Record<string, Component> = {
   pageHeading: BlockPageHeading,
   richText: BlockRichText,
+  textLink: BlockAction,
+  button: BlockAction,
+  carousel: BlockCarousel,
   ctaBand: BlockCtaBand,
   imageBanner: BlockImageBanner,
   productsCatalog: BlockProductsCatalog,

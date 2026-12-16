@@ -11,6 +11,11 @@ defineProps<{ item: { type: string, icon: string, label: string } }>()
         <img v-if="item.type === 'richText'" src="/leads/rice.webp" alt="" draggable="false">
         <b v-if="item.type === 'ctaBand'" />
       </template>
+      <b v-else-if="item.type === 'button'">Explore</b>
+      <u v-else-if="item.type === 'textLink'">Learn more</u>
+      <template v-else-if="item.type === 'carousel'">
+        <AdminIcon name="chevronLeft" :size="13" /><img src="/leads/rice.webp" alt="" draggable="false"><AdminIcon name="chevronRight" :size="13" />
+      </template>
       <AdminIcon v-else :name="item.icon" :size="24" />
     </span>
     {{ item.label }}
@@ -30,5 +35,6 @@ defineProps<{ item: { type: string, icon: string, label: string } }>()
 .studio-example img { width: 38%; height: 75%; object-fit: cover; border-radius: 4px; }
 .studio-example.imageBanner img { width: 100%; height: 100%; }
 .studio-example.ctaBand { color: white; background: #08734f; }
-.studio-example b { width: 27%; height: 12px; border-radius: 4px; background: white; }
+.studio-example.button b { color: white; font-size: 10px; border-radius: 6px; padding: 5px 10px; background: #08734f; }
+.studio-example.ctaBand b { width: 27%; height: 12px; border-radius: 4px; background: white; }
 </style>

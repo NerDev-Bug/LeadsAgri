@@ -16,7 +16,7 @@ const imageRight = computed(() => (propsData.value.imagePosition || 'right') ===
       <div class="studio-rich-copy">
         <small v-if="propsData.eyebrow" class="studio-eyebrow">{{ propsData.eyebrow }}</small>
         <h2 v-if="propsData.title">{{ propsData.title }}</h2>
-        <p v-if="propsData.body" class="studio-rich-body">{{ propsData.body }}</p>
+        <p v-if="propsData.body || propsData.textLinkLabel" class="studio-rich-body">{{ propsData.body }}<template v-if="propsData.textLinkLabel && propsData.textLinkTo"> <NuxtLink class="studio-text-link" :to="propsData.textLinkTo">{{ propsData.textLinkLabel }}</NuxtLink></template></p>
         <NuxtLink v-if="propsData.ctaLabel && propsData.ctaTo" class="btn studio-rich-cta" :to="propsData.ctaTo">
           {{ propsData.ctaLabel }}
           <span aria-hidden="true">›</span>

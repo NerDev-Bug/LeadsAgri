@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { HomepageSettings, StudioTheme } from '~/data/content'
+import { asset, type HomepageSettings, type StudioTheme } from '~/data/content'
 import type { AdminDestination } from '~/composables/useAdminDestinations'
 
-const props = defineProps<{ section: string, destinations: AdminDestination[] }>()
+const props = defineProps<{ section: string, destinations: AdminDestination[], part?: string, field?: string }>()
 const homepage = defineModel<Omit<HomepageSettings, 'seedCards'>>({ required: true })
 const fields = defineModel<Record<string, string>>('fields', { required: true })
 const theme = defineModel<StudioTheme>('theme', { required: true })
@@ -12,6 +12,7 @@ const intro = computed(() => {
     return homepage.value[key]
   }
 })
+const action = computed(() => !props.part || props.part === 'button' || props.part === 'link')
 const band = computed(() => {
   switch (props.section) {
     case 'seeds': return 'seedBand'
@@ -23,7 +24,14 @@ const band = computed(() => {
 </script>
 
 <template>
-  <AdminImageField v-if="band" :key="band" v-model="theme[band]" :label="section === 'digisaka' ? 'Banner image' : 'Background image'" />
+  <AdminImageField v-if="band && (!part || (section === 'digisaka' && part === 'image'))" :key="band" v-model="theme[band]" :label="section === 'digisaka' ? 'Banner image' : 'Background image'" />
+  <AdminImageField v-if="part === 'image' && field && asset(field)" :key="field" :model-value="fields[field] || asset(field)"
+    label="Image" @update:model-value="fields[field] = $event" />
+  <label v-if="section === 'digisaka' && (!part || part === 'link')" class="admin-field">
+    <span class="admin-label">Banner link</span>
+    <AdminDestinationSelect :model-value="fields.digisakaTo || 'https://digisaka.app'"
+      :destinations="[{ label: 'Digisaka', to: 'https://digisaka.app' }, ...destinations]" @update:model-value="fields.digisakaTo = $event" />
+  </label>
   <template v-if="section === 'search'">
     <label class="admin-field">
       <span class="admin-label">Search box text</span>
@@ -44,16 +52,16 @@ const band = computed(() => {
     </label>
   </template>
   <template v-if="intro">
-    <label class="admin-field">
+    <label v-if="!part || part === 'heading'" class="admin-field">
       <span class="admin-label">Title</span>
       <input v-model="intro.title" class="admin-input" type="text">
     </label>
-    <label class="admin-field">
+    <label v-if="!part || part === 'text'" class="admin-field">
       <span class="admin-label">Text</span>
       <textarea v-model="intro.text" class="admin-textarea" />
     </label>
   </template>
-  <template v-if="section === 'seeds' || section === 'dealer'">
+  <template v-if="action && (!part || field !== 'dealerChoose') && (section === 'seeds' || section === 'dealer')">
     <label class="admin-field">
       <span class="admin-label">Button text</span>
       <input v-model="homepage[section].cta" class="admin-input" type="text">
@@ -63,7 +71,7 @@ const band = computed(() => {
       <AdminDestinationSelect v-model="fields[section === 'seeds' ? 'seedsCtaTo' : 'dealerCtaTo']" :destinations="destinations" />
     </label>
   </template>
-  <template v-if="section === 'dealer'">
+  <template v-if="section === 'dealer' && (!part || field === 'dealerChoose')">
     <label class="admin-field">
       <span class="admin-label">Dealer question</span>
       <input v-model="fields.dealerSelect" class="admin-input" type="text">
@@ -77,7 +85,7 @@ const band = computed(() => {
       <AdminDestinationSelect v-model="fields.dealerChooseTo" :destinations="destinations" />
     </label>
   </template>
-  <template v-else-if="section === 'farmers'">
+  <template v-else-if="action && section === 'farmers'">
     <label class="admin-field">
       <span class="admin-label">Farmers button text</span>
       <input v-model="fields.farmersCta" class="admin-input" type="text">
@@ -87,7 +95,7 @@ const band = computed(() => {
       <AdminDestinationSelect v-model="fields.farmersCtaUrl" :destinations="destinations" />
     </label>
   </template>
-  <template v-else-if="section === 'news'">
+  <template v-else-if="action && section === 'news'">
     <label class="admin-field">
       <span class="admin-label">View all news text</span>
       <input v-model="fields.viewAllNews" class="admin-input" type="text">

@@ -1,10 +1,10 @@
 import type { StudioElementStyle } from '~/data/content'
-import { arrowDirection, captureStudioPointer } from '~/utils/studioPointer'
+import { arrowDirection, canvasScale, captureStudioPointer } from '~/utils/studioPointer'
 import { dragBox, readBox, resizeBox, type BoxHandle } from '~/utils/studioBox'
 import { studioStyleSheet } from '~/utils/studioStyles'
 
 export function useStudioBox(
-  props: { settings: StudioElementStyle, targetKey: string },
+  props: { frame: HTMLIFrameElement, settings: StudioElementStyle, targetKey: string },
   target: () => HTMLElement | null | undefined,
   measure: () => void,
   change: (patch: StudioElementStyle) => void,
@@ -21,6 +21,7 @@ export function useStudioBox(
     if (!initial || !element) return
     const control = event.currentTarget as HTMLButtonElement
     control.focus({ preventScroll: true })
+    const scale = canvasScale(props.frame)
     const doc = element.ownerDocument
     const sheet = doc.createElement('style')
     doc.body.appendChild(sheet)
@@ -28,8 +29,8 @@ export function useStudioBox(
     let patch: StudioElementStyle | undefined
 
     function drag(e: PointerEvent) {
-      const x = e.clientX - event.clientX
-      const y = e.clientY - event.clientY
+      const x = (e.clientX - event.clientX) / scale
+      const y = (e.clientY - event.clientY) / scale
       // Ignore small movements on the other axis during a corner drag.
       const delta = dragBox(initial!, handle, Math.abs(x) >= 2 ? x : 0, Math.abs(y) >= 2 ? y : 0)
       patch = Object.keys(delta).length ? delta : undefined

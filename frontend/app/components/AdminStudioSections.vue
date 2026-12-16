@@ -7,6 +7,7 @@ const props = defineProps<{
   drag: StudioDrag | null
 }>()
 const emit = defineEmits<{
+  newPage: []
   select: [id: string, type: string]
   add: [type: string]
   move: [from: number, to: number]
@@ -36,11 +37,16 @@ function drop() {
 
 <template>
   <div class="studio-layers-body" @dragleave.self="marker = null">
-    <button class="studio-add" type="button" :aria-expanded="adding" @click="adding = !adding">
-      <AdminIcon :name="adding ? 'close' : 'plus'" :size="16" />{{ adding ? 'Close list' : 'Add section' }}
-    </button>
+    <div class="block-actions">
+      <button class="studio-add" type="button" :aria-expanded="adding" @click="adding = !adding">
+        <AdminIcon :name="adding ? 'close' : 'plus'" :size="16" />{{ adding ? 'Close list' : 'Add block' }}
+      </button>
+      <button type="button" @click="emit('newPage')">
+        <AdminIcon name="pageAdd" :size="16" />New page
+      </button>
+    </div>
     <template v-if="adding">
-      <p>Drag a section to the line on the page. To add it at the end, select the section.</p>
+      <p>Select a block to add it at the end, or drag it to the line on the page.</p>
       <div class="studio-library">
         <AdminStudioSample
           v-for="item in options" :key="item.type" :item="item" draggable="true"
@@ -49,7 +55,8 @@ function drop() {
         />
       </div>
     </template>
-    <p>Drag a section to move it. You can also use the arrows.</p>
+    <div class="stack-title"><strong>On this page</strong><span>{{ count }} {{ count === 1 ? 'block' : 'blocks' }}</span></div>
+    <p v-if="count > 1">Drag blocks or use the arrows to reorder them.</p>
     <div
       v-for="row in rows" :key="row.id" class="studio-layer-row"
       :class="{ 'is-hidden': row.hidden, 'drop-before': marker === row.index,
@@ -64,21 +71,21 @@ function drop() {
           <img v-if="row.thumbnail" :src="row.thumbnail" draggable="false" alt="">
           <AdminIcon v-else :name="row.icon" :size="20" />
         </span>
-        <span>{{ row.label }}<small v-if="row.hidden">Hidden</small></span>
+        <span class="layer-name">{{ row.label }}<small v-if="row.hidden">Hidden</small><small v-else-if="row.detail">{{ row.detail }}</small></span>
       </button>
       <div class="studio-layer-actions">
-        <button v-if="row.hidden !== undefined" type="button" :aria-label="row.hidden ? 'Show section' : 'Hide section'" :title="row.hidden ? 'Show section' : 'Hide section'" @click="emit('toggle', row.id)">
+        <button v-if="row.hidden !== undefined" type="button" :aria-label="row.hidden ? 'Show block' : 'Hide block'" :title="row.hidden ? 'Show block' : 'Hide block'" @click="emit('toggle', row.id)">
           <AdminIcon :name="row.hidden ? 'eyeOff' : 'eye'" :size="15" />
         </button>
-        <button type="button" aria-label="Move section up" title="Move up" :disabled="!row.index" @click="emit('move', row.index, row.index - 1)">
+        <button type="button" aria-label="Move block up" title="Move up" :disabled="!row.index" @click="emit('move', row.index, row.index - 1)">
           <AdminIcon name="chevronDown" :size="15" style="transform: rotate(180deg)" />
         </button>
-        <button type="button" aria-label="Move section down" title="Move down" :disabled="row.index === count - 1" @click="emit('move', row.index, row.index + 1)">
+        <button type="button" aria-label="Move block down" title="Move down" :disabled="row.index === count - 1" @click="emit('move', row.index, row.index + 1)">
           <AdminIcon name="chevronDown" :size="15" />
         </button>
       </div>
     </div>
-    <div v-if="!count" class="studio-empty-list" @dragover.prevent @drop.prevent="emit('drop', 0)">Drop a section here.</div>
+    <div v-if="!count" class="studio-empty-list" @dragover.prevent @drop.prevent="emit('drop', 0)">Drop a block here.</div>
   </div>
 </template>
 
@@ -88,8 +95,14 @@ function drop() {
 .studio-layers-body p { margin: 3px 1px; color: #55675f; font-size: 12px; line-height: 1.5; }
 .studio-layers-body button { font-size: 12px; display: flex; align-items: center; font-weight: 600; }
 .studio-layers-body button:disabled { opacity: .3; cursor: default; }
-.studio-add { justify-content: center; gap: 6px; color: #086142; background: #e6f5eb; border-radius: 9px; padding: 10px; }
-.studio-add:hover { background: #d5efdf; }
+.block-actions, .stack-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.block-actions button { flex: 1; justify-content: center; gap: 6px; color: #086142; border-radius: 9px; padding: 10px; border: 1px solid #d1e1d8; }
+.block-actions .studio-add { color: white; border-color: #086142; background: #086142; }
+.block-actions .studio-add:hover:enabled { background: #074d36; color: white; }
+.stack-title { margin-top: 10px; font-size: 13px; }
+.stack-title span { padding: 3px 8px; font-size: 11px; color: #086142; background: #e6f5eb; border-radius: 20px; }
+.layer-name, .layer-name small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.layer-name small { color: #52675e; font-size: 11px; }
 .studio-library { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .studio-layer-row { position: relative; display: flex; align-items: center; padding: 4px; border-radius: 10px; border: 1px solid #e1e8e3; }
 .studio-layer-row:hover { border-color: #6bb68e; background: #f7fcf9; }

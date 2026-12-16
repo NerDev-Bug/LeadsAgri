@@ -34,6 +34,11 @@ export function captureStudioPointer(
   return () => end()
 }
 
+// Events from controls outside the iframe are measured in screen pixels.
+export function canvasScale(frame: HTMLIFrameElement) {
+  return frame.getBoundingClientRect().width / frame.clientWidth || 1
+}
+
 export function arrowDirection(key: string) {
   return {
     x: key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0,

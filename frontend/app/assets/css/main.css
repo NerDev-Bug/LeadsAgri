@@ -98,6 +98,15 @@
   white-space: pre-line;
 }
 
+.studio-text-link {
+  color: var(--leads-primary);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  font-weight: 650;
+}
+
+.studio-text-link:hover { color: var(--leads-primary-dark); }
+
 .studio-rich-cta {
   display: inline-flex;
   align-items: center;

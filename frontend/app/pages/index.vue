@@ -72,7 +72,7 @@ const visibleSections = computed(() => {
             <p class="max-[639px]:text-[15px] min-[640px]:max-[1100px]:text-[clamp(10px,1.35vw,15px)]">{{ solutions.text }}</p>
           </div>
           <div class="tiles cropgrid min-[640px]:grid-cols-6 max-[639px]:grid-cols-2">
-            <NuxtLink v-for="crop in crops" :key="crop.to" :class="card" :to="crop.to">
+            <NuxtLink v-for="crop in crops" :key="crop.to" :class="card" :to="crop.homeTo || crop.to">
               <img :class="[picture, 'aspect-[0.9/1]! h-auto! w-full! object-cover']" :src="crop.image" :alt="crop.title">
               <div class="inside flex items-center justify-between gap-1 px-1 py-1.5">
                 <b class="min-w-0 flex-1 text-[12px] leading-[1.15] font-bold break-words text-[#08733e] min-[640px]:text-[10px] min-[1101px]:text-[13px]">{{ crop.title }}</b>
@@ -104,17 +104,17 @@ const visibleSections = computed(() => {
           <div class="relative z-10 grid grid-cols-3 items-end min-[1101px]:h-full min-[1101px]:gap-[.7vw] min-[1101px]:pt-0 min-[1101px]:pr-[1vw] min-[1101px]:pb-[1vw] min-[1101px]:pl-[3vw] min-[1101px]:translate-y-[.8vw]">
             <img
               class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[26.4vw] min-[1101px]:translate-y-[.43vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
-              :src="asset('seedJackpot')"
+              data-studio-field="seedJackpot" :src="studio.pages.home.fields.seedJackpot || asset('seedJackpot')"
               alt="JACKPOT 102 hybrid rice seeds"
             >
             <img
               class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
-              :src="asset('seedLav')"
+              data-studio-field="seedLav" :src="studio.pages.home.fields.seedLav || asset('seedLav')"
               alt="LAV 777 hybrid rice seeds"
             >
             <img
               class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] min-[1101px]:translate-y-[.55vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
-              :src="asset('seedLeads143')"
+              data-studio-field="seedLeads143" :src="studio.pages.home.fields.seedLeads143 || asset('seedLeads143')"
               alt="LEADS 143 hybrid rice seeds"
             >
           </div>
@@ -125,7 +125,7 @@ const visibleSections = computed(() => {
           <h2 class="max-[1100px]:text-[clamp(26px,4vw,40px)]">{{ tipsIntro.title }}</h2>
           <p class="max-[1100px]:max-w-none max-[1100px]:text-[15px]">{{ tipsIntro.text }}</p>
           <div class="tiles tipsgrid max-[1100px]:w-full max-[1100px]:grid-cols-3 max-[860px]:grid-cols-2">
-            <NuxtLink v-for="tip in tips" :key="tip.to" :class="card" :to="tip.to">
+            <NuxtLink v-for="tip in tips" :key="tip.to" :class="card" :to="tip.homeTo || tip.to">
               <img :class="picture" :src="tip.image" :alt="tip.title">
               <div class="inside">
                 <b>{{ tip.title }}</b>
@@ -141,7 +141,7 @@ const visibleSections = computed(() => {
           <img :src="studio.theme.digisakaBand || homeBands[1]" alt="More farming information at Digisaka. Download Digisaka">
           <a
             class="reference-hit top-[57.8%] left-[5.7%] h-[9%] w-[14.2%] transition-colors duration-200 hover:bg-white/15"
-            href="https://digisaka.app"
+            :href="studio.pages.home.fields.digisakaTo || 'https://digisaka.app'"
             target="_blank"
             rel="noopener"
             aria-label="Download Digisaka"
@@ -191,7 +191,7 @@ const visibleSections = computed(() => {
             >
               <img
                 class="videothumb block! w-full! h-auto! aspect-[9/16]! object-cover! transition duration-300 group-hover:brightness-105"
-                :src="video.image"
+                :data-studio-field="video.imageKey" :src="studio.pages.home.fields[video.imageKey] || video.image"
                 alt=""
                 aria-hidden="true"
               >
@@ -231,13 +231,13 @@ const visibleSections = computed(() => {
           </div>
           <div class="relative isolate flex h-[25vw] w-full items-center justify-center max-[760px]:h-[200px]">
             <span class="pointer-events-none absolute z-0 inset-x-[-20%] top-[5%] h-[90%] rounded-[50%] bg-white/75 blur-3xl" aria-hidden="true" />
-            <img class="relative z-10 h-full w-full object-contain" :src="asset('map')" alt="Map of the Philippines with dealer location pins">
+            <img class="relative z-10 h-full w-full object-contain" data-studio-field="map" :src="studio.pages.home.fields.map || asset('map')" alt="Map of the Philippines with dealer location pins">
           </div>
           <div class="dealer-finder relative z-20 mt-[5vw] w-full max-w-[410px] self-start rounded-2xl bg-white px-5 py-5 shadow-[0_6px_20px_#17381f1a]">
             <b class="block max-w-[150px] text-[14px] leading-[1.3] font-semibold text-[#08733e]">{{ studio.pages.home.fields.dealerSelect }}</b>
             <NuxtLink
               class="mt-3 flex min-h-11 items-center gap-3 rounded-full bg-white px-5 text-[12px] text-[#222] shadow-[0_2px_12px_#00000012] transition-shadow hover:shadow-[0_4px_14px_#00000020]"
-              :to="studio.pages.home.fields.dealerChooseTo"
+              data-studio-field="dealerChoose" :to="studio.pages.home.fields.dealerChooseTo"
             >
               <svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <circle cx="8.5" cy="8.5" r="5.25" stroke="currentColor" stroke-width="2.2" />
