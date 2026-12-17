@@ -34,15 +34,48 @@ export function useStudioDraft(snapshot: ComputedRef<string>, baseline: Ref<stri
   const savedInTab = ref(false)
   let key = ''
   let warned = false
+  const client = useSanctumClient()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let queue = Promise.resolve()
+  let pendingCopy: RecoveryCopy | null | undefined
 
-  onMounted(() => {
+  function flush() {
+    clearTimeout(timer)
+    if (pendingCopy === undefined) return
+    const copy = pendingCopy
+    pendingCopy = undefined
+    queue = queue.then(async () => {
+      try {
+        await client('/api/admin/draft', { method: 'PUT', body: { copy } })
+      }
+      catch {
+        if (!warned) push('Could not sync this draft to the database. Keep this tab open.', 'error')
+        warned = true
+      }
+    })
+  }
+
+  function sync(copy: RecoveryCopy | null, immediate = false) {
+    pendingCopy = copy
+    clearTimeout(timer)
+    if (immediate) flush()
+    else timer = setTimeout(flush, 700)
+  }
+  onBeforeUnmount(flush)
+
+  onMounted(async () => {
     if (!user.value?.id) return
     key = 'leads:studio-draft:' + (siteFocus.enabled ? 'focus:' : '') + 'v1:' + user.value.id
-    let raw: string | null
-    try {
-      raw = sessionStorage.getItem(key)
+    let raw: string | null = null
+    try { raw = sessionStorage.getItem(key) }
+    catch { /* The database copy is still available. */ }
+    if (!raw) {
+      try {
+        const result = await client<{ copy?: RecoveryCopy }>('/api/admin/draft')
+        if (result?.copy && snapshot.value === baseline.value) raw = JSON.stringify(result.copy)
+      }
+      catch { /* Local draft recovery works offline. */ }
     }
-    catch { return } // Report unavailable storage on the first edit.
     if (!raw) return
     try {
       const copy = readCopy(raw)
@@ -60,6 +93,7 @@ export function useStudioDraft(snapshot: ComputedRef<string>, baseline: Ref<stri
     savedInTab.value = false
     warned = false
     if (!key) return
+    sync(null, true)
     try { sessionStorage.removeItem(key) }
     catch { push('This tab could not clear the old draft.', 'error') }
   }
@@ -76,6 +110,7 @@ export function useStudioDraft(snapshot: ComputedRef<string>, baseline: Ref<stri
       const copy: RecoveryCopy = {
         state: snapshot.value, baseline: baseline.value, view: view.value, savedAt: Date.now(),
       }
+      sync(copy, manual)
       sessionStorage.setItem(key, JSON.stringify(copy))
       savedInTab.value = true
       warned = false

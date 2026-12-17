@@ -23,4 +23,5 @@ export interface AdminUser {
   name: string
   email: string
   is_admin: boolean
+  is_superadmin: boolean
 }

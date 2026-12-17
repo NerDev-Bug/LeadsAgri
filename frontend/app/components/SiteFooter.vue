@@ -22,9 +22,24 @@ const footerBg = computed(() => ({
   backgroundSize: '100% auto, 100% calc(100% - 15.2vw)',
 }))
 
-function subscribe() {
-  note.value = studio.footer.subscribeNote
-  email.value = ''
+const client = useSanctumClient()
+const route = useRoute()
+const pending = ref(false)
+async function subscribe() {
+  if (pending.value) return
+  if (route.query.studioPreview) {
+    note.value = 'Open the live website to subscribe.'
+    return
+  }
+  pending.value = true
+  note.value = ''
+  try {
+    await client('/api/subscriptions', { method: 'POST', body: { email: email.value.trim() } })
+    note.value = studio.footer.subscribeNote
+    email.value = ''
+  }
+  catch { note.value = 'Could not subscribe. Check your email and try again.' }
+  finally { pending.value = false }
 }
 </script>
 
@@ -102,13 +117,13 @@ function subscribe() {
               aria-label="Email address"
               :placeholder="studio.footer.emailPlaceholder"
             >
-            <button class="flex size-7 shrink-0 items-center justify-center rounded-full p-0 text-white shadow-none" :style="{ backgroundColor: studio.theme.primary }" type="submit" aria-label="Subscribe">
+            <button class="flex size-7 shrink-0 items-center justify-center rounded-full p-0 text-white shadow-none" :style="{ backgroundColor: studio.theme.primary }" type="submit" :disabled="pending" aria-label="Subscribe">
               <svg class="block size-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M7.25 4.5 12.75 10l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
           </form>
-          <p v-if="note" class="mt-2 text-xs leading-snug text-[#d7f0e2]">{{ note }}</p>
+          <p v-if="note" role="status" class="mt-2 text-xs leading-snug text-[#d7f0e2]">{{ note }}</p>
         </div>
       </div>
     </div>

@@ -19,6 +19,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
     })
   }
 
+  if (to.path.replace(/\/$/, '') === '/admin/backups' && !user.value.is_superadmin) {
+    return navigateTo('/admin')
+  }
+
   if (!user.value.is_admin) {
     return navigateTo({
       path: '/admin/login',

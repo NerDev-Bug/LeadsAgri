@@ -25,6 +25,9 @@ defineProps<{
         </div>
       </div>
       <div class="admin-workspace-actions">
+        <NuxtLink v-if="!['/admin/archive', '/admin/inbox'].includes($route.path)" to="/admin/archive" class="admin-btn admin-btn-ghost admin-btn-sm">
+          <AdminIcon name="archive" :size="15" /> View archive
+        </NuxtLink>
         <slot name="actions" />
       </div>
     </header>

@@ -8,7 +8,7 @@ const open = ref(false)
 
 const suggestions = computed(() => searchContent(query.value)
   .filter(item => !siteFocus.enabled || item.type === 'Products').slice(0, 6))
-const popular = computed(() => page.fields.popular.split(',').map(item => item.trim()).filter(Boolean))
+const popular = computed(() => (page.fields.popular || '').split(',').map(item => item.trim()).filter(Boolean))
 const lift = 'transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0'
 
 function submit(value = query.value) {

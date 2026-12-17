@@ -13,6 +13,7 @@ const siteDestinations: AdminDestination[] = [
   { label: 'Solutions by Crop', to: '/#solutions-by-crop' },
   { label: 'Kaagapay Tips', to: '/#kaagapay-tips' },
   { label: 'All Products', to: '/products' },
+  { label: 'Real Farmers', to: '/#real-farmers' },
   { label: 'Hybrid Rice Seeds', to: '/hybrid-rice-seeds' },
   { label: 'Boss ng Bukid', to: '/boss-ng-bukid' },
   { label: 'Kaagapay Tips page', to: '/kaagapay-tips' },

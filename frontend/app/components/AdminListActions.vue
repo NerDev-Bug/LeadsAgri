@@ -17,7 +17,7 @@ function move(direction: number) {
   <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" :aria-label="'Move ' + label + ' down'" :disabled="index === items.length - 1" @click="move(1)">
     <AdminIcon name="chevronRight" :size="15" style="transform: rotate(90deg);" />
   </button>
-  <button v-if="removable" class="admin-btn admin-btn-danger admin-btn-icon" type="button" :aria-label="'Remove ' + label" @click="emit('remove')">
-    <AdminIcon name="trash" :size="15" />
+  <button v-if="removable" class="admin-btn admin-btn-soft admin-btn-icon" type="button" :aria-label="'Archive ' + label" @click="emit('remove')">
+    <AdminIcon name="archive" :size="15" />
   </button>
 </template>

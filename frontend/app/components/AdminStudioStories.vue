@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { StudioBlock } from '~/data/content'
+const newId = () => crypto.randomUUID()
 const stories = defineModel<StudioBlock[]>({ required: true })
 </script>
 
@@ -15,11 +16,11 @@ const stories = defineModel<StudioBlock[]>({ required: true })
         <span class="admin-label">Story text</span>
         <textarea v-model="story.body" class="admin-textarea" />
       </label>
-      <button class="admin-btn admin-btn-danger admin-btn-sm" type="button" @click="stories.splice(index, 1)">
-        <AdminIcon name="trash" :size="13" /> Remove story
+      <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="stories.splice(index, 1)">
+        <AdminIcon name="archive" :size="13" /> Archive story
       </button>
     </div>
-    <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="stories.push({ title: 'New story', body: '' })">
+    <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="stories.push({ id: newId(), title: 'New story', body: '' })">
       <AdminIcon name="plus" :size="13" /> Add story
     </button>
   </div>

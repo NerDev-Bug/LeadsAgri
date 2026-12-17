@@ -19,6 +19,7 @@ const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
 
 function addSlide() {
   items.value.push({
+    id: crypto.randomUUID(),
     image: '/leads/banner-1.webp',
     label: 'New homepage banner',
     title: 'A new story for Filipino farmers',
@@ -32,7 +33,7 @@ function addSlide() {
 function remove(index: number) {
   const item = items.value[index]
   if (!item) return
-  if (!window.confirm(`Remove “${item.title || item.label || 'this banner'}” from the banner?`)) return
+  if (!window.confirm(`Archive “${item.title || item.label || 'this banner'}” when you publish?`)) return
   items.value.splice(index, 1)
 }
 
@@ -61,8 +62,8 @@ async function publish() {
     savedAt.value = 'just now'
     push('Homepage banner published to the website.')
   }
-  catch {
-    push('Could not publish the homepage banner. Check your connection and try again.', 'error')
+  catch (error) {
+    push((error as { data?: { message?: string } }).data?.message || 'Could not publish the homepage banner. Check your connection and try again.', 'error')
   }
 }
 </script>

@@ -8,6 +8,7 @@ import {
   seedsIntro,
   solutions,
   tipsIntro,
+  type HomepageSettings,
 } from '~/data/content'
 
 definePageMeta({
@@ -20,7 +21,7 @@ useHead({ title: 'Homepage Sections | LEADS Agri Content Studio' })
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()
 
-const form = ref({
+const form = ref<HomepageSettings>({
   solutions: JSON.parse(JSON.stringify(solutions)),
   seeds: JSON.parse(JSON.stringify(seedsIntro)),
   seedCards: JSON.parse(JSON.stringify(seeds)),

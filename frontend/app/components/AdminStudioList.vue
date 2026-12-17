@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const props = defineProps<{ label: string, item: string, separator: string }>()
-const model = defineModel<string>({ required: true })
+const model = defineModel<string>({ default: '' })
 const list = ref<HTMLElement | null>(null)
 const items = computed(() => (model.value || '').split(props.separator).map(item => item.trimStart()))
 
@@ -30,7 +30,7 @@ async function add() {
         class="admin-btn admin-btn-ghost admin-btn-icon" type="button" :aria-label="`Remove ${item} ${index + 1}`"
         :disabled="items.length === 1 && !entry" @click="update(index)"
       >
-        <AdminIcon name="trash" :size="14" />
+        <AdminIcon name="minus" :size="14" />
       </button>
     </div>
     <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="add">

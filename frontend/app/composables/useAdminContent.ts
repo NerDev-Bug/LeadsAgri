@@ -4,9 +4,13 @@ export interface ContentRecord {
   key: string
   value: unknown
   updated_at: string | null
+  revision: number
+  cropNotes?: unknown
 }
 
 export interface ContentEntry {
+  originalPaths?: string[]
+  notes?: string[][][]
   key: string
   value: unknown
 }
@@ -14,21 +18,25 @@ export interface ContentEntry {
 export function useAdminContent() {
   const client = useSanctumClient()
   const saving = ref(false)
+  const revisions = useState<Record<string, number>>('content-revisions', () => ({}))
 
   async function saveMany(entries: ContentEntry[]) {
     saving.value = true
 
     try {
-      const records = await Promise.all(entries.map(entry =>
-        client<ContentRecord>(`/api/admin/content/${entry.key}`, {
-          method: 'PUT',
-          body: { value: entry.value },
-        }),
-      ))
-
-      // Keep the admin preview and public pages in sync without a reload.
-      applyContentOverrides(Object.fromEntries(records.map(record => [record.key, record.value])))
-
+      const payload = Object.fromEntries(entries.map(({ key, ...entry }) =>
+        [key, { ...entry, revision: revisions.value[key] }]))
+      const first = entries[0]!
+      const records = entries.length === 1
+        ? [await client<ContentRecord>('/api/admin/content/' + first.key, { method: 'PUT', body: payload[first.key] })]
+        : await client<ContentRecord[]>('/api/admin/content', { method: 'PUT', body: { entries: payload } })
+      const updates: Record<string, unknown> = {}
+      for (const record of records) {
+        updates[record.key] = record.value
+        if (record.cropNotes) updates.cropNotes = record.cropNotes
+        revisions.value[record.key] = record.revision
+      }
+      applyContentOverrides(updates)
       return records
     }
     finally {
@@ -36,8 +44,8 @@ export function useAdminContent() {
     }
   }
 
-  async function save(key: string, value: unknown) {
-    const [record] = await saveMany([{ key, value }])
+  async function save(key: string, value: unknown, options: Pick<ContentEntry, 'originalPaths' | 'notes'> = {}) {
+    const [record] = await saveMany([{ key, value, ...options }])
     return record
   }
 

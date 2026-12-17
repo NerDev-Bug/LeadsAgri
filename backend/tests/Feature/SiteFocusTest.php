@@ -4,24 +4,20 @@ namespace Tests\Feature;
 
 use App\Models\SiteContent;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use App\Support\ProductCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SiteFocusTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
-        config(['site.enabled' => true, 'database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
-        Schema::create('site_contents', function (Blueprint $table) {
-            $table->id();
-            $table->string('key')->unique();
-            $table->json('value');
-            $table->timestamps();
-        });
-        Sanctum::actingAs(new User(['is_admin' => true]));
+        config(['site.enabled' => true]);
+        Sanctum::actingAs(User::factory()->create(['is_admin' => true]));
     }
 
     public function test_both_indexes_hide_unrelated_saved_content_and_direct_writes_are_blocked(): void
@@ -73,19 +69,20 @@ class SiteFocusTest extends TestCase
     {
         $original = ['layout' => ['hero', 'tips', 'news']];
         SiteContent::create(['key' => 'builder', 'value' => $original]);
-        $this->putJson('/api/admin/content/builder', ['value' => ['layout' => ['news', 'tips', 'hero']]])
+        $this->putJson('/api/admin/content/builder', ['revision' => 1, 'value' => ['layout' => ['news', 'tips', 'hero']]])
             ->assertOk()->assertJsonPath('key', 'builder')->assertJsonPath('value.layout', ['news', 'hero']);
-        $this->getJson('/api/content')->assertExactJson(['builder' => ['layout' => ['news', 'hero']]]);
+        $this->getJson('/api/content')->assertExactJson(['builder' => ['layout' => ['news', 'hero']], '_revisions' => ['builder' => 1]]);
         config(['site.enabled' => false]);
-        $this->getJson('/api/content')->assertExactJson(['builder' => $original]);
+        $this->getJson('/api/content')->assertExactJson(['builder' => $original, '_revisions' => ['builder' => 1]]);
         $this->getJson('/api/admin/content')->assertOk()->assertJsonCount(1)->assertJsonPath('0.value', $original);
     }
 
     public function test_focused_stories_and_product_changes_survive_a_switch_while_news_and_dealers_are_shared(): void
     {
-        $seed = [1 => 'Original seed', 16 => '/hybrid-rice-seeds/original'];
-        $product = [1 => 'Example product', 16 => '/products/example'];
-        SiteContent::create(['key' => 'products', 'value' => [$seed]]);
+        $seed = array_replace(array_fill(0, 17, ''), [1 => 'Original seed', 16 => '/hybrid-rice-seeds/original']);
+        $product = array_replace(array_fill(0, 17, ''), [1 => 'Example product', 16 => '/products/example']);
+        ProductCatalog::import('products', [$seed]);
+        SiteContent::create(['key' => 'products', 'value' => ProductCatalog::MARKER]);
         $story = [
             'farmerStory1' => '/leads/rice.webp',
             'farmerStory1Title' => 'A grower in Luzon',
@@ -108,10 +105,10 @@ class SiteFocusTest extends TestCase
             ->assertJsonPath('value.pages.home.fields', $story)
             ->assertJsonCount(1, 'value.pages.home.structure')
             ->assertJsonPath('value.pages.home.structure.0.id', 'focus-new');
-        $this->putJson('/api/admin/content/products', ['value' => [$product, $seed]])->assertOk()
+        $this->putJson('/api/admin/content/products', ['revision' => 1, 'value' => [$product, $seed]])->assertOk()
             ->assertJsonPath('value', [$product]);
-        $this->putJson('/api/admin/content/dealers', ['value' => [['name' => 'Local dealer']]])->assertOk();
-        $this->putJson('/api/admin/content/news', ['value' => ['cards' => [['to' => '/news/new-story']]]])->assertOk();
+        $this->putJson('/api/admin/content/dealers', ['value' => [['name' => 'Local dealer', 'id' => 'dealer-id']]])->assertOk();
+        $this->putJson('/api/admin/content/news', ['value' => ['cards' => [['to' => '/news/new-story']], 'articles' => [['to' => '/news/new-story']]]])->assertOk();
 
         config(['site.enabled' => false]);
         $this->getJson('/api/content')->assertJsonMissingPath('studio')

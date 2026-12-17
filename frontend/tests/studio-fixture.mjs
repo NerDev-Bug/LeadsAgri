@@ -15,6 +15,16 @@ const api = createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS')
   res.setHeader('Content-Type', 'application/json')
   if (req.method === 'OPTIONS') return res.end()
+  if (req.method === 'PUT' && req.url === '/api/admin/draft') return res.writeHead(204).end()
+  if (published && req.method === 'PUT' && req.url === '/api/admin/content') {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    const records = Object.entries(JSON.parse(body).entries).map(([key, { value }]) => {
+      published[key] = value
+      return { key, value }
+    })
+    return res.end(JSON.stringify(records))
+  }
   if (published && req.method === 'PUT' && req.url.startsWith('/api/admin/content/')) {
     const key = req.url.split('/').at(-1)
     let body = ''

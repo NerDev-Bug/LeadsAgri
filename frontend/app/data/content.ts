@@ -1,7 +1,7 @@
 import { reactive, ref } from 'vue'
-import siteContent from './site-content.json'
-import assetMap from './asset-map.json'
-import { siteFocus, visibleDestination } from '~/utils/siteFocus'
+import siteContent from './site-content.json' with { type: 'json' }
+import assetMap from './asset-map.json' with { type: 'json' }
+import { siteFocus, visibleDestination } from '../utils/siteFocus.ts'
 
 type Row = Array<string | null>
 
@@ -10,31 +10,49 @@ const header = siteContent.header as Row[]
 const pages = siteContent.pages as Record<string, Row[]>
 const videos = siteContent.videos as Row[]
 
-// The source lists the same product once per crop. Keep the first URL intact
-// for existing links and make the other crop-specific records addressable.
-export function catalogRows(source: Row[]) {
-  const firstCrop = new Map<string, string>()
-  return source.map(raw => {
-    const row = [...raw]
-    const path = row[16]
-    if (!siteFocus.enabled || !path) return row
-    const crop = (row[0] || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    if (!firstCrop.has(path)) firstCrop.set(path, crop)
-    else if (crop && firstCrop.get(path) !== crop) row[16] = path + '-' + crop
-    return row
-  })
+// One product can have several sets of crop-specific descriptions and label notes.
+export type CropNotes = Record<string, { original: string, crops: Row[] }>
+export const cropNotes = reactive<CropNotes>({})
+
+function catalogRows(source: Row[]) {
+  const unique = new Map<string, Row>()
+  for (const raw of source) {
+    const key = (raw[1] || '').toLowerCase().trim().replace(/\s+/g, ' ')
+    if (!unique.has(key)) unique.set(key, [...raw])
+  }
+  return [...unique.values()]
 }
 
 const products = reactive<Row[]>(catalogRows(siteContent.products as Row[]))
+function defaultNotes() {
+  const notes: CropNotes = {}
+  for (const row of siteContent.products as Row[]) {
+    const path = row[16]!
+    if (notes[path]) notes[path].crops.push([row[0]!, ...row.slice(10, 16)])
+    else notes[path] = { original: row[1]!, crops: [] }
+  }
+  return notes
+}
+Object.assign(cropNotes, defaultNotes())
+
+export function productVariants(row: Row) {
+  const path = row[16] || ''
+  const variants = cropNotes[path]?.crops || []
+  return [row, ...variants.map(([crop, ...notes]) => {
+    const slug = (crop || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    return [crop || '', ...row.slice(1, 10), ...notes, path + '-' + slug]
+  })]
+}
+
 const dealerRows = reactive<Row[]>((siteContent.dealers as Row[]).map(row => [...row]))
-const cropStages = siteContent.crops as Record<string, Row[]>
+const cropStages = reactive<Record<string, Row[]>>(structuredClone(siteContent.crops))
 
 export const logo = assetMap.logo as string
 export const banners = assetMap.banners as string[]
 export const homeBands = assetMap.homeImages as string[]
 export const bossImage = assetMap.boss as string
 
-const images = assetMap.assets as Record<string, string>
+const images = reactive<Record<string, string>>({ ...assetMap.assets })
 
 export function asset(key: string) {
   return images[key] || ''
@@ -67,6 +85,7 @@ function applyBuilderLayout(value: string[]) {
 
 export const nav = siteFocus.enabled ? siteFocus.menu : [
   { label: 'Home', to: '/' },
+  { label: 'Products', to: '/products' },
   { label: 'Solutions by Crop', to: '/#solutions-by-crop' },
   { label: 'Hybrid Rice Seeds', to: '/hybrid-rice-seeds' },
   { label: 'Boss ng Bukid', to: '/boss-ng-bukid' },
@@ -133,14 +152,14 @@ export const farmers = reactive({
   text: home[33]?.[3] || '',
 })
 
-export const farmerVideos = videos.slice(0, 5).map((row, index) => ({
+export const farmerVideos = reactive(videos.slice(0, 5).map((row, index) => ({
   title: row[0] || 'Farmer story',
   person: row[1] || '',
   place: row[2] || '',
   href: row[4] || 'https://www.facebook.com',
   imageKey: `farmerStory${index + 1}`,
   image: asset(`farmerStory${index + 1}`),
-}))
+})))
 
 export const dealerIntro = reactive({
   title: home[43]?.[2] || 'Where to Buy',
@@ -158,6 +177,7 @@ export const newsCards = reactive<CardItem[]>(home.slice(47, 50).filter(row => r
 export const searchPlaceholder = ref(siteFocus.enabled ? 'Search by product or crop' : home[4]?.[2] || 'What do you need help with today?')
 
 export interface Slide {
+  id?: string
   image: string
   label: string
   title: string
@@ -172,7 +192,7 @@ export const slides = reactive<Slide[]>(header
   .map((row, index) => {
     const path = row[9] || '/'
     return {
-      image: banners[index] || banners[0],
+      image: banners[index] || banners[0] || '',
       label: index === 2 ? 'Watch Their Stories' : row[6] || row[3] || 'Banner',
       title: index === 0 ? row[4] || '' : row[3] || '',
       description: [0, 2, 4].includes(index) ? row[5] || '' : row[4] || '',
@@ -199,7 +219,7 @@ export function searchIndex(): SearchHit[] {
       type: 'Crop Solutions',
       keywords: item.title === 'Rice' ? 'palay' : item.title === 'Corn' ? 'mais' : '',
     })),
-    ...seeds.map(item => ({
+    ...seeds.filter(item => findProduct(item.to)).map(item => ({
       name: item.title,
       description: item.text,
       to: item.to,
@@ -223,11 +243,11 @@ export function searchIndex(): SearchHit[] {
     ...products
       .filter(row => String(row[16] || '').startsWith('/products/'))
       .map(row => ({
-        name: siteFocus.enabled && row[0] ? row[1] + ' · ' + row[0] : row[1] || '',
+        name: row[1] || '',
         description: row[10] || row[2] || '',
         to: row[16] || '/products',
         type: 'Products',
-        keywords: `${row[0] || ''} ${row[2] || ''}`,
+        keywords: productVariants(row).map(item => [item[0], item[2], item[10]].join(' ')).join(' '),
       })),
   ].filter(item => visibleDestination(item.to))
 }
@@ -239,7 +259,7 @@ export function searchContent(query: string) {
 }
 
 export function findProduct(path: string) {
-  return products.find(row => row[16] === path) || null
+  return products.find(row => row[16] === path) || products.flatMap(productVariants).find(row => row[16] === path) || null
 }
 
 export const productSpecLabels = {
@@ -285,21 +305,27 @@ export interface StageProduct {
 export function stagesFor(cropName: string): StageProduct[] {
   let stage = 'Crop care'
   let summary = ''
-  return (cropStages[cropName] || []).filter(row => row[2]).map(row => {
+  const result: StageProduct[] = []
+  for (const row of cropStages[cropName] || []) {
     if (row[0]) {
       stage = row[0]
       summary = row[1] || summary
     }
-    const match = products.find(product => product[1] === row[2])
-    return {
-      stage,
-      summary,
-      name: row[2] || '',
-      category: row[3] || '',
-      description: row[4] || '',
-      to: match?.[16] || '/products',
+    if (!row[2]) continue
+    for (const name of row[2].split(' + ')) {
+      const base = products.find(item => (cropNotes[item[16] || '']?.original || item[1]) === name)
+      if (!base) continue
+      const match = productVariants(base).find(item => normalizeCropName(item[0]) === normalizeCropName(cropName)) || base
+      if (result.some(item => item.stage === stage && item.to === match[16])) continue
+      result.push({ stage, summary, name: match[1]!, category: match[2] || row[3] || '',
+        description: row[4] || match[10] || '', to: match[16]! })
     }
-  })
+  }
+  return result
+}
+
+function normalizeCropName(name: string | null | undefined) {
+  return name?.trim().toLowerCase().replace(/vegetables$/, 'vegetable')
 }
 
 export interface NewsArticle {
@@ -314,6 +340,7 @@ export const articleOverrides = reactive<Record<string, NewsArticle>>({})
 
 export function newsArticle(slug: string) {
   const path = `/news/${slug}`
+  if (!newsCards.some(item => item.to === path)) return null
   const override = articleOverrides[path]
   if (override) {
     return {
@@ -347,7 +374,11 @@ export function productCategories() {
 }
 
 export function cropNames() {
-  return Object.keys(cropStages)
+  const names = new Map(Object.keys(cropStages).map(name => [normalizeCropName(name), name]))
+  for (const row of catalogProducts.flatMap(productVariants)) {
+    if (row[0] && !names.has(normalizeCropName(row[0]))) names.set(normalizeCropName(row[0]), row[0])
+  }
+  return [...names.values()]
 }
 
 export function stageNames() {
@@ -356,6 +387,7 @@ export function stageNames() {
 }
 
 export interface Dealer {
+  id?: string
   region: string
   province: string
   city: string
@@ -396,9 +428,12 @@ export const footerContent = reactive({
   subscribe: 'Receive company news, farming updates, and program announcements.',
   quickLinks: siteFocus.enabled ? siteFocus.menu.map(link => ({ ...link })) : [
     { label: 'Home', to: '/' },
+    { label: 'Products', to: '/products' },
     { label: 'Solutions by Crop', to: '/#solutions-by-crop' },
     { label: 'Hybrid Rice Seeds', to: '/hybrid-rice-seeds' },
     { label: 'Kaagapay Tips', to: '/kaagapay-tips' },
+    { label: 'Real Farmers', to: '/#real-farmers' },
+    { label: 'Boss ng Bukid', to: '/boss-ng-bukid' },
     { label: 'Where to buy', to: '/where-to-buy' },
     { label: 'News', to: '/news' },
     { label: 'About LEADS', to: '/about-us' },
@@ -457,6 +492,7 @@ export interface StudioFooterSettings {
 }
 
 export interface StudioBlock {
+  id?: string
   title: string
   body: string
 }
@@ -541,7 +577,7 @@ export interface StudioSettings {
   theme: StudioTheme
   header: StudioHeader
   footer: StudioFooterSettings
-  pages: Record<string, StudioPage>
+  pages: Record<keyof typeof builtInPageRoutes, StudioPage> & Record<string, StudioPage>
   textStyles: Record<string, StudioElementStyle>
 }
 
@@ -595,7 +631,7 @@ export const studio = reactive<StudioSettings>({
   },
   header: {
     logo,
-    nav: siteFocus.enabled ? nav.slice(0, -1) : nav.slice(0, 8),
+    nav: nav.slice(0, -1),
     ctaLabel: 'Where to Buy',
     ctaTo: '/where-to-buy',
   },
@@ -604,7 +640,7 @@ export const studio = reactive<StudioSettings>({
     connectLabel: 'Connect with Us',
     subscribeLabel: 'Subscribe to Updates',
     emailPlaceholder: 'Enter your email address',
-    subscribeNote: 'Preview only. This form does not send a subscription yet.',
+    subscribeNote: 'Thank you for subscribing to LEADS Agri updates.',
   },
   textStyles: {},
   pages: {
@@ -780,7 +816,7 @@ export const studio = reactive<StudioSettings>({
         message: 'Your Message',
         consent: 'I agree to the processing of my information for this inquiry.',
         submit: 'Submit Inquiry',
-        success: 'This preview stores the inquiry on the page only. Connect it to the Laravel API when the contact endpoint is ready.',
+        success: 'Thank you. We received your inquiry.',
       },
       structure: [
         studioPageBlock('contact-heading', 'pageHeading'),
@@ -798,7 +834,7 @@ export const studio = reactive<StudioSettings>({
         clear: 'Clear Filters',
         notice: 'Select your location to find dealers.',
         empty: 'No dealers found in your selected location.',
-        showing: 'Showing the first 100 of',
+        showing: 'Showing',
         results: 'dealers.',
       },
       structure: [
@@ -839,7 +875,7 @@ export const studio = reactive<StudioSettings>({
   },
 })
 
-const builtInPageRoutes: Record<string, string> = {
+const builtInPageRoutes = {
   home: '/',
   products: '/products',
   productDetail: '/products/frontier-200-od',
@@ -868,12 +904,13 @@ for (const [key, route] of Object.entries(builtInPageRoutes)) {
 
 // Old overrides and drafts must obey the same visibility rules as new content.
 function focusedPage(key: string, page: StudioPage) {
+  const routes: Record<string, string> = builtInPageRoutes
   const structure = (page.structure ?? studio.pages[key]!.structure).filter(block => siteFocus.blocks.includes(block.type)
     && (key !== 'home' || block.id.startsWith('focus-')))
   const ids = new Set(structure.map(block => block.id))
   if (key === 'home') for (const name of siteFocus.home) ids.add('home-' + name)
   return {
-    ...page, structure, custom: false, route: builtInPageRoutes[key]!,
+    ...page, structure, custom: false, route: routes[key] || '/',
     shapes: page.shapes?.filter(shape => ids.has(shape.blockId)) || [],
   }
 }
@@ -906,6 +943,9 @@ function applyStudioSettings(value: StudioSettings) {
     }
   }
   if (value.pages) {
+    for (const [key, page] of Object.entries(studio.pages)) {
+      if (page.custom && !value.pages[key]) delete studio.pages[key]
+    }
     for (const [key, page] of Object.entries(value.pages)) {
       if (!page || (siteFocus.enabled && (page.custom || !siteFocus.pages.includes(key)))) continue
 
@@ -925,6 +965,7 @@ function applyStudioSettings(value: StudioSettings) {
 }
 
 const baseContent = JSON.parse(JSON.stringify({
+  farmerVideos,
   slides,
   solutions,
   crops,
@@ -953,6 +994,10 @@ const baseContent = JSON.parse(JSON.stringify({
 export function resetContentOverrides() {
   const base = JSON.parse(JSON.stringify(baseContent)) as typeof baseContent
 
+  replaceRecord(cropNotes, defaultNotes())
+  replaceRecord(cropStages, structuredClone(siteContent.crops))
+  replaceRecord(images, assetMap.assets)
+  replaceArray(farmerVideos, base.farmerVideos)
   replaceArray(builderLayout, base.builderLayout)
   replaceArray(slides, base.slides)
   Object.assign(solutions, base.solutions)
@@ -1043,11 +1088,17 @@ function replaceArray<T>(target: T[], source: T[]) {
   target.splice(0, target.length, ...source)
 }
 
-/**
- * Apply content published from the admin app. Every value is optional, so a
- * failed or partial content response always falls back to the bundled data.
- */
+function replaceRecord<T>(target: Record<string, T>, source: Record<string, T>) {
+  for (const key of Object.keys(target)) delete target[key]
+  Object.assign(target, source)
+}
+
 export function applyContentOverrides(overrides: Record<string, unknown>) {
+  const refs = overrides.references as { assets?: Record<string, string>, stages?: Record<string, Row[]>, videos?: typeof farmerVideos } | undefined
+  if (refs?.assets) replaceRecord(images, refs.assets)
+  if (refs?.stages) replaceRecord(cropStages, refs.stages)
+  if (refs?.videos) replaceArray(farmerVideos, refs.videos)
+  if (overrides.cropNotes) replaceRecord(cropNotes, overrides.cropNotes as CropNotes)
   const studioOverride = overrides.studio as ContentOverrides['studio']
   if (studioOverride) applyStudioSettings(studioOverride)
 
@@ -1059,7 +1110,9 @@ export function applyContentOverrides(overrides: Record<string, unknown>) {
   const hero = overrides.hero as ContentOverrides['hero']
   if (hero?.slides?.length) {
     const visible = hero.slides.filter(slide => visibleDestination(slide.to))
-    if (visible.length) replaceArray(slides, visible)
+    if (visible.length) replaceArray(slides, visible.map((slide, index) => ({
+      ...slide, image: slide.image ?? banners[index] ?? banners[0] ?? '',
+    })))
   }
 
   const homepage = overrides.homepage as ContentOverrides['homepage']

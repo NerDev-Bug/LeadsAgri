@@ -118,7 +118,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   cropJourney: {
     key: 'cropJourney',
     label: 'Crop journey',
-    route: '/solutions-by-crop/rice',
+    route: crops[0]?.to || '/products',
     icon: 'sprout',
     description: 'Copy shown on every crop solutions page.',
     fields: [
@@ -150,7 +150,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   hybridDetail: {
     key: 'hybridDetail',
     label: 'Seed variety detail',
-    route: '/hybrid-rice-seeds/jackpot-102',
+    route: catalogProducts.find(row => row[16]?.startsWith('/hybrid-rice-seeds/'))?.[16] || '/hybrid-rice-seeds',
     icon: 'sprout',
     description: 'Labels shown on every seed variety detail page.',
     advancedTo: '/admin/products',
@@ -197,7 +197,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   tipDetail: {
     key: 'tipDetail',
     label: 'Tip detail',
-    route: '/kaagapay-tips/weeds-pests-diseases',
+    route: tips[0]?.to || '/kaagapay-tips',
     icon: 'bulb',
     description: 'Labels used on every tip article page.',
     fields: [
@@ -485,8 +485,8 @@ const defaultBlockProps: Record<string, Record<string, unknown>> = {
   button: { ctaLabel: 'Find a dealer', ctaTo: '/where-to-buy' },
   carousel: {
     slides: [
-      { image: '/leads/rice.webp', alt: 'Rice', title: 'Rice', caption: '', ctaLabel: siteFocus.enabled ? 'Browse products' : 'Explore rice solutions', ctaTo: siteFocus.enabled ? '/products' : '/solutions-by-crop/rice' },
-      { image: '/leads/corn.webp', alt: 'Corn', title: 'Corn', caption: '', ctaLabel: siteFocus.enabled ? 'Browse products' : 'Explore corn solutions', ctaTo: siteFocus.enabled ? '/products' : '/solutions-by-crop/corn' },
+      { id: 'rice', image: '/leads/rice.webp', alt: 'Rice', title: 'Rice', caption: '', ctaLabel: siteFocus.enabled ? 'Browse products' : 'Explore rice solutions', ctaTo: siteFocus.enabled ? '/products' : '/solutions-by-crop/rice' },
+      { id: 'corn', image: '/leads/corn.webp', alt: 'Corn', title: 'Corn', caption: '', ctaLabel: siteFocus.enabled ? 'Browse products' : 'Explore corn solutions', ctaTo: siteFocus.enabled ? '/products' : '/solutions-by-crop/corn' },
     ],
   },
   ctaBand: {
@@ -796,15 +796,21 @@ function undo() {
   if (!canUndo.value) return
   if (historyTimer) clearTimeout(historyTimer)
   if (pendingEdit.value) pushHistory(snapshot.value)
-  historyIndex.value -= 1
-  restoreHistory(history.value[historyIndex.value])
+  moveHistory(-1)
 }
 
 function redo() {
   if (!canRedo.value) return
   if (historyTimer) clearTimeout(historyTimer)
-  historyIndex.value += 1
-  restoreHistory(history.value[historyIndex.value])
+  moveHistory(1)
+}
+
+function moveHistory(direction: -1 | 1) {
+  const next = historyIndex.value + direction
+  const state = history.value[next]
+  if (state === undefined) return
+  historyIndex.value = next
+  restoreHistory(state)
 }
 
 function duplicateInspectBlock() {
@@ -1495,10 +1501,10 @@ async function createCustomPage() {
   else push('Draft page created. Select Publish to show the page.', 'info')
 }
 
-function deleteCustomPage() {
+function archiveCustomPage() {
   const page = activePage.value
   if (!page?.custom) return
-  if (!window.confirm(`Delete “${page.title}” and its menu and footer links? Select Publish to update the website.`)) return
+  if (!window.confirm(`Archive “${page.title}” and its menu and footer links when you publish?`)) return
 
   studioForm.value.header.nav = studioForm.value.header.nav.filter(link => link.to !== page.route)
   footer.value.quickLinks = footer.value.quickLinks.filter(link => link.to !== page.route)
@@ -1510,7 +1516,7 @@ function deleteCustomPage() {
 
   if (previewOpen.value) refreshPreview()
 
-  push('Page removed from the draft. Select Publish to remove the page from the website.', 'info')
+  push('Select Publish to archive the page and its links.', 'info')
 }
 
 function buildStudioPayload(): StudioSettings {
@@ -1765,7 +1771,7 @@ function resetOrder() {
 async function publish() {
   if (saving.value || recovery.value) return
   const fields = studioForm.value.pages.home!.fields
-  if (siteFocus.enabled && [fields.farmersCtaUrl, ...farmerVideos.map(video => fields[video.imageKey + 'Url'])]
+  if ([fields.farmersCtaUrl, ...farmerVideos.map(video => fields[video.imageKey + 'Url'])]
     .some(link => link && !farmerDestination(link))) {
     push('Use a complete HTTPS link for each farmer story and the farmers button.', 'error')
     return
@@ -1801,8 +1807,8 @@ async function publish() {
     if (dirty.value) push('Published. Your newer edits are still in the draft.', 'info')
     else push('The website shows your changes.')
   }
-  catch {
-    push('The site did not publish all changes. Check the connection. Try again.', 'error')
+  catch (error) {
+    push((error as { data?: { message?: string } }).data?.message || 'The site did not publish all changes. Check the connection. Try again.', 'error')
   }
   finally {
     saving.value = false
@@ -2088,7 +2094,7 @@ async function publish() {
         </div>
 
         <div class="builder-inspector-body">
-          <div class="builder-inspector-title">
+          <div v-if="selected" class="builder-inspector-title">
             <span class="builder-layer-icon"><AdminIcon :name="selected.icon" :size="18" /></span>
             <div>
               <h2>{{ selected.label }}</h2>
@@ -2327,9 +2333,9 @@ async function publish() {
             <AdminIcon name="package" :size="13" />
             {{ activeSchema.advancedLabel }}
           </NuxtLink>
-          <button v-if="activePage?.custom" class="admin-btn admin-btn-danger admin-btn-sm" type="button" @click="deleteCustomPage">
-            <AdminIcon name="trash" :size="13" />
-            Delete page
+          <button v-if="activePage?.custom" class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="archiveCustomPage">
+            <AdminIcon name="archive" :size="13" />
+            Archive page
           </button>
         </div>
       </aside>
@@ -2467,8 +2473,8 @@ async function publish() {
                     <button type="button" aria-label="Move block down" :disabled="index === activeStructure.length - 1" @click.stop="moveLayer(index, index + 1)">
                       <AdminIcon name="chevronRight" :size="12" style="transform: rotate(90deg);" />
                     </button>
-                    <button type="button" aria-label="Remove block" @click.stop="removeStructureBlock(index)">
-                      <AdminIcon name="trash" :size="13" />
+                    <button type="button" aria-label="Archive block" @click.stop="removeStructureBlock(index)">
+                      <AdminIcon name="archive" :size="13" />
                     </button>
                   </span>
                 </div>
@@ -2628,7 +2634,7 @@ async function publish() {
             Style
           </button>
           <button type="button" @click="shapeTools.duplicate"><AdminIcon name="copy" :size="15" />Duplicate</button>
-          <button type="button" @click="shapeTools.remove"><AdminIcon name="trash" :size="15" />Delete</button>
+          <button type="button" @click="shapeTools.remove"><AdminIcon name="archive" :size="15" />Archive</button>
           <button type="button" aria-label="Clear selection" @click="closeInspectToolkit"><AdminIcon name="close" :size="16" /></button>
         </div>
 
@@ -2680,8 +2686,8 @@ async function publish() {
                 @drag="startVisualDrag" @drop="drop" @end="endVisualDrag"
               />
               <div v-if="activePage?.custom" class="studio-layers-foot">
-                <button type="button" class="admin-btn admin-btn-danger admin-btn-sm" @click="deleteCustomPage">
-                  <AdminIcon name="trash" :size="14" />Delete page
+                <button type="button" class="admin-btn admin-btn-soft admin-btn-sm" @click="archiveCustomPage">
+                  <AdminIcon name="archive" :size="14" />Archive page
                 </button>
               </div>
             </template>
@@ -2834,8 +2840,8 @@ async function publish() {
                   <AdminIcon name="copy" :size="13" />
                   Duplicate
                 </button>
-                <button class="admin-btn admin-btn-danger admin-btn-sm" type="button" aria-label="Remove block" @click="removeInspectBlock">
-                  <AdminIcon name="trash" :size="13" />
+                <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" aria-label="Archive block" @click="removeInspectBlock">
+                  <AdminIcon name="archive" :size="13" />
                 </button>
               </template>
 

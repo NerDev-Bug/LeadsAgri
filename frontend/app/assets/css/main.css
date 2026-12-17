@@ -298,6 +298,27 @@
 
 .leads-site .pagehead {
   background: linear-gradient(110deg, var(--leads-soft), var(--leads-page-bg));
+  overflow-wrap: anywhere;
+}
+
+.leads-site .pagehead h1 {
+  font-weight: var(--leads-heading-weight);
+  line-height: 1.15;
+  margin-block: 12px;
+}
+
+.leads-site main form button[type=submit] {
+  background: var(--leads-primary);
+}
+
+.leads-site main form button[type=submit]:hover {
+  background: var(--leads-primary-dark);
+}
+
+@media (min-width: 1101px) and (max-width: 1330px) {
+  .leads-site header nav { column-gap: 1vw; }
+  .leads-site header .brand img { width: 13vw; }
+  .leads-site header .header-cta { padding-inline: 12px; }
 }
 
 .leads-site .pagehead h1,

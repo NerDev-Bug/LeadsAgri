@@ -1,6 +1,47 @@
 # Site Studio task tree
 
-## Temporary five-area site
+## Error fixes and backups
+
+- [x] Restore service after the database stopped responding
+  - [x] Recover from a separate copy, compare all 17 table checksums and repeat after restart
+  - [x] Verify the Windows startup and shutdown commands on an isolated instance
+  - [x] Check the public website, admin login, catalog and editor in Chromium
+- [x] Fix all 129 Vue and TypeScript diagnostics and add a repeatable type check
+- [x] Add superadmin-only [Backups](http://localhost:3000/admin/backups)
+  - [x] Create encrypted ZIPs and verify their contents before making downloads available
+  - [x] Confirm unauthorized and regular admin requests cannot access backups
+  - [x] Restore the first backup in a separate MariaDB instance, compare all tables and verify all 80 images
+  - [x] Verify desktop and mobile downloads, remove temporary recovery files and document [recovery](README.md#database-backups)
+
+## Leads database and archive
+
+- [x] Review the current five-area site, full-site rollback and storage
+  - [x] Turn off the temporary restriction and restore the full route set
+  - [x] Copy the existing admin and published banners into MySQL `leads`
+  - [x] Keep the original XAMPP data intact and isolate automated tests
+- [x] Engineering
+  - [x] Seed missing modules, crop notes, stories and asset references
+  - [x] Consolidate repeated products and validate names and URLs
+  - [x] Archive removed published content and restore it without overwriting edits
+  - [x] Limit confirmed permanent deletion to superadmins
+  - [x] Persist drafts, uploads and full-site form submissions
+- [x] Design and QA
+  - [x] Align the archive and catalog with the existing theme
+  - [x] Check both roles, empty lists, filters, navigation and mobile layout
+  - [x] Run Laravel and Chromium tests and verify local database counts
+
+## Verification on the full site
+
+- [x] All nine homepage sections are enabled. All 23 saved page blocks are visible.
+- [x] MySQL `leads` contains 46 distinct product names and paths, 49 additional crop records, 868 dealers and five homepage banners.
+- [x] All 82 original image paths match their database copies. Identical uploads share storage across 80 unique files.
+- [x] The production build and 67 Site Studio browser tests passed.
+- [x] Five browser tests passed against Laravel with a disposable database. These cover both roles, publishing, restoration, drafts, public navigation, forms, inbox records and private backup downloads.
+- [x] Laravel passed 12 tests with 135 assertions. The internal link check covered 120 URLs and 29 displayed image sources.
+
+See the [local setup guide](README.md#1-start-mysql-and-create-leads) for the project database on port 3307. The remaining sections record earlier development milestones.
+
+## Previous five-area mode (disabled)
 
 - [x] Engineering
   - [x] Share one visibility switch across Nuxt and Laravel. Exclude unrelated routes, bundled records and images from the focused build.
@@ -9,7 +50,7 @@
 - [x] Editing and navigation
   - [x] Provide dashboard shortcuts for Products, News, Dealers / Where to Buy, About LEADS and Real Farmers.
   - [x] Link Real Farmers to the homepage carousel and edit each story's image, title and video.
-  - [x] Send search to the product catalog, distinguish repeated products by crop and fix taps in the mobile menu.
+  - [x] Send search to the product catalog, preserve crop-specific details and fix taps in the mobile menu.
   - [x] Restrict page choices, link destinations, saved drafts, image choices and shared navigation to the current scope.
 - [x] QA
   - [x] Test phone and desktop navigation, direct URLs, admin routes, stale content, local draft recovery and publishing in Chromium.
@@ -57,7 +98,7 @@ The editor in `frontend/app/pages/admin/builder.vue` shares a snapshot with `use
 | Blocks | Search a hidden carousel by caption, insert by keyboard, paste across pages, undo, redo, delete and duplicate. Check the visitor's rendered copy and shape IDs. |
 | Layout | Check the header and Blocks controls for overflow at 320, 360, 390, 412, 768, 820, 1024, 1280 and 1440 CSS pixels. |
 
-Recovery uses one browser tab. A changed published version triggers a warning. Concurrent drafts are not merged. Publishing still uses separate requests for each content module, so a failed publish can leave some modules updated.
+The first version kept drafts in one tab. Site Studio now syncs a draft per editor to MySQL and publishes modules together in one transaction. A changed published version triggers a warning. Concurrent drafts are not merged.
 
 ## Previous release
 

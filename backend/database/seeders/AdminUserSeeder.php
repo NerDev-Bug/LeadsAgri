@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class AdminUserSeeder extends Seeder
 {
@@ -12,16 +11,39 @@ class AdminUserSeeder extends Seeder
     {
         $email = env('ADMIN_EMAIL', 'admin@leadsagri.test');
 
-        User::query()->updateOrCreate(
-            ['email' => $email],
-            [
-                'name' => env('ADMIN_NAME', 'LEADS Agri Admin'),
-                'password' => Hash::make(env('ADMIN_PASSWORD', 'password')),
-                'is_admin' => true,
-                'email_verified_at' => now(),
-            ],
-        );
+        $editor = User::firstOrNew(['email' => $email]);
+        if (! $editor->exists) {
+            $password = env('ADMIN_PASSWORD');
+            if (! $password) {
+                throw new \RuntimeException('Set ADMIN_PASSWORD before creating the administrator.');
+            }
+            $editor->name = env('ADMIN_NAME', 'LEADS Agri Admin');
+            $editor->password = $password;
+            $editor->is_admin = true;
+            $editor->email_verified_at = now();
+            $editor->save();
+        }
 
         $this->command?->info("Admin account ready: {$email}");
+
+        $owner = env('SUPERADMIN_EMAIL');
+        if (! $owner) {
+            return;
+        }
+        $password = env('SUPERADMIN_PASSWORD');
+        if (! filter_var($owner, FILTER_VALIDATE_EMAIL) || strcasecmp($owner, $email) === 0 || strlen((string) $password) < 16) {
+            throw new \RuntimeException('Use a separate superadmin email and a password of at least 16 characters.');
+        }
+        $user = User::firstOrNew(['email' => $owner]);
+        if ($user->exists && ! $user->is_superadmin) {
+            throw new \RuntimeException('The superadmin email is already in use by a different role.');
+        }
+        if (! $user->exists) {
+            $user->name = 'LEADS Agri Superadmin';
+            $user->password = $password;
+            $user->is_admin = true;
+            $user->is_superadmin = true;
+            $user->save();
+        }
     }
 }

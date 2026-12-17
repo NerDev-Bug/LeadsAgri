@@ -1,4 +1,4 @@
-import focus from '../../../site-focus.json'
+import focus from '../../../site-focus.json' with { type: 'json' }
 
 export const siteFocus = focus
 
@@ -8,10 +8,10 @@ export function visibleDestination(to: string) {
 }
 
 export function farmerDestination(to?: string) {
-  if (!focus.enabled || !to || (visibleDestination(to) && to.startsWith('/'))) return to
+  if (!to || (visibleDestination(to) && /^\/(?!\/)/.test(to))) return to
   try {
     const url = new URL(to)
-    if (url.protocol === 'https:' && !/(^|\.)digisaka\.app$/.test(url.hostname)) return url.href
+    if (url.protocol === 'https:' && (!focus.enabled || !/(^|\.)digisaka\.app$/.test(url.hostname))) return url.href
   }
   catch { /* The link may be incomplete while typing. */ }
   return ''

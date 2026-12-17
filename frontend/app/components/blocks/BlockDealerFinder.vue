@@ -11,6 +11,8 @@ const region = ref('')
 const province = ref('')
 const city = ref('')
 const searched = ref(false)
+const limit = ref(24)
+watch([region, province, city], () => { limit.value = 24 })
 
 const regions = computed(() => [...new Set(dealerList.map(item => item.region))].sort())
 const provinces = computed(() => [...new Set(dealerList.filter(item => !region.value || item.region === region.value).map(item => item.province).filter(Boolean))].sort())
@@ -59,13 +61,16 @@ function clearFilters() {
     </div>
     <div v-if="!searched" class="notice">{{ page.fields.notice }}</div>
     <div v-else-if="matches.length" class="grid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-      <div v-for="dealer in matches.slice(0, 100)" :key="dealer.name + dealer.address" class="card inside p-[15px] transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]">
+      <div v-for="dealer in matches.slice(0, limit)" :key="dealer.id || dealer.name + dealer.address" class="card inside p-[15px] transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]">
         <h3>{{ dealer.name }}</h3>
         <p>{{ dealer.address }}</p>
         <p class="muted">{{ dealer.city }}, {{ dealer.province }}</p>
       </div>
     </div>
     <p v-else>{{ page.fields.empty }}</p>
-    <p v-if="searched && matches.length > 100" class="muted">{{ page.fields.showing }} {{ matches.length }} {{ page.fields.results }}</p>
+    <div v-if="searched && matches.length" class="flex flex-wrap items-center gap-4">
+      <p class="muted">{{ page.fields.showing }} {{ Math.min(limit, matches.length) }} of {{ matches.length }} {{ page.fields.results }}</p>
+      <button v-if="matches.length > limit" type="button" @click="limit += 24">Show more dealers</button>
+    </div>
   </section>
 </template>

@@ -38,7 +38,7 @@ function addTip() {
 function remove(index: number) {
   const item = items.value[index]
   if (!item) return
-  if (!window.confirm(`Remove “${item.title || 'this tip'}” from the tips section?`)) return
+  if (!window.confirm(`Archive “${item.title || 'this tip'}” when you publish?`)) return
   items.value.splice(index, 1)
 }
 
@@ -59,8 +59,8 @@ async function publish() {
     savedAt.value = 'just now'
     push('Kaagapay Tips cards published to the website.')
   }
-  catch {
-    push('Could not publish tips. Please try again.', 'error')
+  catch (error) {
+    push((error as { data?: { message?: string } }).data?.message || 'Could not publish tips. Please try again.', 'error')
   }
 }
 </script>

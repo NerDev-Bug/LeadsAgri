@@ -96,7 +96,7 @@ const band = computed(() => {
       <input v-if="siteFocus.enabled" v-model="fields.farmersCtaUrl" class="admin-input" type="url">
       <AdminDestinationSelect v-else v-model="fields.farmersCtaUrl" :destinations="destinations" />
     </label>
-    <template v-if="siteFocus.enabled && !part">
+    <template v-if="!part">
       <details v-for="(video, index) in farmerVideos" :key="video.imageKey" class="admin-form-section">
         <summary class="cursor-pointer text-sm font-semibold">Story {{ index + 1 }} · {{ fields[video.imageKey + 'Title'] || video.title }}</summary>
         <AdminImageField :model-value="fields[video.imageKey] || video.image" label="Story thumbnail" @update:model-value="fields[video.imageKey] = $event" />

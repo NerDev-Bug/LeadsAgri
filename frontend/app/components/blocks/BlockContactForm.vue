@@ -7,39 +7,69 @@ defineProps<{
 }>()
 
 const page = studio.pages.contact
-const sent = ref(false)
-const topics = computed(() => page.fields.topics.split('|').map(topic => topic.trim()).filter(Boolean))
+const client = useSanctumClient()
+const route = useRoute()
+const note = ref('')
+const pending = ref(false)
+const topics = computed(() => (page.fields.topics || '').split('|').map(topic => topic.trim()).filter(Boolean))
 const formFields = computed(() => [
-  { label: page.fields.fullName, type: 'text' },
-  { label: page.fields.email, type: 'email' },
-  { label: page.fields.mobile, type: 'text' },
-  { label: page.fields.province, type: 'text' },
-  { label: page.fields.city, type: 'text' },
+  { name: 'name', label: page.fields.fullName, type: 'text' },
+  { name: 'email', label: page.fields.email, type: 'email' },
+  { name: 'mobile', label: page.fields.mobile, type: 'tel' },
+  { name: 'province', label: page.fields.province, type: 'text' },
+  { name: 'city', label: page.fields.city, type: 'text' },
 ])
 
-function submit() {
-  sent.value = true
+async function submit(event: Event) {
+  if (pending.value) return
+  if (route.query.studioPreview) {
+    note.value = 'Open the live website to send your inquiry.'
+    return
+  }
+  const form = event.currentTarget as HTMLFormElement
+  pending.value = true
+  note.value = ''
+  try {
+    await client('/api/inquiries', { method: 'POST', body: Object.fromEntries(new FormData(form)) })
+    form.reset()
+    note.value = page.fields.success || 'Thank you. Your inquiry has been received.'
+  }
+  catch (error) {
+    note.value = (error as { data?: { message?: string } }).data?.message || 'Could not send your inquiry. Please try again.'
+  }
+  finally { pending.value = false }
 }
 </script>
 
 <template>
   <section>
-    <form class="grid max-w-[600px] gap-3" @submit.prevent="submit">
-      <label v-for="field in formFields" :key="field.label">
+    <form class="contact-fields" @submit.prevent="submit">
+      <label v-for="field in formFields" :key="field.name">
         {{ field.label }}
-        <input class="w-full" required :type="field.type" :placeholder="field.label">
+        <input class="w-full" :name="field.name" required :type="field.type" :placeholder="field.label">
       </label>
-      <select required>
+      <select name="topic" :aria-label="page.fields.inquiryType" required>
         <option value="" disabled selected>{{ page.fields.inquiryType }}</option>
         <option v-for="topic in topics" :key="topic">{{ topic }}</option>
       </select>
-      <textarea required :placeholder="page.fields.message" />
-      <label>
-        <input type="checkbox" required>
+      <textarea name="message" :aria-label="page.fields.message" rows="5" maxlength="5000" required :placeholder="page.fields.message" />
+      <label class="consent">
+        <input name="consent" type="checkbox" required>
         {{ page.fields.consent }}
       </label>
-      <button class="transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0" type="submit">{{ page.fields.submit }}</button>
+      <button class="transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0" type="submit" :disabled="pending">{{ pending ? 'Sending…' : page.fields.submit }}</button>
     </form>
-    <p v-if="sent">{{ page.fields.success }}</p>
+    <p v-if="note" role="status" class="notice mt-4">{{ note }}</p>
   </section>
 </template>
+
+<style scoped>
+.contact-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 780px; margin: auto; }
+.contact-fields label { font-size: 14px; color: var(--leads-heading); font-weight: 600; }
+.contact-fields input:not([type=checkbox]) { display: block; margin-top: 6px; font-weight: 400; }
+.contact-fields select { align-self: end; min-width: 0; }
+.contact-fields textarea, .consent { grid-column: 1 / -1; }
+.contact-fields button { justify-self: start; }
+.contact-fields :focus-visible { outline: 2px solid var(--leads-primary); outline-offset: 2px; }
+@media (max-width: 640px) { .contact-fields { grid-template-columns: minmax(0, 1fr); } }
+</style>

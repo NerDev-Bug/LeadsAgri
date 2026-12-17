@@ -66,6 +66,8 @@ const groups = computed(() => siteFocus.enabled ? [
     items: [
       { title: 'Site Studio', description: 'Drag-and-drop homepage layout plus editors for every route.', to: '/admin/builder', icon: 'layout', meta: 'All pages', tone: 'green' as const },
       { title: 'Colors and Text', description: 'Colors, images, menu links, and text on all pages.', to: '/admin/builder?view=theme', icon: 'sparkle', meta: 'All pages', tone: 'deep' as const },
+      { title: 'About LEADS', description: 'Edit the company story and artwork.', to: '/admin/builder?view=about', icon: 'users', meta: 'About page', tone: 'deep' as const },
+      { title: 'Real Farmers', description: 'Edit farmer videos, titles, and photos.', to: '/admin/builder?view=home&section=farmers', icon: 'slides', meta: 'Homepage', tone: 'green' as const },
     ],
   },
   {
@@ -73,7 +75,20 @@ const groups = computed(() => siteFocus.enabled ? [
     description: 'The searchable agricultural catalog and dealer network.',
     items: [
       { title: 'Products', description: 'Crop solutions, product details, labels, and links.', to: '/admin/products', icon: 'package', meta: `${catalogProducts.length} products`, tone: 'lime' as const },
+      { title: 'News', description: 'Edit news cards, images, and articles.', to: '/admin/news', icon: 'news', meta: 'Newsroom', tone: 'deep' as const },
       { title: 'Dealers', description: 'The national dealer directory used by Where to Buy.', to: '/admin/dealers', icon: 'pin', meta: `${dealerList.length} dealers`, tone: 'green' as const },
+    ],
+  },
+  {
+    title: 'Homepage and guides',
+    description: 'Manage individual sections and the guidance visitors see.',
+    items: [
+      { title: 'Banners', description: 'Edit the main slideshow.', to: '/admin/hero', icon: 'slides', meta: 'Homepage', tone: 'green' as const },
+      { title: 'Homepage', description: 'Update section copy and calls to action.', to: '/admin/homepage', icon: 'home', meta: 'Sections', tone: 'deep' as const },
+      { title: 'Crop solutions', description: 'Edit crop cards and destinations.', to: '/admin/crops', icon: 'sprout', meta: 'Guides', tone: 'lime' as const },
+      { title: 'Kaagapay Tips', description: 'Manage farming tips and images.', to: '/admin/tips', icon: 'bulb', meta: 'Guides', tone: 'green' as const },
+      { title: 'Footer', description: 'Update quick links, text, and social media.', to: '/admin/footer', icon: 'footer', meta: 'All pages', tone: 'deep' as const },
+      { title: 'Inbox', description: 'Review inquiries and newsletter signups.', to: '/admin/inbox', icon: 'mail', meta: 'Visitors', tone: 'green' as const },
     ],
   },
 ])
@@ -128,11 +143,17 @@ function formatDate(value: string) {
           View website
           <AdminIcon name="external" :size="14" />
         </NuxtLink>
+        <NuxtLink class="admin-btn admin-btn-soft admin-btn-sm" to="/admin/archive">
+          <AdminIcon name="archive" :size="15" /> Archive
+        </NuxtLink>
+        <NuxtLink v-if="user?.is_superadmin" class="admin-btn admin-btn-soft admin-btn-sm" to="/admin/backups">
+          <AdminIcon name="database" :size="15" /> Backups
+        </NuxtLink>
         <div class="admin-account">
           <span class="admin-avatar">{{ initials }}</span>
           <span class="admin-account-copy">
             <span class="admin-account-name">{{ user?.name }}</span>
-            <span class="admin-account-role">Administrator</span>
+            <span class="admin-account-role">{{ user?.is_superadmin ? 'Superadmin' : 'Administrator' }}</span>
           </span>
           <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Sign out" title="Sign out" @click="logout()">
             <AdminIcon name="logout" :size="16" />

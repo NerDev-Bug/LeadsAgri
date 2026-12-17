@@ -59,8 +59,8 @@ function move(direction: number) {
       <button type="button" class="admin-btn admin-btn-ghost admin-btn-icon" aria-label="Move slide later" :disabled="index >= slides.length - 1" @click="move(1)">
         <AdminIcon name="chevronRight" :size="16" />
       </button>
-      <button type="button" class="admin-btn admin-btn-danger admin-btn-icon" aria-label="Remove slide" :disabled="slides.length <= 1" @click="remove">
-        <AdminIcon name="trash" :size="15" />
+      <button type="button" class="admin-btn admin-btn-soft admin-btn-icon" aria-label="Archive slide" :disabled="slides.length <= 1" @click="remove">
+        <AdminIcon name="archive" :size="15" />
       </button>
     </div>
     <template v-if="current">

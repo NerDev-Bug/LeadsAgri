@@ -1,6 +1,6 @@
 # Leads Agri
 
-Monorepo for the Leads Agri site: a Laravel API in `backend` and a Nuxt app in `frontend`.
+The Leads Agri site uses a Laravel API in `backend` and a Nuxt app in `frontend`.
 
 | App | Stack | URL |
 | --- | --- | --- |
@@ -17,31 +17,19 @@ Laravel 13 is the newest major release, and it requires PHP 8.3 or newer. This m
 
 PHP, Composer, and Node need to be on your `PATH`. XAMPP’s PHP is typically `C:\xampp\php`.
 
-## 1. Start MySQL in XAMPP
+## 1. Start MySQL and create leads
 
-1. Open the **XAMPP Control Panel**.
-2. Start **MySQL**.
-3. Leave Apache stopped. Laravel uses `php artisan serve`, not Apache.
+**This workstation** uses a project-local XAMPP MariaDB instance on `127.0.0.1:3307`. The original XAMPP service on port 3306 was failing during connection setup. Its `app_db` and the earlier damaged `leads-mysql` directory are preserved separately. The active instance uses `backend/storage/app/private/leads-db`. Never clear this directory with test or cache files.
 
-The API expects this database:
+On this Windows workstation, `php artisan serve` starts the configured local database if it is stopped. Run `.\backend\start-leads.cmd` from the repository root to start it independently or verify the current connection. After stopping both apps, use `.\backend\start-leads.cmd stop` for a clean shutdown. Avoid forcibly terminating the database process. See [Database backups](#database-backups) for recovery.
 
-| Setting | Value |
-| --- | --- |
-| Host | `127.0.0.1` |
-| Port | `3306` |
-| Database | `app_db` |
-| Username | `root` |
-| Password | empty |
-
-`app_db` is already created on this machine, and the default migrations have been applied. On a new machine, create it and migrate:
+**On another workstation**, start MySQL in XAMPP and use the usual port 3306. Create the database once, using the appropriate port and credentials.
 
 ```powershell
-& "C:\xampp\mysql\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS app_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-cd backend
-php artisan migrate
+& "C:\xampp\mysql\bin\mysql.exe" -h 127.0.0.1 -P 3306 -u root -e "CREATE DATABASE IF NOT EXISTS leads CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 ```
 
-If MySQL is stopped, `php artisan migrate` fails with a connection error. Start MySQL in the XAMPP Control Panel, then run `php artisan migrate` again.
+For a migration from another installation, back up the source database and import its tables into an empty `leads` before migrating and seeding. Keep its application key and legacy upload files. The seeder preserves existing users and published modules.
 
 ## 2. Environment variables
 
@@ -63,7 +51,7 @@ APP_URL=http://localhost:8000
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=app_db
+DB_DATABASE=leads
 DB_USERNAME=root
 DB_PASSWORD=
 
@@ -71,7 +59,7 @@ SESSION_DOMAIN=localhost
 SANCTUM_STATEFUL_DOMAINS=localhost:3000
 ```
 
-`DB_PASSWORD` is intentionally blank for XAMPP’s default `root` account. If you set a MySQL password, put it here.
+Use `DB_PORT=3307` for the project-local instance. `DB_PASSWORD` is intentionally blank for XAMPP’s default `root` account. If you set a MySQL password, put it here.
 
 ### Frontend — `frontend/.env`
 
@@ -95,7 +83,22 @@ cd ..\frontend
 npm install
 ```
 
-## 4. Run both servers
+## 4. Set up the database
+
+Set `ADMIN_EMAIL`, `ADMIN_NAME` and a private `ADMIN_PASSWORD` in `backend/.env`. To provision a superadmin, also set `SUPERADMIN_EMAIL` to a separate address and choose a unique `SUPERADMIN_PASSWORD` of at least 16 characters. Reseeding preserves account passwords and refuses to promote an existing administrator. Keep credentials out of Git.
+
+After installing dependencies in both apps, run these commands from the repository root.
+
+```powershell
+cd backend
+php artisan migrate --seed
+```
+
+The seed step uses Node and Vue to read the same starter content as the editor. It imports missing modules, dealer records, farmer stories, crop guides and artwork references. It combines the 95 source rows into 46 products and retains the 49 additional crop-specific descriptions and notes. Reseeding leaves archived and permanently removed items out of the live catalog.
+
+The media seeder indexes the artwork in `frontend/public/leads` and existing uploads in `backend/public/uploads/content` by SHA-256. MySQL stores one copy per distinct image in `media` and keeps the original paths in the `site_contents` row with key `media_paths`. Allow at least 16 MB for MySQL's `max_allowed_packet` during import. Existing URLs still serve the local files. New editor uploads use `/api/media/{filename}` directly.
+
+## 5. Run both servers
 
 Use two terminals.
 
@@ -113,33 +116,51 @@ cd frontend
 npm run dev
 ```
 
-The website loads published content from `GET /api/content`. When the API is unavailable, Nuxt uses the content bundled with the current build.
+The website loads published content from `GET /api/content`. If the API is unreachable, Nuxt shows a temporary error to prevent previously archived content from reappearing.
 
 ## Admin Content Studio
 
 The website content can be edited at **http://localhost:3000/admin**.
 
-Create or refresh the local administrator account after migrating:
+### Archive and permissions
+
+Choose **Archive** beside a record, then **Publish**. Until publishing, the live item is unchanged. A never-published draft can be discarded. Open the [Archive](http://localhost:3000/admin/archive) to search by name or content type.
+
+| Action | Admin | Superadmin |
+| --- | --- | --- |
+| Edit, publish, archive and restore | Yes | Yes |
+| Read the [Inbox](http://localhost:3000/admin/inbox) | Yes | Yes |
+| Create and download encrypted database backups | No | Yes |
+| Permanently delete an archived record after typing `DELETE` | No | Yes |
+
+Restoring an item publishes it immediately. Restore a parent page or block before restoring a child item. Menu and footer links appear separately. An archived product reserves its name and URL. A product's crop records follow it into the archive. A news article keeps its card and body together. Block restores include their shapes and styles. Unpublished text edits can be reversed with Undo.
+
+### Database backups
+
+A superadmin can open [Backups](http://localhost:3000/admin/backups) from the dashboard or Archive, choose **Create backup**, then **Download ZIP**. The server also offers `php artisan leads:backup` in `backend` for a local operator. Backups run on demand. The app keeps completed copies in `backend/storage/backups` outside the public website and Git.
+
+Each ZIP contains a consistent MySQL dump named `leads.sql`. It includes published content, archive records, drafts, uploaded images, users, session data and inbox records. The server reads the encrypted file back and verifies its SHA-256 digest before listing it. Keep the ZIP private, download an off-device copy, and store the password separately. The source code and `.env` need their own secure copies.
+
+- Set `LEADS_BACKUP_PASSWORD` in `backend/.env` to a random password of at least 20 characters. This workstation already has one. Keep previous passwords for older backups.
+- Enable PHP ZIP with AES-256 support. Set `MYSQL_DUMP_PATH` if the dump utility is outside `C:\xampp\mysql\bin` on Windows or outside the system search path on other platforms.
+- Use the Archive for single-item recovery. For a full restore, extract `leads.sql` privately with an AES-compatible ZIP tool. The dump can replace tables. Always import it into an empty, separate database first.
+
+For example, on this workstation use the MySQL client to create a new database. Replace the sample path with the extracted file's location. Stop if the database name already exists.
 
 ```powershell
-cd backend
-php artisan migrate
-php artisan db:seed --class=AdminUserSeeder
+$mysql = 'C:\xampp\mysql\bin\mysql.exe'
+& $mysql -h 127.0.0.1 -P 3307 -u root -e "CREATE DATABASE leads_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+if ($LASTEXITCODE) { throw 'Choose a new empty database for recovery.' }
+& $mysql -h 127.0.0.1 -P 3307 -u root --max-allowed-packet=64M --default-character-set=utf8mb4 leads_restore -e "SOURCE C:/private/leads.sql"
+if ($LASTEXITCODE) { throw 'Restore failed. Check the import error before continuing.' }
+& $mysql -h 127.0.0.1 -P 3307 -u root leads_restore -e "SHOW TABLES; SELECT COUNT(*) FROM products; SELECT COUNT(*) FROM media"
 ```
 
-The seeded credentials come from `backend/.env`:
+Verify the contents using an isolated copy of the application. Review restored sessions and tokens before any switch to a recovered database. Preserve the current database and clean up extracted SQL files once verification is complete.
 
-```dotenv
-ADMIN_NAME="LEADS Agri Admin"
-ADMIN_EMAIL=admin@leadsagri.test
-ADMIN_PASSWORD=LeadsAgri2026!
-```
+### Full website
 
-Change `ADMIN_PASSWORD` before using this outside local development. `database/seeders/DatabaseSeeder.php` also calls the admin seeder, so `php artisan db:seed` creates both the example user and the administrator.
-
-### Temporary five-area site
-
-The dashboard currently opens these five editors. **Open Site Studio** provides the page layout, theme, navigation and preview controls.
+All sections are enabled. The dashboard includes the following shortcuts plus homepage sections, banners, crop solutions, tips, footer, archive and inbox. **Open Site Studio** provides the page layout, theme, navigation and preview controls.
 
 | Module | Edits |
 | --- | --- |
@@ -149,7 +170,7 @@ The dashboard currently opens these five editors. **Open Site Studio** provides 
 | [About LEADS](http://localhost:3000/admin/builder?view=about) | Page heading, company story and image. |
 | [Real Farmers](http://localhost:3000/admin/builder?view=home&section=farmers) | Homepage introduction, button, story thumbnails, titles and video links. Open each story to edit it. |
 
-The homepage combines an About banner, product search, Real Farmers, Where to Buy and News. The Real Farmers link opens `/#real-farmers`. The header and footer links can be renamed and reordered. Separate Hybrid Rice Seeds pages, crop guides, tips, campaigns, contact, careers, standalone search and custom pages are temporarily unavailable. Creating pages and editing the newsletter are disabled. Instructions below for those features apply to the full site.
+The full site includes the catalog and its crop-specific details, hybrid rice varieties, crop guides, tips, news, About, Boss ng Bukid, contact, careers, standalone search, dealer finder, Real Farmers and custom pages. Contact and newsletter submissions are saved to the inbox. Sending newsletters or email notifications requires a separate delivery service.
 
 #### Activate or restore the full site
 
@@ -169,11 +190,11 @@ Open [Site Studio](http://localhost:3000/admin/builder) and choose a page from t
 
 #### Save and recover a draft
 
-Site Studio automatically saves unpublished edits for your account in the current browser tab. **Ctrl+S** or **Cmd+S** saves a copy immediately, including when you are typing in a field or working in the preview. Only **Publish** sends your changes to the website.
+Site Studio saves a local recovery copy in the current tab and syncs one draft per account and site mode to MySQL. **Ctrl+S** or **Cmd+S** saves a copy immediately, including when you are typing in a field or working in the preview. Only **Publish** sends your changes to the website.
 
 - **Reload** refreshes the preview and keeps your draft. After refreshing the browser or reopening Site Studio in the same tab, choose **Restore draft** to resume or **Discard draft** to keep the published version. You can undo a restore in one step.
 - If Site Studio reports a newer published version, review the whole draft before publishing. Restoring opens the saved snapshot and does not merge changes from other editors.
-- Keep the tab open until you publish. Closing the tab or clearing browser storage can remove the copy. If you see **Not saved**, keep the editor open and retry saving. Edits made during a publish remain in the draft.
+- Keep the tab open until you publish. A new tab can recover the last successfully synced database copy. If you see **Not saved**, keep the editor open and retry saving. Edits made during a publish remain in the draft.
 
 #### Find, place and reuse blocks
 
@@ -211,7 +232,7 @@ Select **Reset position** to move an item back. Select **Reset style** to remove
 2. Drag the shape to move it. The green lines show the center of the block. Drag a corner or an edge to resize it. Drag the round arrow to turn it.
 3. Select **Style**. Choose a color, change the opacity, or add a short label. To put a photo inside the shape, select **Choose image** or **Upload image**.
 4. Under **Position**, choose a block or select a point on the grid. Use the sliders to set the size and rotation. If shapes overlap, select **Bring to front** or **Send to back**.
-5. Use **Duplicate** to make a copy. Use **Delete** to remove the selected shape. To select a covered shape, open **Shapes** and choose it under **Shapes on this page**.
+5. Use **Duplicate** to make a copy. Use **Archive** to remove the selected shape on publication. To select a covered shape, open **Shapes** and choose it under **Shapes on this page**.
 
 #### Make a shape transparent
 
@@ -252,7 +273,7 @@ Check the page on a phone and a desktop before you publish. Use **Preview** to t
 4. Drag the handle beside a link to move it. You can also select the handle to choose a position.
 5. Select **Preview** to check the menu.
 
-Published content is stored in the `site_contents` table and exposed through `GET /api/content`. The Nuxt app loads those overrides at startup, resets to the bundled defaults per server request, and falls back to `frontend/app/data/site-content.json` when the API is unavailable. Admin image uploads are written to `backend/public/uploads/content`.
+MySQL stores published modules in `site_contents`, unique products and crop notes in `products`, archived items in `content_archives`, and private recovery copies in `studio_drafts`. Contact messages and newsletter signups use `inquiries` and `subscriptions`. New image uploads are stored in `media` and served from `/api/media/{filename}`. Shipped artwork remains under `frontend/public/leads` with references in the database. Removing an image from a page leaves the upload intact.
 
 ## API routes
 
@@ -265,6 +286,15 @@ Published content is stored in the `site_contents` table and exposed through `GE
 | `GET` | `/api/content` | Public. Returns published content overrides. |
 | `GET` | `/api/admin/content` | `auth:sanctum` + admin. Lists modules with revision timestamps. |
 | `PUT` | `/api/admin/content/{key}` | `auth:sanctum` + admin. Publishes one content module. |
+| `PUT` | `/api/admin/content` | Admin. Publishes multiple modules atomically. Both publish endpoints require the current revision of existing modules. A stale revision returns 409. |
+| `GET`, `POST` | `/api/admin/backups` | Superadmin. Lists or creates encrypted backups. |
+| `GET` | `/api/admin/backups/{name}` | Superadmin. Downloads a completed ZIP file. |
+| `GET` | `/api/admin/archives` | Admin. Lists archived items. |
+| `POST` | `/api/admin/archives/{id}/restore` | Admin. Restores the archived record. |
+| `DELETE` | `/api/admin/archives/{id}` | Superadmin. Requires `{"confirmation":"DELETE"}`. |
+| `GET`, `PUT` | `/api/admin/draft` | Admin. Reads or saves the current editor's private recovery copy. |
+| `POST` | `/api/inquiries`, `/api/subscriptions` | Public. Validated and rate limited. |
+| `GET` | `/api/admin/inbox/{type}` | Admin. Paginated inquiries or subscriptions. |
 | `POST` | `/api/admin/media` | `auth:sanctum` + admin. Uploads an admin image. |
 | `GET` | `/sanctum/csrf-cookie` | Sets the CSRF cookie used by the Nuxt Sanctum client. |
 
@@ -277,12 +307,16 @@ Run the Site Studio toolkit tests from the repository root. The command builds t
 ```powershell
 cd frontend
 npx playwright install chromium
+npm run typecheck
 npm run test:toolkit
+# Full-site build only. Uses real Laravel, Sanctum and a disposable SQLite file.
+npm run test:website
 cd ..
 ```
 
 ```powershell
 cd backend
+php artisan test
 php artisan migrate:status
 php artisan route:list --path=api
 ```

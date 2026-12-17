@@ -10,12 +10,12 @@ onMounted(() => dialog.value?.showModal())
   <dialog ref="dialog" class="studio-recovery" aria-labelledby="recovery-title" aria-describedby="recovery-description"
     @cancel.prevent="confirming = false">
     <div class="recovery-meta">
-      <AdminIcon name="save" :size="17" /> Saved in this tab
+      <AdminIcon name="save" :size="17" /> Saved draft
       <time :datetime="new Date(savedAt).toISOString()">{{ new Date(savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) }}</time>
     </div>
     <h2 id="recovery-title">{{ confirming ? 'Discard this draft?' : 'Restore unpublished changes?' }}</h2>
     <div id="recovery-description" aria-live="polite">
-      <p v-if="confirming">This removes the saved copy from this tab. The published site stays the same.</p>
+      <p v-if="confirming">This clears your saved draft from this tab and the database. The published site stays the same.</p>
       <template v-else>
         <p>Resume editing your draft or discard it to open the published site. Only Publish makes changes visible to visitors.</p>
         <p v-if="changed" class="recovery-warning">The published site has changed since this draft was saved. Publishing this draft could replace newer edits. Review it carefully.</p>

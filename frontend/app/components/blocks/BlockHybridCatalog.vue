@@ -8,7 +8,7 @@ defineProps<{
 
 const page = studio.pages.hybrid
 
-const varieties = computed(() => seeds.map(seed => ({
+const varieties = computed(() => seeds.filter(seed => findProduct(seed.to)).map(seed => ({
   ...seed,
   details: findProduct(seed.to)?.[10] || seed.text,
 })))

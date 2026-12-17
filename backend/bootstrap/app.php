@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
+        $middleware->convertEmptyStringsToNull(except: [
+            fn ($request) => $request->is('api/admin/content', 'api/admin/content/*'),
+        ]);
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);

@@ -1,4 +1,5 @@
 export interface CarouselSlide {
+  id?: string
   image: string
   alt: string
   title: string
@@ -12,5 +13,5 @@ export function carouselSlides(value: unknown): CarouselSlide[] {
 }
 
 export function newSlide(): CarouselSlide {
-  return { image: '/leads/rice.webp', alt: 'Rice', title: 'New slide', caption: '', ctaLabel: '', ctaTo: '' }
+  return { id: crypto.randomUUID(), image: '/leads/rice.webp', alt: 'Rice', title: 'New slide', caption: '', ctaLabel: '', ctaTo: '' }
 }

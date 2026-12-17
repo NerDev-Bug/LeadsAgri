@@ -7,6 +7,7 @@ import {
   dealerIntro,
   farmers,
   farmerVideos,
+  findProduct,
   homeBands,
   newsCards,
   newsIntro,
@@ -105,17 +106,17 @@ const visibleSections = computed(() => {
           <div class="relative z-10 grid grid-cols-3 items-end min-[1101px]:h-full min-[1101px]:gap-[.7vw] min-[1101px]:pt-0 min-[1101px]:pr-[1vw] min-[1101px]:pb-[1vw] min-[1101px]:pl-[3vw] min-[1101px]:translate-y-[.8vw]">
             <img
               class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[26.4vw] min-[1101px]:translate-y-[.43vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
-              data-studio-field="seedJackpot" :src="studio.pages.home.fields.seedJackpot || asset('seedJackpot')"
+              v-if="findProduct('/hybrid-rice-seeds/jackpot-102')" data-studio-field="seedJackpot" :src="studio.pages.home.fields.seedJackpot || asset('seedJackpot')"
               alt="JACKPOT 102 hybrid rice seeds"
             >
             <img
               class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
-              data-studio-field="seedLav" :src="studio.pages.home.fields.seedLav || asset('seedLav')"
+              v-if="findProduct('/hybrid-rice-seeds/lav-777')" data-studio-field="seedLav" :src="studio.pages.home.fields.seedLav || asset('seedLav')"
               alt="LAV 777 hybrid rice seeds"
             >
             <img
               class="w-full object-cover object-bottom drop-shadow-[0_10px_12px_#16391d2e] min-[1101px]:h-[27vw] min-[1101px]:translate-y-[.55vw] max-[1100px]:h-[27vw]! max-[1100px]:min-h-[180px] max-[1100px]:max-h-[300px] max-[1100px]:object-contain!"
-              data-studio-field="seedLeads143" :src="studio.pages.home.fields.seedLeads143 || asset('seedLeads143')"
+              v-if="findProduct('/hybrid-rice-seeds/leads-143')" data-studio-field="seedLeads143" :src="studio.pages.home.fields.seedLeads143 || asset('seedLeads143')"
               alt="LEADS 143 hybrid rice seeds"
             >
           </div>

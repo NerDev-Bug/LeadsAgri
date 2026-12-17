@@ -71,7 +71,7 @@ function addStory() {
 function remove(index: number) {
   const item = items.value[index]
   if (!item) return
-  if (!window.confirm(`Remove “${item.card.title || 'this story'}” and its article?`)) return
+  if (!window.confirm(`Archive “${item.card.title || 'this story'}” and its article when you publish?`)) return
   items.value.splice(index, 1)
 }
 
@@ -104,8 +104,8 @@ async function publish() {
     savedAt.value = 'just now'
     push('News cards and articles published to the website.')
   }
-  catch {
-    push('Could not publish news. Please try again.', 'error')
+  catch (error) {
+    push((error as { data?: { message?: string } }).data?.message || 'Could not publish news. Please try again.', 'error')
   }
 }
 </script>

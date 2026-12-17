@@ -67,6 +67,7 @@ const editorError = ref('')
 function openAdd() {
   editingIndex.value = -1
   draft.value = {
+    id: crypto.randomUUID(),
     region: regionFilter.value || '',
     province: provinceFilter.value || '',
     city: '',
@@ -111,11 +112,11 @@ function applyDealer() {
   closeEditor()
 }
 
-function deleteDealer(dealer: Dealer) {
-  if (!window.confirm(`Remove “${dealer.name}” from the dealer directory?`)) return
+function archiveDealer(dealer: Dealer) {
+  if (!window.confirm(`Archive “${dealer.name}” when you publish?`)) return
   const index = items.value.indexOf(dealer)
   if (index >= 0) items.value.splice(index, 1)
-  push('Dealer removed from the draft. Publish to update the website.', 'info')
+  push('Publish to archive this dealer.', 'info')
 }
 
 async function publish() {
@@ -130,8 +131,8 @@ async function publish() {
     savedAt.value = 'just now'
     push('Dealer directory published to the website.')
   }
-  catch {
-    push('Could not publish dealers. Please try again.', 'error')
+  catch (error) {
+    push((error as { data?: { message?: string } }).data?.message || 'Could not publish dealers. Please try again.', 'error')
   }
 }
 </script>
@@ -139,7 +140,7 @@ async function publish() {
 <template>
   <AdminModuleShell
     title="Dealers"
-    description="Maintain the dealer directory behind Where to Buy. Search, edit, add, or remove entries, then publish."
+    description="Maintain the dealer directory behind Where to Buy. Search, edit, add, or archive entries, then publish."
     icon="pin"
   >
     <template #actions>
@@ -191,7 +192,7 @@ async function publish() {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="dealer in pageItems" :key="dealer.name + dealer.address + dealer.city">
+            <tr v-for="dealer in pageItems" :key="dealer.id || dealer.name + dealer.address + dealer.city">
               <td>
                 <strong>{{ dealer.name }}</strong>
                 <div style="margin-top: 2px; color: #6b7f72; font-size: 11.5px;">{{ dealer.address || 'No address recorded' }}</div>
@@ -204,8 +205,8 @@ async function publish() {
                   <button class="admin-btn admin-btn-ghost admin-btn-sm" type="button" @click="openEdit(dealer)">
                     Edit
                   </button>
-                  <button class="admin-btn admin-btn-danger admin-btn-icon" type="button" aria-label="Remove dealer" @click="deleteDealer(dealer)">
-                    <AdminIcon name="trash" :size="14" />
+                  <button class="admin-btn admin-btn-soft admin-btn-icon" type="button" aria-label="Archive dealer" title="Archive dealer" @click="archiveDealer(dealer)">
+                    <AdminIcon name="archive" :size="14" />
                   </button>
                 </div>
               </td>

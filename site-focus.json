@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "pages": ["home", "products", "productDetail", "news", "newsDetail", "whereToBuy", "about"],
   "home": ["hero", "search", "farmers", "dealer", "news"],
   "menu": [

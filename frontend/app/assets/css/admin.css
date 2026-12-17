@@ -779,6 +779,8 @@
 
 .admin-panel-head {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -3651,7 +3653,18 @@ button.builder-layer:active {
 
   .admin-topbar-actions {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .admin-table-toolbar .admin-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-workspace-title > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .admin-account-copy {

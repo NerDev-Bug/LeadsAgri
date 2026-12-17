@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { AdminDestination } from '~/composables/useAdminDestinations'
 
-const props = defineProps<{
-  modelValue: string
+const props = withDefaults(defineProps<{
+  modelValue?: string
   destinations: AdminDestination[]
   optional?: boolean
-}>()
+}>(), { modelValue: '' })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]

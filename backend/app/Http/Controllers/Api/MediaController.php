@@ -3,33 +3,29 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\SiteMedia;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class MediaController extends Controller
 {
-    /**
-     * Store an image uploaded from the admin app and return its public URL.
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        $file = $request->validate(['file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']])['file'];
+        $filename = SiteMedia::store($file);
+
+        return ['url' => url('/api/media/'.$filename)];
+    }
+
+    public function show(string $filename)
+    {
+        $image = DB::table('media')->where('filename', $filename)->first();
+        abort_unless($image, 404);
+
+        return response(base64_decode($image->content), 200, [
+            'Content-Type' => $image->mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
-
-        $file = $request->file('file');
-        $base = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'image';
-        $name = $base.'-'.Str::lower(Str::random(8)).'.'.$file->extension();
-        $directory = public_path('uploads/content');
-
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
-        $file->move($directory, $name);
-
-        return [
-            'url' => url('/uploads/content/'.$name),
-        ];
     }
 }

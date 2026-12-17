@@ -122,7 +122,7 @@ function choose(image: string) {
           type="button"
           @click="emit('update:modelValue', '')"
         >
-          Remove
+          Clear image
         </button>
       </div>
       <p class="admin-help">Drop an image here. Use a JPG, PNG, or WebP file under 5 MB.</p>

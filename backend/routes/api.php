@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BackupController;
 use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\WebsiteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +18,9 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
 Route::get('/content', [ContentController::class, 'publicIndex']);
+Route::get('/media/{filename}', [MediaController::class, 'show']);
+Route::post('/inquiries', [WebsiteController::class, 'inquire'])->middleware('throttle:10,1');
+Route::post('/subscriptions', [WebsiteController::class, 'subscribe'])->middleware('throttle:10,1');
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -23,6 +28,17 @@ Route::get('/user', function (Request $request) {
 
 Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/content', [ContentController::class, 'index']);
+    Route::put('/content', [ContentController::class, 'batch']);
     Route::put('/content/{key}', [ContentController::class, 'update']);
+    Route::middleware('can:manage-backups')->group(function () {
+        Route::get('/backups', [BackupController::class, 'index']);
+        Route::post('/backups', [BackupController::class, 'store'])->middleware('throttle:3,10');
+        Route::get('/backups/{name}', [BackupController::class, 'download']);
+    });
+    Route::get('/archives', [ContentController::class, 'archives']);
+    Route::post('/archives/{id}/restore', [ContentController::class, 'restore'])->whereNumber('id');
+    Route::delete('/archives/{id}', [ContentController::class, 'destroy'])->whereNumber('id');
+    Route::match(['get', 'put'], '/draft', [WebsiteController::class, 'draft']);
+    Route::get('/inbox/{type}', [WebsiteController::class, 'inbox']);
     Route::post('/media', [MediaController::class, 'store']);
 });

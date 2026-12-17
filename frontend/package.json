@@ -7,7 +7,9 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "typecheck": "vue-tsc -b --pretty false",
     "test:toolkit": "npm run build && node --test tests/toolkit.mjs",
+    "test:website": "node --test tests/website.test.mjs",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
@@ -20,7 +22,10 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@types/node": "^24.13.3",
     "@types/sortablejs": "^1.15.9",
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.1",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.11"
   }
 }

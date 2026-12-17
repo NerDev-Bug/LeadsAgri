@@ -52,9 +52,9 @@ onBeforeUnmount(() => sortable?.destroy())
         <AdminIcon name="grip" :size="18" />
       </button>
       <slot :link="link" :index="index" />
-      <button v-if="!fixed" type="button" class="admin-link-remove" :aria-label="'Remove ' + link.label" title="Remove link"
+      <button v-if="!fixed" type="button" class="admin-link-remove" :aria-label="'Archive ' + link.label" title="Archive link"
         @click="positionFor = null; emit('change', items.filter((_, i) => i !== index))">
-        <AdminIcon name="trash" :size="15" />
+        <AdminIcon name="archive" :size="15" />
       </button>
       <label v-if="positionFor === index" class="link-position">
         Move to

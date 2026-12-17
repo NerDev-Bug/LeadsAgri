@@ -9,7 +9,7 @@ const pageKey = computed<string>(() => {
 
   return Object.keys(studio.pages).find((key) => {
     const page = studio.pages[key]
-    return page.custom && page.route === route.path
+    return page?.custom && page.route === route.path
   }) || ''
 })
 

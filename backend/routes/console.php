@@ -1,8 +1,24 @@
 <?php
 
+use App\Support\DatabaseBackups;
+use App\Support\LocalDatabase;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('leads:database {action=start}', function () {
+    match ($this->argument('action')) {
+        'start' => LocalDatabase::start(),
+        'stop' => LocalDatabase::stop(),
+        default => throw new InvalidArgumentException('Choose start or stop.'),
+    };
+    $this->info($this->argument('action') === 'start' ? 'Leads database ready.' : 'Shutdown requested.');
+})->purpose('Start or cleanly stop the local Leads database on Windows');
+
+Artisan::command('leads:backup', function (DatabaseBackups $backups) {
+    $backup = $backups->create();
+    $this->info('Verified backup saved to '.$backups->path($backup['name']));
+})->purpose('Create an encrypted backup of the configured database');
