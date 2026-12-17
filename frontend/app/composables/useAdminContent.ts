@@ -27,7 +27,7 @@ export function useAdminContent() {
       ))
 
       // Keep the admin preview and public pages in sync without a reload.
-      applyContentOverrides(Object.fromEntries(entries.map(entry => [entry.key, entry.value])))
+      applyContentOverrides(Object.fromEntries(records.map(record => [record.key, record.value])))
 
       return records
     }

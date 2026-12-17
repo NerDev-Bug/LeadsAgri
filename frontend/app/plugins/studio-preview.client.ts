@@ -1,8 +1,6 @@
 import { applyContentOverrides } from '~/data/content'
 import { useShapeSelection } from '~/utils/studioShapes'
 
-const STORAGE_KEY = 'leads:studio-preview'
-
 function elementPath(scope: Element, target: Element) {
   const parts: string[] = []
   let node: Element | null = target
@@ -101,16 +99,6 @@ export default defineNuxtPlugin((nuxtApp) => {
         }
         catch (error) {
           console.error('[studio-preview] Unable to apply draft', error)
-        }
-      }
-
-      const stored = sessionStorage.getItem(STORAGE_KEY)
-      if (stored) {
-        try {
-          apply(JSON.parse(stored))
-        }
-        catch {
-          // The parent will send a fresh draft after the ready handshake.
         }
       }
 
@@ -242,6 +230,10 @@ export default defineNuxtPlugin((nuxtApp) => {
       }, true)
 
       document.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+          event.preventDefault()
+          window.parent.postMessage({ type: 'leads:save-draft', nonce: previewNonce }, window.location.origin)
+        }
         if (inspectMode && event.key === 'Escape') dismissSelection()
       })
 

@@ -2,7 +2,7 @@
 import Sortable from 'sortablejs'
 import { moveItem } from '~/utils/adminList'
 
-const props = defineProps<{ items: T[] }>()
+const props = defineProps<{ items: T[], fixed?: boolean }>()
 const emit = defineEmits<{ change: [items: T[]] }>()
 const list = ref<HTMLElement | null>(null)
 const positionFor = ref<number | null>(null)
@@ -52,7 +52,7 @@ onBeforeUnmount(() => sortable?.destroy())
         <AdminIcon name="grip" :size="18" />
       </button>
       <slot :link="link" :index="index" />
-      <button type="button" class="admin-link-remove" :aria-label="'Remove ' + link.label" title="Remove link"
+      <button v-if="!fixed" type="button" class="admin-link-remove" :aria-label="'Remove ' + link.label" title="Remove link"
         @click="positionFor = null; emit('change', items.filter((_, i) => i !== index))">
         <AdminIcon name="trash" :size="15" />
       </button>

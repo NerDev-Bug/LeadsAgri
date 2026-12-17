@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FooterLink } from '~/data/content'
 import type { AdminDestination } from '~/composables/useAdminDestinations'
+import { siteFocus } from '~/utils/siteFocus'
 
 const props = withDefaults(defineProps<{
   destinations: AdminDestination[]
@@ -34,7 +35,7 @@ function choose(to: string, index?: number) {
   <div class="admin-link-editor">
     <div class="admin-link-editor-head">
       <strong>{{ title }}</strong>
-      <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" :aria-expanded="editing === 'new'"
+      <button v-if="!siteFocus.enabled" class="admin-btn admin-btn-soft admin-btn-sm" type="button" :aria-expanded="editing === 'new'"
         @click="editing = editing === 'new' ? null : 'new'">
         <AdminIcon :name="editing === 'new' ? 'close' : 'plus'" :size="13" />
         {{ editing === 'new' ? 'Cancel' : addLabel }}
@@ -44,8 +45,9 @@ function choose(to: string, index?: number) {
       <span class="admin-label">Page to add</span>
       <AdminDestinationSelect model-value="" :destinations="destinations" @update:model-value="choose($event)" />
     </label>
+    <small v-else-if="siteFocus.enabled">Drag to reorder. Select a link to rename it.</small>
     <small v-else-if="links.length > 1">Drag a handle to move a link. Select a link to edit it.</small>
-    <AdminLinkList :items="links" @change="links = $event; editing = null">
+    <AdminLinkList :items="links" :fixed="siteFocus.enabled" @change="links = $event; editing = null">
       <template #default="{ link, index }">
         <div class="admin-link-fields">
           <button type="button" class="admin-link-name" :aria-expanded="editing === index" @click="editing = editing === index ? null : index">
@@ -53,7 +55,7 @@ function choose(to: string, index?: number) {
             <AdminIcon :name="editing === index ? 'close' : 'edit'" :size="14" />
           </button>
           <template v-if="editing === index">
-            <label class="admin-field">
+            <label v-if="!siteFocus.enabled" class="admin-field">
               <span class="admin-label">Page</span>
               <AdminDestinationSelect :model-value="link.to" :destinations="destinations" @update:model-value="choose($event, index)" />
             </label>

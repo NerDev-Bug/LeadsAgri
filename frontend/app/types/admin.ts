@@ -11,6 +11,8 @@ export interface StudioLayer {
   index: number
   label: string
   detail?: string
+  searchText?: string
+  canCopy?: boolean
   thumbnail?: string
   icon: string
   hidden?: boolean

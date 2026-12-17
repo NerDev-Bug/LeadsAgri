@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const props = withDefaults(defineProps<{
   dirty: boolean
+  dirtyLabel?: string
   saving: boolean
   savedAt?: string | null
   label?: string
@@ -15,7 +16,7 @@ defineEmits<{
 
 const status = computed(() => {
   if (props.saving) return 'Publishing changes…'
-  if (props.dirty) return 'You have unsaved changes'
+  if (props.dirty) return props.dirtyLabel || 'You have unsaved changes'
   if (props.savedAt) return `Published ${props.savedAt}`
   return 'Everything is up to date'
 })

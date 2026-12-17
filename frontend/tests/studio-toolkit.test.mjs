@@ -1,84 +1,6 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { createServer } from 'node:http'
-import { after, before, test } from 'node:test'
-import { chromium } from 'playwright'
-
-// Exercise the production editor and preview together, without a real login or database.
-let published
-const api = createServer(async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*')
-  res.setHeader('Access-Control-Allow-Credentials', 'true')
-  res.setHeader('Access-Control-Allow-Headers', 'accept, content-type, x-requested-with, x-xsrf-token')
-  res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS')
-  res.setHeader('Content-Type', 'application/json')
-  if (req.method === 'OPTIONS') return res.end()
-  if (published && req.method === 'PUT' && req.url.startsWith('/api/admin/content/')) {
-    const key = req.url.split('/').at(-1)
-    let body = ''
-    for await (const chunk of req) body += chunk
-    published[key] = JSON.parse(body).value
-    return res.end(JSON.stringify({ key, value: published[key] }))
-  }
-  if (req.method !== 'GET') return res.writeHead(405).end()
-  res.setHeader('Set-Cookie', 'XSRF-TOKEN=test; Path=/')
-  if (req.url === '/api/content') return res.end(JSON.stringify(published || {}))
-  res.end(JSON.stringify(req.url === '/api/user' ? { id: 1, name: 'Editor', is_admin: true } : {}))
-})
-let server, browser, baseURL
-
-before(async () => {
-  api.listen(0, '127.0.0.1')
-  await once(api, 'listening')
-  const apiURL = 'http://127.0.0.1:' + api.address().port
-  server = spawn(process.execPath, ['.output/server/index.mjs'], {
-    stdio: ['ignore', 'pipe', 'inherit'],
-    env: {
-      ...process.env,
-      NITRO_HOST: '127.0.0.1',
-      NITRO_PORT: '0',
-      NUXT_PUBLIC_API_BASE: apiURL,
-      NUXT_PUBLIC_SANCTUM_BASE_URL: apiURL,
-      NUXT_SANCTUM_BASE_URL: apiURL,
-    },
-  })
-  for await (const line of server.stdout) {
-    baseURL = line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
-    if (baseURL) break
-  }
-  assert.ok(baseURL, 'Nuxt did not start')
-  browser = await chromium.launch()
-})
-
-after(async () => {
-  await browser?.close()
-  server?.kill()
-  api.close()
-})
-
-async function editor(t, width = 1366, height = 768) {
-  const page = await browser.newPage({ viewport: { width, height }, hasTouch: true })
-  const errors = []
-  page.on('pageerror', error => errors.push(error.message))
-  page.on('console', msg => {
-    if (msg.type() === 'error' && msg.text().includes('Hydration')) errors.push(msg.text())
-  })
-  t.after(async () => {
-    await page.close()
-    assert.deepEqual(errors, [])
-  })
-  page.setDefaultTimeout(8000)
-  await page.goto(baseURL + '/admin/builder')
-  const frame = page.frameLocator('iframe[title="Live website editor"]')
-  await frame.locator('html.studio-inspect-on').waitFor()
-  await page.locator('.studio-preview-loading').waitFor({ state: 'hidden' })
-  await page.locator('.studio-tour').waitFor()
-  const panel = page.locator('.studio-toolkit')
-  assert.ok(await panel.isHidden())
-  const toggle = page.locator('.studio-inspect-toggle')
-  return { page, frame, panel, toggle }
-}
+import { test } from 'node:test'
+import { baseURL, browser, editor, fixture } from './studio-fixture.mjs'
 
 async function waitForStyle(page, selector, property, value) {
   await page.waitForFunction(([selector, property, value]) => {
@@ -219,8 +141,8 @@ test('No fill clears a background and text frame without fading the text', async
 })
 
 test('advance CSS rejects unsupported declarations and publishes only the selected style', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { frame, page } = await editor(t)
   await frame.locator(cropTitle).click()
   const tools = await advanceOptions(page)
@@ -244,15 +166,15 @@ test('advance CSS rejects unsupported declarations and publishes only the select
   await visitor.waitForFunction(() => getComputedStyle(document.querySelector('#solutions-by-crop h2')).color === 'rgb(18, 52, 86)')
   assert.equal(await visitor.locator(cropTitle).evaluate(el => getComputedStyle(el).borderTopWidth), '2px')
   assert.notEqual(await visitor.locator('#solutions-by-crop p').first().evaluate(el => getComputedStyle(el).color), 'rgb(18, 52, 86)')
-  const saved = Object.values(published.studio.textStyles).find(style => style.advanced?.code)
+  const saved = Object.values(fixture.published.studio.textStyles).find(style => style.advanced?.code)
   saved.advanced.code = 'color: #000000; position: fixed;'
   await visitor.reload()
   assert.notEqual(await visitor.locator(cropTitle).evaluate(el => getComputedStyle(el).color), 'rgb(0, 0, 0)')
 })
 
 test('advance animation replays, runs on visibility and hover, and respects reduced motion', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { frame, page } = await editor(t)
   const heading = frame.locator(cropTitle)
   await heading.click()
@@ -656,8 +578,8 @@ test('the phone theme drawer leaves the preview visible while changing colors', 
 })
 
 test('older layouts keep the main banner and search before the saved sections', async (t) => {
-  published = { builder: { layout: ['tips', 'solutions', 'news'] } }
-  t.after(() => { published = undefined })
+  fixture.published = { builder: { layout: ['tips', 'solutions', 'news'] } }
+  t.after(() => { fixture.published = undefined })
   const { frame } = await editor(t)
   const ids = await frame.locator('[data-studio-block]').evaluateAll(items => items.map(el => el.dataset.studioBlock))
   assert.deepEqual(ids.slice(0, 5), ['home-hero', 'home-search', 'home-tips', 'home-solutions', 'home-news'])
@@ -779,8 +701,8 @@ test('a touch drag moves just one image and keeps it within the section', async 
 })
 
 test('item positions and a moved banner reach visitors and stay inside a phone screen', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, frame } = await editor(t)
   await frame.locator('#solutions-by-crop h2').click()
   await dragItem(page, page.getByRole('button', { name: 'Move item', exact: true }), 112, -17)
@@ -929,8 +851,8 @@ test('shape controls stay outside the preview and rotation remains reachable on 
 })
 
 test('No fill keeps a border and text, supports undo, and hides editing guides from visitors', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, frame, toggle } = await editor(t, 390, 844)
   await button(page, 'Shapes').tap()
   await button(page, 'Add circle').tap()
@@ -959,7 +881,7 @@ test('No fill keeps a border and text, supports undo, and hides editing guides f
   await shape.getByText('Fresh').waitFor()
   await page.locator('.studio-tour-publish').click()
   await page.getByText('Published', { exact: true }).waitFor()
-  const [saved] = published.studio.pages.home.shapes
+  const [saved] = fixture.published.studio.pages.home.shapes
   assert.equal(saved.color, 'none')
   assert.equal(saved.opacity, 100)
   assert.equal(saved.outline, 4)
@@ -975,8 +897,8 @@ test('No fill keeps a border and text, supports undo, and hides editing guides f
 })
 
 test('drop an independent object, style it and save it without blocking visitor links', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, frame, toggle } = await editor(t)
   await button(page, 'Shapes').click()
   await dragToPage(page, button(page, 'Add circle'))
@@ -993,7 +915,7 @@ test('drop an independent object, style it and save it without blocking visitor 
   assert.equal(await shape.locator('[data-grip]').count(), 0)
   await page.locator('.studio-tour-publish').click()
   await page.getByText('Published', { exact: true }).waitFor()
-  const [saved] = published.studio.pages.home.shapes
+  const [saved] = fixture.published.studio.pages.home.shapes
   assert.equal(saved.text, 'New')
   assert.equal(saved.kind, 'circle')
   assert.equal(saved.color, '#ffffff')
@@ -1041,11 +963,11 @@ test('add a shape to the selected block from Frames on a phone and move it by to
 })
 
 test('saved spacing still applies without margin controls when resizing the banner and Search', async (t) => {
-  published = { studio: { textStyles: {
+  fixture.published = { studio: { textStyles: {
     'block::home-hero::': { margins: { top: 1 } },
     'block::home-search::': { margins: { bottom: 2 } },
   } } }
-  t.after(() => { published = undefined })
+  t.after(() => { fixture.published = undefined })
   const { page, frame } = await editor(t)
   const hero = frame.locator('#hero')
   const bar = page.locator('.studio-selection-bar')
@@ -1327,8 +1249,8 @@ test('the phone guide leaves the controls free and the gallery returns focus to 
 })
 
 test('publish a new menu page with separate heading and section styles to the in-memory API', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, frame, panel } = await editor(t)
   await button(page, 'Page blocks').click()
   await button(page.locator('.studio-layers-drawer'), 'New page').click()
@@ -1374,8 +1296,8 @@ test('publish a new menu page with separate heading and section styles to the in
 })
 
 test('publishing to the in-memory API preserves the theme, banner and homepage layout for a visitor', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, panel } = await editor(t)
   await page.locator('.studio-tour-theme').click()
   await page.getByRole('button', { name: /Harvest/ }).click()
@@ -1425,6 +1347,263 @@ async function addBlock(page, name) {
   await button(drawer, name).click()
   await page.locator('.studio-toolkit').waitFor()
 }
+
+async function reloadDraft(page) {
+  page.once('dialog', dialog => dialog.accept())
+  await page.reload()
+  const dialog = page.getByRole('dialog', { name: 'Restore unpublished changes?' })
+  await dialog.waitFor()
+  return dialog
+}
+
+test('draft recovery restores a custom page as one undo step and the save shortcut never publishes', async (t) => {
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
+  const { page, frame, panel } = await editor(t, 390, 844)
+  await button(page, 'Page blocks').tap()
+  await button(page, 'New page').tap()
+  const dialog = page.getByRole('dialog', { name: 'New page' })
+  await dialog.getByLabel('Page title').fill('Seed workshop')
+  await button(dialog, 'Create page').tap()
+  await frame.getByRole('heading', { name: 'Seed workshop' }).waitFor()
+  await frame.locator('.studio-rich-copy h2').tap()
+  await editContent(panel)
+  const title = panel.getByLabel('Title', { exact: true })
+  await title.fill('Workshop calendar')
+  await title.press('Control+s')
+  await page.getByText(/Draft saved in this tab/).waitFor()
+  await button(page, 'Dismiss message').click()
+  await button(page, 'Page blocks').press('Control+s')
+  await page.getByText(/Draft saved in this tab/).waitFor()
+  await button(page, 'Dismiss message').click()
+  await frame.getByText('Workshop calendar').waitFor()
+  await frame.locator('body').press('Meta+s')
+  await page.getByText(/Draft saved in this tab/).waitFor()
+  assert.deepEqual(fixture.published, {})
+  const restore = await reloadDraft(page)
+  assert.ok(await restore.getByText(/published site has changed/).isHidden())
+  assert.ok(await restore.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await button(restore, 'Restore draft').press('Enter')
+  await frame.getByText('Workshop calendar').waitFor()
+  assert.equal(await page.locator('.studio-preview-route').inputValue(), '/seed-workshop')
+  await button(page, 'Dismiss message').click()
+  await button(page, 'Undo').click()
+  await frame.locator('#hero').waitFor()
+  await page.locator('.studio-status').waitFor({ state: 'hidden' })
+  await button(page, 'Redo').click()
+  await page.locator('.studio-preview-route').selectOption('/seed-workshop')
+  await frame.getByText('Workshop calendar').waitFor()
+  await button(page, 'Publish').click()
+  await page.getByText('Published', { exact: true }).waitFor()
+  assert.equal(fixture.published.studio.pages['custom-seed-workshop'].structure[1].props.title, 'Workshop calendar')
+  await page.reload()
+  await frame.locator('html.studio-inspect-on').waitFor()
+  assert.ok(await page.locator('.studio-recovery').isHidden())
+})
+
+test('draft recovery warns about a changed site and asks before discarding a tab copy', async (t) => {
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
+  const { page, frame } = await editor(t)
+  await addBlock(page, 'Carousel')
+  fixture.published.homepage = { solutions: { title: 'Updated by another editor' } }
+  const restore = await reloadDraft(page)
+  await restore.getByText(/published site has changed/).waitFor()
+  await button(restore, 'Discard draft').click()
+  await page.keyboard.press('Escape')
+  await button(restore, 'Discard draft').click()
+  await button(page, 'Yes, discard').click()
+  await frame.getByText('Updated by another editor').waitFor()
+  assert.equal(await frame.locator('.block-carousel').count(), 0)
+  await page.reload()
+  await frame.locator('html.studio-inspect-on').waitFor()
+  assert.ok(await page.locator('.studio-recovery').isHidden())
+  assert.equal(fixture.published.studio, undefined)
+})
+
+test('draft recovery separates signed-in editors and ignores a damaged copy', async (t) => {
+  t.after(() => { fixture.editorId = 1 })
+  const { page, frame } = await editor(t)
+  await addBlock(page, 'Carousel')
+  await frame.locator('.block-carousel').waitFor()
+  fixture.editorId = 2
+  page.once('dialog', dialog => dialog.accept())
+  await page.reload()
+  await frame.locator('html.studio-inspect-on').waitFor()
+  assert.ok(await page.locator('.studio-recovery').isHidden())
+  assert.equal(await frame.locator('.block-carousel').count(), 0)
+  await addBlock(page, 'Button')
+  await page.evaluate(() => {
+    const key = Object.keys(sessionStorage).find(key => key.startsWith('leads:studio-draft:') && key.endsWith(':2'))
+    if (!key) throw new Error('Missing second editor draft')
+    sessionStorage.setItem(key, JSON.stringify({ state: '{}', view: 'home' }))
+  })
+  page.once('dialog', dialog => dialog.accept())
+  await page.reload()
+  await page.getByText(/saved draft could not be read/).waitFor()
+  await frame.locator('html.studio-inspect-on').waitFor()
+  fixture.editorId = 1
+  const restore = await reloadDraft(page)
+  await button(restore, 'Restore draft').click()
+  await frame.locator('.block-carousel').waitFor()
+})
+
+test('draft storage failure leaves editing, preview reload and undo available', async (t) => {
+  const { page, frame, panel } = await editor(t)
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage) throw new DOMException('No space', 'QuotaExceededError')
+      return write.call(this, key, value)
+    }
+  })
+  await addBlock(page, 'Text and image')
+  await page.getByText('Not saved', { exact: true }).waitFor()
+  await panel.getByLabel('Title', { exact: true }).fill('In memory only')
+  await page.locator('.studio-reload').click()
+  await frame.getByText('In memory only').waitFor()
+  await button(page, 'Dismiss message').click()
+  await button(page, 'Undo').click()
+  await frame.getByText('New block', { exact: true }).waitFor()
+})
+
+test('draft recovery keeps edits typed during publishing and after a failed retry', async (t) => {
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
+  const { page, frame, panel } = await editor(t)
+  await addBlock(page, 'Text and image')
+  const title = panel.getByLabel('Title', { exact: true })
+  await title.fill('Submitted copy')
+  const gate = Promise.withResolvers()
+  t.after(() => gate.resolve())
+  await page.route('**/api/admin/content/studio', async route => {
+    await gate.promise
+    await route.continue()
+  })
+  const request = page.waitForRequest(req => req.method() === 'PUT' && req.url().endsWith('/content/studio'))
+  await button(page, 'Publish').click()
+  await request
+  await title.fill('Newer draft')
+  gate.resolve()
+  await page.getByText(/Your newer edits/).waitFor()
+  assert.equal(fixture.published.studio.pages.home.structure[0].props.title, 'Submitted copy')
+  await button(page, 'Dismiss message').click()
+  await page.route('**/api/admin/content/studio', route => route.fulfill({ status: 422, json: {} }))
+  await button(page, 'Publish').click()
+  await page.getByText(/did not publish all changes/).waitFor()
+  const restore = await reloadDraft(page)
+  await button(restore, 'Restore draft').click()
+  await frame.getByText('Newer draft').waitFor()
+  assert.equal(fixture.published.studio.pages.home.structure[0].props.title, 'Submitted copy')
+})
+
+test('block search finds hidden content and keyboard placement respects homepage order on a phone', async (t) => {
+  const { page, frame, panel } = await editor(t, 320, 768)
+  const drawer = page.locator('.studio-layers-drawer')
+  await button(page, 'Page blocks').tap()
+  assert.equal(await button(drawer, 'Copy block').count(), 0)
+  await button(drawer, 'Add block').tap()
+  await drawer.getByLabel('Insert position').selectOption('home-search')
+  await button(drawer, 'Carousel').press('Enter')
+  await panel.getByLabel('Caption').fill('A new harvest')
+  await frame.getByText('A new harvest').waitFor()
+  const top = frame.locator('[data-studio-block]')
+  assert.deepEqual(await top.evaluateAll(nodes => nodes.slice(0, 4).map(el => el.dataset.studioBlockType)),
+    ['homeHero', 'homeSearch', 'carousel', 'homeSolutions'])
+  await button(page, 'Page blocks').tap()
+  const search = drawer.getByRole('searchbox', { name: 'Search page blocks' })
+  await search.fill('  HARVest ')
+  const rows = drawer.locator('.studio-layer-row')
+  assert.equal(await rows.count(), 1)
+  assert.equal(await rows.getAttribute('draggable'), 'false')
+  assert.equal(await button(drawer, 'Move block down').count(), 0)
+  await button(drawer, 'Hide block').tap()
+  await frame.locator('.block-carousel').waitFor({ state: 'detached' })
+  await search.fill('no match here')
+  await drawer.getByText(/No matching blocks/).waitFor()
+  await search.press('Escape')
+  assert.equal(await rows.count(), 10)
+  await search.fill('hidden')
+  await button(drawer, 'Copy block').press('Enter')
+  assert.ok(await button(drawer, 'Paste block').evaluate(el => el === document.activeElement))
+  for (const selector of ['.studio-layers-body', '.block-clipboard', '.studio-layer-row', '.studio-preview-head']) {
+    assert.ok(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth), selector)
+  }
+  await button(drawer, 'Clear copied block').tap()
+  assert.ok(await button(drawer, 'Paste block').isHidden())
+  await button(drawer, 'Show block').tap()
+  await frame.getByText('A new harvest').waitFor()
+  await button(drawer, 'Clear search').tap()
+  assert.equal(await rows.nth(2).getAttribute('draggable'), 'true')
+})
+
+test('block copies preserve child and block styles and shapes across pages without sharing edits', async (t) => {
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
+  const { page, frame, panel } = await editor(t)
+  await addBlock(page, 'Text and image')
+  await panel.getByLabel('Title', { exact: true }).fill('Our growers')
+  await frame.getByRole('heading', { name: 'Our growers' }).click()
+  const bar = page.locator('.studio-selection-bar')
+  await button(bar, 'Adjust').click()
+  await button(page.locator('.studio-adjust'), 'Right').click()
+  await button(bar, 'Block').click()
+  await button(page.locator('.studio-adjust'), 'Dark').click()
+  await button(page, 'Shapes').click()
+  await button(page, 'Add arch').click()
+  const rich = '[data-studio-block-type="richText"]'
+  await frame.locator(rich + ' ' + objectSelector).waitFor()
+  const drawer = page.locator('.studio-layers-drawer')
+  await button(page, 'Page blocks').click()
+  await button(drawer, 'Copy block').click()
+  await page.locator('.studio-preview-route').selectOption('/about-us')
+  await frame.locator('[data-studio-page="about"]').waitFor()
+  assert.equal(await button(drawer, 'Copy block').count(), 0)
+  await drawer.getByLabel('Insert position').selectOption('about-heading')
+  await button(drawer, 'Paste block').click()
+  await frame.locator('[data-studio-block="about-heading"] + ' + rich + ' ' + objectSelector).waitFor()
+  await waitForStyle(page, rich + ' h2', 'textAlign', 'right')
+  await waitForStyle(page, rich, 'backgroundColor', 'rgb(0, 76, 51)')
+  await button(page, 'Undo').click()
+  await frame.locator(rich).waitFor({ state: 'detached' })
+  await button(page, 'Redo').click()
+  await frame.locator(rich + ' ' + objectSelector).waitFor()
+  await button(page, 'Page blocks').click()
+  await drawer.getByLabel('Insert position').selectOption('start')
+  await button(drawer, 'Paste block').click()
+  await panel.getByLabel('Title', { exact: true }).fill('Independent copy')
+  await frame.locator(rich).first().getByText('Independent copy').waitFor()
+  await frame.locator(rich).nth(1).getByText('Our growers').waitFor()
+  const removedId = await frame.locator(rich).first().getAttribute('data-studio-block')
+  await button(panel, 'Remove block').click()
+  await frame.getByText('Independent copy').waitFor({ state: 'detached' })
+  await button(page, 'Page blocks').click()
+  await drawer.locator('.studio-layer-select').filter({ hasText: 'Our growers' }).click()
+  await editContent(panel)
+  await panel.getByLabel('Title', { exact: true }).fill('Meet our growers')
+  await button(panel, 'Duplicate').click()
+  await frame.locator(rich).nth(1).getByText('Meet our growers').waitFor()
+  await button(page, 'Publish').click()
+  await page.getByText('Published', { exact: true }).waitFor()
+  const { pages, textStyles } = fixture.published.studio
+  assert.equal(pages.home.structure[0].props.title, 'Our growers')
+  assert.equal(pages.about.structure[1].props.title, 'Meet our growers')
+  const shapes = [...pages.home.shapes, ...pages.about.shapes]
+  assert.equal(shapes.length, 3)
+  assert.equal(new Set(shapes.map(shape => shape.id)).size, 3)
+  assert.equal(new Set(shapes.map(shape => shape.blockId)).size, 3)
+  assert.ok(!Object.keys(textStyles).some(key => key.includes(removedId)))
+  for (const { blockId } of shapes) {
+    const prefix = 'block::' + blockId + '::'
+    assert.equal(textStyles[prefix].surface, 'deep')
+    assert.ok(Object.entries(textStyles).some(([key, value]) => key.startsWith(prefix) && value.align === 'right'))
+  }
+  const visitor = await browser.newPage()
+  t.after(() => visitor.close())
+  await visitor.goto(baseURL + '/about-us')
+  assert.deepEqual(await visitor.locator(rich + ' h2').allTextContents(), ['Meet our growers', 'Meet our growers'])
+  assert.equal(await visitor.locator(rich + ' [data-studio-shape]').count(), 2)
+})
 
 test('desktop stays at its original layout width with drawers open and resize grips aligned', async (t) => {
   const { page, frame, toggle } = await editor(t, 1280, 820)
@@ -1510,8 +1689,8 @@ test('clicked headings, images and buttons expose their own content fields', asy
 })
 
 test('homepage card links can share a destination without losing the crop and tip pages', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, frame, panel } = await editor(t)
   const paths = []
   for (const id of ['solutions-by-crop', 'kaagapay-tips']) {
@@ -1525,7 +1704,7 @@ test('homepage card links can share a destination without losing the crop and ti
   }
   await button(page, 'Publish').click()
   await page.getByText('Published', { exact: true }).waitFor()
-  assert.deepEqual([published.crops[0].to, published.tips[0].to], paths)
+  assert.deepEqual([fixture.published.crops[0].to, fixture.published.tips[0].to], paths)
   const visitor = await browser.newPage()
   t.after(() => visitor.close())
   await visitor.goto(baseURL)
@@ -1538,8 +1717,8 @@ test('homepage card links can share a destination without losing the crop and ti
 })
 
 test('duplicated carousels keep independent slides and publish in the reordered stack', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, frame, panel, toggle } = await editor(t)
   await page.locator('.studio-preview-route').selectOption('/about-us')
   await frame.locator('[data-studio-page="about"]').waitFor()
@@ -1592,8 +1771,8 @@ test('the phone carousel tools fit and the block list reopens the slide shown in
 })
 
 test('stack links, buttons and a carousel, edit slides, and publish to a phone visitor', async (t) => {
-  published = {}
-  t.after(() => { published = undefined })
+  fixture.published = {}
+  t.after(() => { fixture.published = undefined })
   const { page, frame, panel, toggle } = await editor(t)
   assert.equal(await button(page.locator('.studio-rail'), 'New page').count(), 0)
   await button(page, 'Page blocks').click()

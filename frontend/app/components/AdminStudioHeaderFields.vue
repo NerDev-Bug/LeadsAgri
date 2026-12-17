@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StudioHeader } from '~/data/content'
 import type { AdminDestination } from '~/composables/useAdminDestinations'
+import { siteFocus } from '~/utils/siteFocus'
 
 defineProps<{ destinations: AdminDestination[], part?: string }>()
 const header = defineModel<StudioHeader>({ required: true })
@@ -20,7 +21,7 @@ const background = defineModel<string>('background', { required: true })
     <span class="admin-label">Button text</span>
     <input v-model="header.ctaLabel" class="admin-input" type="text">
   </label>
-  <label v-if="!part || part === 'button'" class="admin-field">
+  <label v-if="!siteFocus.enabled && (!part || part === 'button')" class="admin-field">
     <span class="admin-label">Button link</span>
     <AdminDestinationSelect v-model="header.ctaTo" :destinations="destinations" />
   </label>

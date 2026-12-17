@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { asset, type HomepageSettings, type StudioTheme } from '~/data/content'
+import { asset, farmerVideos, type HomepageSettings, type StudioTheme } from '~/data/content'
+import { siteFocus } from '~/utils/siteFocus'
 import type { AdminDestination } from '~/composables/useAdminDestinations'
 
 const props = defineProps<{ section: string, destinations: AdminDestination[], part?: string, field?: string }>()
@@ -38,7 +39,7 @@ const band = computed(() => {
       <input v-model="homepage.searchPlaceholder" class="admin-input" type="text">
     </label>
     <label class="admin-field">
-      <span class="admin-label">Search help text</span>
+      <span class="admin-label">{{ siteFocus.enabled ? 'Products link text' : 'Search help text' }}</span>
       <input v-model="fields.searchHelper" class="admin-input" type="text">
     </label>
     <label class="admin-field">
@@ -92,8 +93,23 @@ const band = computed(() => {
     </label>
     <label class="admin-field">
       <span class="admin-label">Farmers button link</span>
-      <AdminDestinationSelect v-model="fields.farmersCtaUrl" :destinations="destinations" />
+      <input v-if="siteFocus.enabled" v-model="fields.farmersCtaUrl" class="admin-input" type="url">
+      <AdminDestinationSelect v-else v-model="fields.farmersCtaUrl" :destinations="destinations" />
     </label>
+    <template v-if="siteFocus.enabled && !part">
+      <details v-for="(video, index) in farmerVideos" :key="video.imageKey" class="admin-form-section">
+        <summary class="cursor-pointer text-sm font-semibold">Story {{ index + 1 }} · {{ fields[video.imageKey + 'Title'] || video.title }}</summary>
+        <AdminImageField :model-value="fields[video.imageKey] || video.image" label="Story thumbnail" @update:model-value="fields[video.imageKey] = $event" />
+        <label class="admin-field">
+          <span class="admin-label">Story title</span>
+          <input v-model="fields[video.imageKey + 'Title']" class="admin-input" :placeholder="video.title">
+        </label>
+        <label class="admin-field">
+          <span class="admin-label">Story video link</span>
+          <input v-model="fields[video.imageKey + 'Url']" class="admin-input" type="url" :placeholder="video.href">
+        </label>
+      </details>
+    </template>
   </template>
   <template v-else-if="action && section === 'news'">
     <label class="admin-field">

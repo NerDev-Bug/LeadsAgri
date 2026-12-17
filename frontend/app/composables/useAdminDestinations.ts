@@ -1,4 +1,5 @@
 import { searchIndex, studio, type StudioPage } from '~/data/content'
+import { siteFocus, visibleDestination } from '~/utils/siteFocus'
 
 export interface AdminDestination {
   label: string
@@ -35,10 +36,10 @@ export function useAdminDestinations(extra?: () => AdminDestination[], pages: ()
       ...searchIndex()
         .filter(item => item.name && /^\/(?!\/)/.test(item.to))
         .map(item => ({ label: item.name, to: item.to, group: item.type })),
-      ...siteDestinations,
+      ...(siteFocus.enabled ? siteFocus.menu : siteDestinations),
       ...(extra ? extra() : []),
     ]
 
-    return [...new Map(destinations.map(option => [option.to, option])).values()]
+    return [...new Map(destinations.filter(option => visibleDestination(option.to)).map(option => [option.to, option])).values()]
   })
 }

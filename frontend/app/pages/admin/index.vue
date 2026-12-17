@@ -3,10 +3,12 @@ import {
   builderLayout,
   catalogProducts,
   dealerList,
+  newsCards,
   logo,
   slides,
 } from '~/data/content'
 import type { AdminUser } from '~/types/admin'
+import { siteFocus } from '~/utils/siteFocus'
 
 definePageMeta({
   layout: 'admin',
@@ -45,7 +47,19 @@ const stats = computed(() => [
   { label: 'Hero slides', value: slides.length },
 ])
 
-const groups = computed(() => [
+const groups = computed(() => siteFocus.enabled ? [
+  {
+    title: 'Website content',
+    description: 'Choose an area to update its content. Open Site Studio above to edit layouts and shared styles.',
+    items: [
+      { title: 'Products', description: 'Edit product details, categories, and labels.', to: '/admin/products', icon: 'package', meta: `${catalogProducts.length} products`, tone: 'lime' as const },
+      { title: 'News', description: 'Manage news cards, images, and full articles.', to: '/admin/news', icon: 'news', meta: `${newsCards.length} stories`, tone: 'deep' as const },
+      { title: 'Dealers / Where to Buy', description: 'Update the national directory and dealer addresses.', to: '/admin/dealers', icon: 'pin', meta: `${dealerList.length} dealers`, tone: 'green' as const },
+      { title: 'About LEADS', description: 'Edit the company story, headings, and image.', to: '/admin/builder?view=about', icon: 'users', meta: 'About page', tone: 'deep' as const },
+      { title: 'Real Farmers', description: 'Edit farmer stories, photos, and links.', to: '/admin/builder?view=home&section=farmers', icon: 'slides', meta: 'Homepage', tone: 'green' as const },
+    ],
+  },
+] : [
   {
     title: 'Website studio',
     description: 'Every page, link, image, and color in one workspace.',
@@ -70,7 +84,7 @@ onMounted(async () => {
     const nextActivity: { key: string, label: string, updated: string }[] = []
 
     for (const record of records) {
-      if (!record.updated_at) continue
+      if (!record.updated_at || (siteFocus.enabled && !siteFocus.modules.includes(record.key))) continue
       nextActivity.push({
         key: record.key,
         label: labels[record.key] || record.key,
@@ -165,7 +179,7 @@ function formatDate(value: string) {
           <p>{{ group.description }}</p>
         </div>
       </div>
-      <div class="admin-module-grid">
+      <div class="admin-module-grid" :class="{ 'admin-focus-grid': siteFocus.enabled }">
         <AdminModuleCard
           v-for="item in group.items"
           :key="item.to"
@@ -223,3 +237,12 @@ function formatDate(value: string) {
     </section>
   </div>
 </template>
+
+<style scoped>
+@media (min-width: 1180px) {
+  .admin-focus-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (min-width: 940px) and (max-width: 1179px) {
+  .admin-focus-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+</style>

@@ -74,8 +74,9 @@ onUnmounted(() => {
     </button>
     <nav
       id="nav"
-      class="max-[1100px]:absolute max-[1100px]:inset-x-0 max-[1100px]:top-full max-[1100px]:z-40 max-[1100px]:flex max-[1100px]:max-h-0 max-[1100px]:flex-col max-[1100px]:items-stretch max-[1100px]:gap-0 max-[1100px]:overflow-hidden max-[1100px]:bg-white max-[1100px]:opacity-0 max-[1100px]:shadow-[0_18px_30px_#004c3324] max-[1100px]:pointer-events-none max-[1100px]:transition-[max-height,opacity] max-[1100px]:duration-300"
-      :class="open ? 'max-[1100px]:max-h-[80vh] max-[1100px]:overflow-auto max-[1100px]:py-2 max-[1100px]:pb-4 max-[1100px]:opacity-100 max-[1100px]:pointer-events-auto' : ''"
+      class="max-[1100px]:absolute max-[1100px]:inset-x-0 max-[1100px]:top-full max-[1100px]:z-40 max-[1100px]:flex max-[1100px]:flex-col max-[1100px]:items-stretch max-[1100px]:gap-0 max-[1100px]:bg-white max-[1100px]:shadow-[0_18px_30px_#004c3324] max-[1100px]:transition-[max-height,opacity] max-[1100px]:duration-300"
+      :class="open ? 'max-[1100px]:max-h-[80vh] max-[1100px]:overflow-auto max-[1100px]:py-2 max-[1100px]:pb-4'
+        : 'max-[1100px]:max-h-0 max-[1100px]:overflow-hidden max-[1100px]:opacity-0 max-[1100px]:invisible'"
       @click="close"
     >
       <NuxtLink

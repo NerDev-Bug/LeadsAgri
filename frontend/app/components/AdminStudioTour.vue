@@ -7,12 +7,12 @@ const steps = [
   { target: '.studio-preview-device', icon: 'adjust', title: 'Adjust the layout', text: 'Drag the green arrows to move an item. Drag an edge or a corner to change its size.' },
   { target: '.studio-tour-shapes', icon: 'frames', title: 'Add a shape', text: 'Select Shapes. Drag a shape to the page or select one to add it. Drag its corners to change its size.' },
   { target: '.studio-preview-device', icon: 'sparkle', title: 'Add effects', text: 'Select an item. Select Adjust, then Advance options. Try a frame, change the opacity, or play an animation.' },
-  { target: '.studio-tour-sections', icon: 'layers', title: 'Stack blocks', text: 'Open Blocks to add links, buttons, or carousels. Drag blocks or use the arrows to reorder them. Choose New page to start another page.' },
+  { target: '.studio-tour-sections', icon: 'layers', title: 'Stack blocks', text: 'Open Blocks to search this page. Choose Add block and set its position, or drag a sample onto the page. Use Copy block to reuse a design on another page.' },
   { target: '.studio-tour-theme', icon: 'palette', title: 'Change the theme', text: 'Open Theme. Choose colors and a site font for all pages.' },
   { target: '.studio-device-toggle', icon: 'mobile', title: 'Check the layout', text: 'Select a screen size. Check the text and images.' },
   { target: '.studio-inspect-toggle', icon: 'eye', title: 'Check the links', text: 'Select Preview. Test the links. Select Edit to make more changes.' },
   { target: '.studio-history-group', icon: 'undo', title: 'Correct a change', text: 'Select Undo to cancel the last change. Select Redo to apply it again.' },
-  { target: '.studio-tour-publish', icon: 'upload', title: 'Publish the changes', text: 'Check the draft. Select Publish to show the changes on the website.' },
+  { target: '.studio-tour-publish', icon: 'upload', title: 'Publish the changes', text: 'Drafts save in this tab. After a refresh, choose Restore draft to resume. Check all your edits before selecting Publish to update the website.' },
 ]
 const step = ref(0)
 const current = computed(() => steps[step.value]!)

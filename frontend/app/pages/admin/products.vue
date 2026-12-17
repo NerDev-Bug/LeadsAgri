@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { catalogProducts } from '~/data/content'
+import { catalogProducts, catalogRows } from '~/data/content'
+import { siteFocus } from '~/utils/siteFocus'
 
 definePageMeta({
   layout: 'admin',
@@ -99,20 +100,22 @@ function selectFirstFiltered() {
 async function publish() {
   for (const item of items.value) {
     const row = item.row
-    if (!row[16] || row[16].startsWith('/products/')) {
+    if (!row[16] || (!siteFocus.enabled && row[16].startsWith('/products/'))) {
       const slug = slugify(row[1] || 'new-product') || 'new-product'
       row[16] = `/products/${slug}`
     }
   }
 
   const names = items.value.map(item => item.row[1]?.trim() || '')
-  const paths = items.value.map(item => item.row[16]?.trim() || '')
+  const records = catalogRows(items.value.map(item => item.row))
+  const paths = records.map(row => row[16]?.trim() || '')
 
   if (names.some(name => !name)) {
     push('Every product needs a name before publishing.', 'error')
     return
   }
-  if (paths.some(path => !path.startsWith('/products/') && !path.startsWith('/hybrid-rice-seeds/'))) {
+  if (paths.some(path => siteFocus.enabled ? !/^\/products\/[\w-]+$/.test(path)
+    : !path.startsWith('/products/') && !path.startsWith('/hybrid-rice-seeds/'))) {
     push('Every product needs a page link. Check the product name.', 'error')
     return
   }
@@ -122,7 +125,8 @@ async function publish() {
   }
 
   try {
-    await save('products', items.value.map(item => item.row))
+    await save('products', records)
+    items.value.forEach((item, index) => { item.row[16] = paths[index]! })
     baseline.value = JSON.stringify(items.value)
     savedAt.value = 'just now'
     push('Product catalog published to the website.')

@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "pages": ["home", "products", "productDetail", "news", "newsDetail", "whereToBuy", "about"],
+  "home": ["hero", "search", "farmers", "dealer", "news"],
+  "menu": [
+    { "label": "Home", "to": "/" },
+    { "label": "Products", "to": "/products" },
+    { "label": "News", "to": "/news" },
+    { "label": "About LEADS", "to": "/about-us" },
+    { "label": "Real Farmers", "to": "/#real-farmers" },
+    { "label": "Where to Buy", "to": "/where-to-buy" }
+  ],
+  "blocks": ["pageHeading", "richText", "textLink", "button", "carousel", "ctaBand", "imageBanner", "productsCatalog", "productDetail", "newsCatalog", "newsDetail", "dealerFinder", "aboutContent"],
+  "modules": ["studio", "builder", "homepage", "hero", "footer", "products", "dealers", "news"]
+}

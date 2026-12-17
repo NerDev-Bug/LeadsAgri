@@ -1,6 +1,7 @@
 import { reactive, ref } from 'vue'
 import siteContent from './site-content.json'
 import assetMap from './asset-map.json'
+import { siteFocus, visibleDestination } from '~/utils/siteFocus'
 
 type Row = Array<string | null>
 
@@ -9,7 +10,22 @@ const header = siteContent.header as Row[]
 const pages = siteContent.pages as Record<string, Row[]>
 const videos = siteContent.videos as Row[]
 
-const products = reactive<Row[]>((siteContent.products as Row[]).map(row => [...row]))
+// The source lists the same product once per crop. Keep the first URL intact
+// for existing links and make the other crop-specific records addressable.
+export function catalogRows(source: Row[]) {
+  const firstCrop = new Map<string, string>()
+  return source.map(raw => {
+    const row = [...raw]
+    const path = row[16]
+    if (!siteFocus.enabled || !path) return row
+    const crop = (row[0] || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    if (!firstCrop.has(path)) firstCrop.set(path, crop)
+    else if (crop && firstCrop.get(path) !== crop) row[16] = path + '-' + crop
+    return row
+  })
+}
+
+const products = reactive<Row[]>(catalogRows(siteContent.products as Row[]))
 const dealerRows = reactive<Row[]>((siteContent.dealers as Row[]).map(row => [...row]))
 const cropStages = siteContent.crops as Record<string, Row[]>
 
@@ -26,7 +42,7 @@ export function asset(key: string) {
 
 export const imageLibrary = images
 
-export const defaultBuilderLayout = [
+export const defaultBuilderLayout = siteFocus.enabled ? siteFocus.home : [
   'hero',
   'search',
   'solutions',
@@ -49,7 +65,7 @@ function applyBuilderLayout(value: string[]) {
   builderLayout.splice(0, builderLayout.length, ...unique, ...missing)
 }
 
-export const nav = [
+export const nav = siteFocus.enabled ? siteFocus.menu : [
   { label: 'Home', to: '/' },
   { label: 'Solutions by Crop', to: '/#solutions-by-crop' },
   { label: 'Hybrid Rice Seeds', to: '/hybrid-rice-seeds' },
@@ -139,7 +155,7 @@ export const newsIntro = reactive({
 
 export const newsCards = reactive<CardItem[]>(home.slice(47, 50).filter(row => row[2]).map((row, index) => card(row, asset(`news${index + 1}`))))
 
-export const searchPlaceholder = ref(home[4]?.[2] || 'What do you need help with today?')
+export const searchPlaceholder = ref(siteFocus.enabled ? 'Search by product or crop' : home[4]?.[2] || 'What do you need help with today?')
 
 export interface Slide {
   image: string
@@ -207,13 +223,13 @@ export function searchIndex(): SearchHit[] {
     ...products
       .filter(row => String(row[16] || '').startsWith('/products/'))
       .map(row => ({
-        name: row[1] || '',
+        name: siteFocus.enabled && row[0] ? row[1] + ' · ' + row[0] : row[1] || '',
         description: row[10] || row[2] || '',
         to: row[16] || '/products',
         type: 'Products',
         keywords: `${row[0] || ''} ${row[2] || ''}`,
       })),
-  ]
+  ].filter(item => visibleDestination(item.to))
 }
 
 export function searchContent(query: string) {
@@ -378,7 +394,7 @@ export interface SocialLink {
 export const footerContent = reactive({
   about: 'We provide innovative agri solutions and practical support to help Filipino farmers achieve a more productive and sustainable future.',
   subscribe: 'Receive company news, farming updates, and program announcements.',
-  quickLinks: [
+  quickLinks: siteFocus.enabled ? siteFocus.menu.map(link => ({ ...link })) : [
     { label: 'Home', to: '/' },
     { label: 'Solutions by Crop', to: '/#solutions-by-crop' },
     { label: 'Hybrid Rice Seeds', to: '/hybrid-rice-seeds' },
@@ -579,7 +595,7 @@ export const studio = reactive<StudioSettings>({
   },
   header: {
     logo,
-    nav: nav.slice(0, 8),
+    nav: siteFocus.enabled ? nav.slice(0, -1) : nav.slice(0, 8),
     ctaLabel: 'Where to Buy',
     ctaTo: '/where-to-buy',
   },
@@ -624,14 +640,14 @@ export const studio = reactive<StudioSettings>({
     }),
     home: studioPage({
       fields: {
-        searchHelper: 'Search crops, products, farming tips, or solutions...',
+        searchHelper: siteFocus.enabled ? 'Browse all products' : 'Search crops, products, farming tips, or solutions...',
         popularLabel: 'Popular searches:',
         popular: 'Rice, Corn, Upland Vegetables',
         farmersCta: 'Visit our Facebook page',
         farmersCtaUrl: 'https://www.facebook.com/leadsagri/',
         viewAllNews: 'View all news',
         viewAllNewsTo: '/news',
-        seedsCtaTo: '/hybrid-rice-seeds',
+        ...(siteFocus.enabled ? {} : { seedsCtaTo: '/hybrid-rice-seeds' }),
         dealerCtaTo: '/where-to-buy',
         dealerSelect: 'Select your province or municipality',
         dealerChoose: 'Choose your location',
@@ -843,15 +859,44 @@ const builtInPageRoutes: Record<string, string> = {
 }
 
 for (const [key, route] of Object.entries(builtInPageRoutes)) {
+  if (siteFocus.enabled && !siteFocus.pages.includes(key)) {
+    delete studio.pages[key]
+    continue
+  }
   if (studio.pages[key]) studio.pages[key].route = route
+}
+
+// Old overrides and drafts must obey the same visibility rules as new content.
+function focusedPage(key: string, page: StudioPage) {
+  const structure = (page.structure ?? studio.pages[key]!.structure).filter(block => siteFocus.blocks.includes(block.type)
+    && (key !== 'home' || block.id.startsWith('focus-')))
+  const ids = new Set(structure.map(block => block.id))
+  if (key === 'home') for (const name of siteFocus.home) ids.add('home-' + name)
+  return {
+    ...page, structure, custom: false, route: builtInPageRoutes[key]!,
+    shapes: page.shapes?.filter(shape => ids.has(shape.blockId)) || [],
+  }
+}
+
+function visibleLinks(links: FooterLink[], header = false) {
+  if (!siteFocus.enabled) return links
+  const required = header ? siteFocus.menu.slice(0, -1) : siteFocus.menu
+  const remaining = new Set(required.map(item => item.to))
+  return [...links, ...required].filter(link => remaining.delete(link.to)).map(link => ({ ...link }))
 }
 
 function applyStudioSettings(value: StudioSettings) {
   if (value.theme) Object.assign(studio.theme, value.theme)
   if (value.header) {
-    const navLinks = (value.header as StudioHeader).nav
+    const navLinks = value.header.nav
     Object.assign(studio.header, value.header)
-    if (Array.isArray(navLinks)) replaceArray(studio.header.nav, navLinks)
+    if (Array.isArray(navLinks)) {
+      studio.header.nav = visibleLinks(navLinks, true)
+    }
+    if (siteFocus.enabled && studio.header.ctaTo !== '/where-to-buy') {
+      studio.header.ctaLabel = 'Where to Buy'
+      studio.header.ctaTo = '/where-to-buy'
+    }
   }
   if (value.footer) Object.assign(studio.footer, value.footer)
   if (value.textStyles) {
@@ -862,7 +907,7 @@ function applyStudioSettings(value: StudioSettings) {
   }
   if (value.pages) {
     for (const [key, page] of Object.entries(value.pages)) {
-      if (!page) continue
+      if (!page || (siteFocus.enabled && (page.custom || !siteFocus.pages.includes(key)))) continue
 
       let target = studio.pages[key]
       if (!target) {
@@ -870,8 +915,9 @@ function applyStudioSettings(value: StudioSettings) {
       }
 
       const currentFields = { ...target.fields }
-      Object.assign(target, page)
-      target.shapes = Array.isArray(page.shapes) ? page.shapes : []
+      const visible = siteFocus.enabled ? focusedPage(key, page) : page
+      Object.assign(target, visible)
+      target.shapes = Array.isArray(visible.shapes) ? visible.shapes : []
       target.fields = { ...currentFields, ...(page.fields || {}) }
       if (Array.isArray(page.blocks)) replaceArray(target.blocks, page.blocks)
     }
@@ -1011,14 +1057,19 @@ export function applyContentOverrides(overrides: Record<string, unknown>) {
   else if (studioOverride?.pages?.home) applyBuilderLayout([...builderLayout])
 
   const hero = overrides.hero as ContentOverrides['hero']
-  if (hero?.slides?.length) replaceArray(slides, hero.slides)
+  if (hero?.slides?.length) {
+    const visible = hero.slides.filter(slide => visibleDestination(slide.to))
+    if (visible.length) replaceArray(slides, visible)
+  }
 
   const homepage = overrides.homepage as ContentOverrides['homepage']
   if (homepage) {
-    if (homepage.solutions) Object.assign(solutions, homepage.solutions)
-    if (homepage.seeds) Object.assign(seedsIntro, homepage.seeds)
-    if (Array.isArray(homepage.seedCards)) replaceArray(seeds, homepage.seedCards)
-    if (homepage.tips) Object.assign(tipsIntro, homepage.tips)
+    if (!siteFocus.enabled) {
+      if (homepage.solutions) Object.assign(solutions, homepage.solutions)
+      if (homepage.seeds) Object.assign(seedsIntro, homepage.seeds)
+      if (Array.isArray(homepage.seedCards)) replaceArray(seeds, homepage.seedCards)
+      if (homepage.tips) Object.assign(tipsIntro, homepage.tips)
+    }
     if (homepage.farmers) Object.assign(farmers, homepage.farmers)
     if (homepage.dealer) Object.assign(dealerIntro, homepage.dealer)
     if (homepage.news) Object.assign(newsIntro, homepage.news)
@@ -1027,24 +1078,25 @@ export function applyContentOverrides(overrides: Record<string, unknown>) {
     }
   }
 
-  if (Array.isArray(overrides.crops)) replaceArray(crops, overrides.crops as CardItem[])
-  if (Array.isArray(overrides.tips)) replaceArray(tips, overrides.tips as CardItem[])
+  if (!siteFocus.enabled && Array.isArray(overrides.crops)) replaceArray(crops, overrides.crops as CardItem[])
+  if (!siteFocus.enabled && Array.isArray(overrides.tips)) replaceArray(tips, overrides.tips as CardItem[])
 
   const news = overrides.news as ContentOverrides['news']
   if (news) {
-    if (Array.isArray(news.cards)) replaceArray(newsCards, news.cards)
+    if (Array.isArray(news.cards)) replaceArray(newsCards, news.cards.filter(card => visibleDestination(card.to)))
     if (Array.isArray(news.articles)) {
       for (const key of Object.keys(articleOverrides)) delete articleOverrides[key]
       for (const article of news.articles) {
-        if (article.to) articleOverrides[article.to] = article
+        if (article.to && visibleDestination(article.to)) articleOverrides[article.to] = article
       }
     }
   }
 
   if (Array.isArray(overrides.products)) {
-    const rows = overrides.products as Row[]
-    replaceArray(products, rows)
-    replaceArray(catalogProducts, rows.filter(row => String(row[16] || '').startsWith('/')))
+    const rows = (overrides.products as Row[]).filter(row => !siteFocus.enabled || /^\/products\/[\w-]+$/.test(row[16] || ''))
+    const entries = catalogRows(rows)
+    replaceArray(products, entries)
+    replaceArray(catalogProducts, entries.filter(row => String(row[16] || '').startsWith('/')))
   }
 
   if (Array.isArray(overrides.dealers)) {
@@ -1064,7 +1116,7 @@ export function applyContentOverrides(overrides: Record<string, unknown>) {
   if (footer) {
     if (typeof footer.about === 'string') footerContent.about = footer.about
     if (typeof footer.subscribe === 'string') footerContent.subscribe = footer.subscribe
-    if (Array.isArray(footer.quickLinks)) replaceArray(footerContent.quickLinks, footer.quickLinks)
+    if (Array.isArray(footer.quickLinks)) replaceArray(footerContent.quickLinks, visibleLinks(footer.quickLinks))
     if (Array.isArray(footer.socials)) replaceArray(footerContent.socials, footer.socials)
   }
 }

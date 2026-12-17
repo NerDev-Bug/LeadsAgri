@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { farmerDestination } from '~/utils/siteFocus'
 import {
   asset,
   builderLayout,
@@ -149,13 +150,13 @@ const visibleSections = computed(() => {
           <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
-        <section v-else-if="key === 'farmers'" id="real-farmers" class="homecrop grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" data-studio-block="home-farmers" data-studio-block-type="homeFarmers" data-studio-block-page="home" :class="section">
+        <section v-else-if="key === 'farmers'" id="real-farmers" class="homecrop scroll-mt-24 grid-cols-[32%_68%] max-[1100px]:grid-cols-1 max-[1100px]:h-auto min-[1101px]:pb-[1vw]!" data-studio-block="home-farmers" data-studio-block-type="homeFarmers" data-studio-block-page="home" :class="section">
           <div class="farmer-copy">
             <h2 class="max-w-[500px] text-[clamp(32px,3.2vw,48px)] leading-[1.2] font-extrabold">{{ farmers.title }}</h2>
             <p class="max-w-[440px] text-[clamp(16px,1.65vw,24px)] leading-[1.3]">{{ farmers.text }}</p>
             <a
               class="mt-6 inline-flex items-center gap-3 rounded-tl-[18px] rounded-br-[18px] bg-[#08733e] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#07552e]"
-              :href="studio.pages.home.fields.farmersCtaUrl"
+              :href="farmerDestination(studio.pages.home.fields.farmersCtaUrl)"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -183,11 +184,11 @@ const visibleSections = computed(() => {
             <a
               v-for="video in displayedFarmerVideos"
               :key="video.href"
-              :class="[card, 'group max-[860px]:snap-start']"
-              :href="video.href"
+              :class="[card, 'relative group max-[860px]:snap-start']"
+              :href="farmerDestination(studio.pages.home.fields[video.imageKey + 'Url']) || video.href"
               target="_blank"
               rel="noopener noreferrer"
-              :aria-label="video.title"
+              :aria-label="studio.pages.home.fields[video.imageKey + 'Title'] || video.title"
             >
               <img
                 class="videothumb block! w-full! h-auto! aspect-[9/16]! object-cover! transition duration-300 group-hover:brightness-105"
@@ -195,6 +196,10 @@ const visibleSections = computed(() => {
                 alt=""
                 aria-hidden="true"
               >
+              <span
+                v-if="studio.pages.home.fields[video.imageKey + 'Title']"
+                class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-2 pt-6 pb-3 text-sm font-semibold text-white"
+              >{{ studio.pages.home.fields[video.imageKey + 'Title'] }}</span>
             </a>
             </div>
             <button

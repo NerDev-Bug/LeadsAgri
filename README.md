@@ -113,7 +113,7 @@ cd frontend
 npm run dev
 ```
 
-The homepage requests `GET /api/health` and shows whether the API responded with `{ "status": "ok" }`.
+The website loads published content from `GET /api/content`. When the API is unavailable, Nuxt uses the content bundled with the current build.
 
 ## Admin Content Studio
 
@@ -137,15 +137,27 @@ ADMIN_PASSWORD=LeadsAgri2026!
 
 Change `ADMIN_PASSWORD` before using this outside local development. `database/seeders/DatabaseSeeder.php` also calls the admin seeder, so `php artisan db:seed` creates both the example user and the administrator.
 
-The Content Studio is centered on one **Site Studio** module, plus focused catalog data modules:
+### Temporary five-area site
+
+The dashboard currently opens these five editors. **Open Site Studio** provides the page layout, theme, navigation and preview controls.
 
 | Module | Edits |
 | --- | --- |
-| Site Studio | Page layouts, text, images, buttons, links, carousels, navigation, footer, colors, and typography. |
-| Products | Product names, categories, labels, descriptions, agronomic notes, and links. |
-| Dealers | The national dealer directory with search, pagination, add/edit/remove. |
+| [Products](http://localhost:3000/admin/products) | Product names, crops, categories, labels and details. The first occurrence keeps the original URL. Other crops sharing that URL get a crop suffix. |
+| [News](http://localhost:3000/admin/news) | Story cards, images and full articles. |
+| [Dealers / Where to Buy](http://localhost:3000/admin/dealers) | Dealer names, locations and addresses. |
+| [About LEADS](http://localhost:3000/admin/builder?view=about) | Page heading, company story and image. |
+| [Real Farmers](http://localhost:3000/admin/builder?view=home&section=farmers) | Homepage introduction, button, story thumbnails, titles and video links. Open each story to edit it. |
 
-Open [Site Studio](http://localhost:3000/admin/builder) and choose a page from the list. It includes the homepage, product pages, crop pages, articles, forms, and custom pages. The guide opens on your first visit. Select **Guide** to open it again.
+The homepage combines an About banner, product search, Real Farmers, Where to Buy and News. The Real Farmers link opens `/#real-farmers`. The header and footer links can be renamed and reordered. Separate Hybrid Rice Seeds pages, crop guides, tips, campaigns, contact, careers, standalone search and custom pages are temporarily unavailable. Creating pages and editing the newsletter are disabled. Instructions below for those features apply to the full site.
+
+#### Activate or restore the full site
+
+The repository's [site-focus.json](site-focus.json) controls both applications. Keep this file one level above the Laravel and Nuxt directories. Set `enabled` to `true` for the five areas or `false` for the full site. Rebuild the frontend with `npm run build` and refresh Laravel configuration with `php artisan config:clear` or rebuild its configuration cache. Restart both applications together. For deployments replace the previous static output and purge any cached pages, API responses and removed assets. A development server is intended for local use only.
+
+The restricted version inherits filtered published content until each module is saved. Site Studio, homepage, layout, banner, footer and products save to separate `focus:` records. Restoring the full site uses the original versions of these modules. The focused edits remain available when re-enabled. News and dealer updates are shared. Neither switch deletes database records or revokes existing direct URLs to separately uploaded files under `backend/public/uploads`. Review uploaded files separately when restricting access to previously published media.
+
+Open [Site Studio](http://localhost:3000/admin/builder) and choose a page from the list. The guide opens on your first visit. Select **Guide** to open it again.
 
 ### Edit a page in Site Studio
 
@@ -155,11 +167,23 @@ Open [Site Studio](http://localhost:3000/admin/builder) and choose a page from t
 4. Select **Preview** to follow links and test the page. Switch between desktop, tablet, and phone. Opening a panel scales the desktop preview to keep the same layout. Select **Edit** to resume editing.
 5. Use **Undo** and **Redo** to review changes. Select **Publish** to make the draft visible to visitors.
 
-#### Stack blocks and create pages
+#### Save and recover a draft
 
-Open **Blocks** to see the current page in reading order. Drag a row or use its arrows to move a block. Select a hidden row to edit it, then use **Show block** when it is ready.
+Site Studio automatically saves unpublished edits for your account in the current browser tab. **Ctrl+S** or **Cmd+S** saves a copy immediately, including when you are typing in a field or working in the preview. Only **Publish** sends your changes to the website.
 
-Choose **Add block**. Select a sample to append it or drag it to the line between existing blocks. For a new page, choose **Blocks** → **New page**, enter a title, check the address, and choose the first block below the title. Optionally check **Add this page to the menu**. Select **Create page**.
+- **Reload** refreshes the preview and keeps your draft. After refreshing the browser or reopening Site Studio in the same tab, choose **Restore draft** to resume or **Discard draft** to keep the published version. You can undo a restore in one step.
+- If Site Studio reports a newer published version, review the whole draft before publishing. Restoring opens the saved snapshot and does not merge changes from other editors.
+- Keep the tab open until you publish. Closing the tab or clearing browser storage can remove the copy. If you see **Not saved**, keep the editor open and retry saving. Edits made during a publish remain in the draft.
+
+#### Find, place and reuse blocks
+
+Open **Blocks** to see the current page in reading order. Search by block name, heading, caption or other block text. Search for `hidden` to find hidden blocks. Press **Escape** to clear the search. Drag a row or use its arrows to reorder the full list. Select a hidden row to edit it, then use **Show block** when it is ready.
+
+Choose **Add block**. Use **Position** to insert at the start, after a specific block, or at the end of the page. Select a sample to insert it there. You can also drag a sample directly to a line on the page.
+
+Use **Copy block** beside a text and image block, text link, button, carousel, message band or image banner. Switch pages if needed, then open **Blocks**, choose **Position** and select **Paste block**. Each copy has its own text, styles, slides and shapes. A hidden block stays hidden when copied. The copied item is available until you clear it, copy another block or leave the editor. Page headings, built-in homepage sections and page-specific tools such as the product catalog stay on their original pages.
+
+For a new page, choose **Blocks** → **New page**, enter a title, check the address, and choose the first block below the title. Optionally check **Add this page to the menu**. Select **Create page**.
 
 | Block | How to edit it |
 | --- | --- |
@@ -228,8 +252,6 @@ Check the page on a phone and a desktop before you publish. Use **Preview** to t
 4. Drag the handle beside a link to move it. You can also select the handle to choose a position.
 5. Select **Preview** to check the menu.
 
-**Reload** refreshes the preview and keeps the draft. If you leave the editor or refresh the browser, you lose unpublished changes.
-
 Published content is stored in the `site_contents` table and exposed through `GET /api/content`. The Nuxt app loads those overrides at startup, resets to the bundled defaults per server request, and falls back to `frontend/app/data/site-content.json` when the API is unavailable. Admin image uploads are written to `backend/public/uploads/content`.
 
 ## API routes
@@ -250,7 +272,7 @@ CORS allows `http://localhost:3000` with credentials. `bootstrap/app.php` calls 
 
 ## Useful checks
 
-Run the Site Studio toolkit tests from the repository root. The tests build Nuxt and launch Chromium with a local API fixture. The publish test stores data in memory. Install Chromium once per Playwright version.
+Run the Site Studio toolkit tests from the repository root. The command builds the active configuration and runs its Chromium suite using an in-memory API. The five-area suite tests navigation, blocked routes, catalog details, editor recovery and publishing. The full-site suite exercises the complete toolkit when `enabled` is false. Install Chromium once per Playwright version.
 
 ```powershell
 cd frontend

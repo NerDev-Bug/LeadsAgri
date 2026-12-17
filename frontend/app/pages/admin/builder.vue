@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import type { StudioDrag, StudioLayer } from '~/types/admin'
 import { carouselSlides } from '~/utils/studioCarousel'
+import { applyBlockCopy, captureBlock, removeBlockStyles, type BlockCopy } from '~/utils/studioBlockCopy'
 import { moveItem } from '~/utils/adminList'
 import type { ShapeBox } from '~/utils/studioShapes'
 import { studioSelector } from '~/utils/studioStyles'
+import { farmerDestination, siteFocus } from '~/utils/siteFocus'
 import {
   asset,
   banners,
   builderLayout,
+  catalogProducts,
   crops,
   dealerIntro,
   defaultBuilderLayout,
@@ -96,7 +99,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   productDetail: {
     key: 'productDetail',
     label: 'Product detail',
-    route: '/products/frontier-200-od',
+    route: catalogProducts.find(row => row[16]?.startsWith('/products/'))?.[16] || '/products/frontier-200-od',
     icon: 'package',
     description: 'Labels shown on every product detail page.',
     advancedTo: '/admin/products',
@@ -227,7 +230,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   newsDetail: {
     key: 'newsDetail',
     label: 'News article',
-    route: '/news/bida-kasaka-dealers-day-brings-leads-agri-and-visayas-dealers-together',
+    route: newsCards[0]?.to || '/news/bida-kasaka-dealers-day-brings-leads-agri-and-visayas-dealers-together',
     icon: 'news',
     description: 'Labels shared by news article pages.',
     fields: [
@@ -336,7 +339,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   },
 }
 
-const pageSchemaList = Object.values(pageSchemas)
+const pageSchemaList = Object.values(pageSchemas).filter(page => !siteFocus.enabled || siteFocus.pages.includes(page.key))
 
 const themeGroups = [
   { key: 'palette', label: 'Colors and backgrounds', description: 'Main colors and page background.', icon: 'sparkle' },
@@ -455,8 +458,8 @@ const blockDefinitions: Record<string, StudioBlockDefinition> = Object.fromEntri
 )
 
 const homeBlockDefinitions: Record<string, { label: string, description: string, icon: string, key: string }> = {
-  homeHero: { label: 'Main banner', description: 'The slides on the homepage.', icon: 'slides', key: 'hero' },
-  homeSearch: { label: 'Search', description: 'Search help, suggestions, and popular searches.', icon: 'search', key: 'search' },
+  homeHero: { label: siteFocus.enabled ? 'About LEADS banner' : 'Main banner', description: 'The slides on the homepage.', icon: 'slides', key: 'hero' },
+  homeSearch: { label: siteFocus.enabled ? 'Product search' : 'Search', description: 'Search help, suggestions, and popular searches.', icon: 'search', key: 'search' },
   homeSolutions: { label: 'Crop Solutions', description: 'The crop selection block.', icon: 'sprout', key: 'solutions' },
   homeSeeds: { label: 'Hybrid Rice Seeds', description: 'The seed variety block.', icon: 'package', key: 'seeds' },
   homeTips: { label: 'Kaagapay Tips', description: 'The knowledge cards block.', icon: 'bulb', key: 'tips' },
@@ -482,15 +485,15 @@ const defaultBlockProps: Record<string, Record<string, unknown>> = {
   button: { ctaLabel: 'Find a dealer', ctaTo: '/where-to-buy' },
   carousel: {
     slides: [
-      { image: '/leads/rice.webp', alt: 'Rice', title: 'Rice', caption: '', ctaLabel: 'Explore rice solutions', ctaTo: '/solutions-by-crop/rice' },
-      { image: '/leads/corn.webp', alt: 'Corn', title: 'Corn', caption: '', ctaLabel: 'Explore corn solutions', ctaTo: '/solutions-by-crop/corn' },
+      { image: '/leads/rice.webp', alt: 'Rice', title: 'Rice', caption: '', ctaLabel: siteFocus.enabled ? 'Browse products' : 'Explore rice solutions', ctaTo: siteFocus.enabled ? '/products' : '/solutions-by-crop/rice' },
+      { image: '/leads/corn.webp', alt: 'Corn', title: 'Corn', caption: '', ctaLabel: siteFocus.enabled ? 'Browse products' : 'Explore corn solutions', ctaTo: siteFocus.enabled ? '/products' : '/solutions-by-crop/corn' },
     ],
   },
   ctaBand: {
     title: 'Ready to grow with LEADS Agri?',
     text: 'Add a short message here.',
-    ctaLabel: 'Contact Us',
-    ctaTo: '/contact-us',
+    ctaLabel: siteFocus.enabled ? 'Find a dealer' : 'Contact Us',
+    ctaTo: siteFocus.enabled ? '/where-to-buy' : '/contact-us',
     backgroundImage: '',
   },
   imageBanner: {
@@ -525,13 +528,21 @@ const route = useRoute()
 const requestedView = String(route.query.view || '')
 const initialView = requestedView === 'home'
   || requestedView === 'theme'
-  || Boolean(pageSchemas[requestedView])
-  || Boolean(studio.pages[requestedView]?.custom)
+  || pageSchemaList.some(page => page.key === requestedView)
+  || (!siteFocus.enabled && Boolean(studio.pages[requestedView]?.custom))
   ? requestedView
   : 'home'
 const activeView = ref(initialView)
 const themeFocus = ref('palette')
-const selectedKey = ref('hero')
+const selectedKey = ref(route.query.section === 'farmers' ? 'farmers' : 'hero')
+const cardEditor = computed(() => {
+  if (siteFocus.enabled) return
+  switch (selectedKey.value) {
+    case 'solutions': return { to: '/admin/crops', label: crops.length + ' crop cards' }
+    case 'seeds': return { to: '/admin/homepage', label: seeds.length + ' seed cards' }
+    case 'tips': return { to: '/admin/tips', label: tips.length + ' tip cards' }
+  }
+})
 const draggingIndex = ref<number | null>(null)
 const dragOverIndex = ref<number | null>(null)
 const endDropActive = ref(false)
@@ -575,7 +586,7 @@ const studioForm = ref({
 })
 
 const customPageSchemas = computed<StudioPageSchema[]>(() => Object.entries(studioForm.value.pages)
-  .filter(([, page]) => page.custom)
+  .filter(([, page]) => !siteFocus.enabled && page.custom)
   .map(([key, page]) => ({
     key,
     label: page.title || 'Untitled page',
@@ -599,15 +610,29 @@ const pageOrder = computed(() => onHome.value ? layout.value : activeStructure.v
 const selectedStructureBlock = computed(() => activeStructure.value.find(block => block.id === selectedStructureBlockId.value) || null)
 const selectedBlockDefinition = computed(() => selectedStructureBlock.value ? blockDefinitions[selectedStructureBlock.value.type] : null)
 
-function addStructureBlock(type: string, slot = pageOrder.value.length) {
+const copiedBlock = shallowRef<BlockCopy | null>(null)
+
+function copyBlock(id: string) {
+  const block = activeStructure.value.find(item => item.id === id)
+  if (!activePage.value || !block || !starterSections.some(item => item.type === block.type)) return
+  copiedBlock.value = captureBlock(block, activePage.value, studioForm.value.textStyles)
+}
+
+function pasteBlock(slot: number) {
+  const copy = copiedBlock.value
+  if (copy) addStructureBlock(copy.block.type, slot, copy)
+}
+
+function addStructureBlock(type: string, slot = pageOrder.value.length, copy?: BlockCopy) {
   const page = activePage.value
   const definition = blockDefinitions[type]
   if (!page || !definition) return
 
   if (!page.structure) page.structure = []
 
-  const block: StudioPageBlock = {
-    id: `${type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+  const id = `${siteFocus.enabled ? 'focus-' : ''}${type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  const block = copy ? applyBlockCopy(copy, id, page, studioForm.value.textStyles) : {
+    id,
     type,
     hidden: false,
     props: clone(defaultBlockProps[type] || {}),
@@ -624,7 +649,10 @@ function removeStructureBlock(index: number) {
   const page = activePage.value
   if (!page?.structure) return
   const [removed] = page.structure.splice(index, 1)
-  if (removed) page.shapes = page.shapes.filter(shape => shape.blockId !== removed.id)
+  if (removed) {
+    page.shapes = page.shapes.filter(shape => shape.blockId !== removed.id)
+    removeBlockStyles(studioForm.value.textStyles, removed.id)
+  }
   if (onHome.value && removed) layout.value = layout.value.filter(id => id !== removed.id)
   if (removed?.id === selectedStructureBlockId.value) {
     selectedStructureBlockId.value = null
@@ -665,7 +693,7 @@ const selected = computed(() => {
     return {
       key: 'footer',
       label: 'Bottom bar',
-      description: 'Shared text and newsletter at the bottom of every page.',
+      description: 'Company information and links at the bottom of every page.',
       icon: 'footer',
     }
   }
@@ -674,19 +702,18 @@ const selected = computed(() => {
   return sectionMeta[selectedKey.value] || homeBlockDefinitions.homeSearch
 })
 
-function snapshot() {
-  return JSON.stringify({
-    layout: layout.value,
-    slides: slides.value,
-    cards: cards.value,
-    homepage: homepage.value,
-    footer: footer.value,
-    studio: studioForm.value,
-  })
-}
+const snapshot = computed(() => JSON.stringify({
+  layout: layout.value,
+  slides: slides.value,
+  cards: cards.value,
+  homepage: homepage.value,
+  footer: footer.value,
+  studio: studioForm.value,
+}))
 
-const baseline = ref(snapshot())
-const dirty = computed(() => snapshot() !== baseline.value)
+const baseline = ref(snapshot.value)
+const dirty = computed(() => snapshot.value !== baseline.value)
+const { recovery, savedInTab, saveDraft, discardCopy } = useStudioDraft(snapshot, baseline, activeView)
 
 const history = ref<string[]>([baseline.value])
 const historyIndex = ref(0)
@@ -695,7 +722,7 @@ let historyTimer: ReturnType<typeof setTimeout> | undefined
 let editingField: Element | null = null
 let suppressHistory = false
 
-const pendingEdit = computed(() => snapshot() !== history.value[historyIndex.value])
+const pendingEdit = computed(() => snapshot.value !== history.value[historyIndex.value])
 const canUndo = computed(() => historyIndex.value > 0 || pendingEdit.value)
 const canRedo = computed(() => !pendingEdit.value && historyIndex.value < history.value.length - 1)
 
@@ -738,6 +765,7 @@ function restoreHistory(state: string) {
 
   layout.value = data.layout
   slides.value = data.slides
+  if (!slides.value[slideIndex.value]) slideIndex.value = 0
   cards.value = data.cards
   homepage.value = data.homepage
   footer.value = data.footer
@@ -751,10 +779,23 @@ function restoreHistory(state: string) {
   nextTick(() => { suppressHistory = false })
 }
 
+function restoreDraft() {
+  const copy = recovery.value
+  if (!copy) return
+  recovery.value = null
+  pushHistory(copy.state)
+  restoreHistory(copy.state)
+  if (Object.hasOwn(studioForm.value.pages, copy.view) || (!previewOpen.value && copy.view === 'theme')) {
+    activeView.value = copy.view
+  }
+  if (previewOpen.value) refreshPreview()
+  push('Draft restored. Undo returns to the published version.', 'info')
+}
+
 function undo() {
   if (!canUndo.value) return
   if (historyTimer) clearTimeout(historyTimer)
-  if (pendingEdit.value) pushHistory(snapshot())
+  if (pendingEdit.value) pushHistory(snapshot.value)
   historyIndex.value -= 1
   restoreHistory(history.value[historyIndex.value])
 }
@@ -766,34 +807,23 @@ function redo() {
   restoreHistory(history.value[historyIndex.value])
 }
 
-function duplicateStructureBlock(block: StudioPageBlock) {
-  const page = activePage.value
-  if (!page?.structure) return
-  const index = page.structure.indexOf(block)
-  if (index < 0) return
-
-  const copy: StudioPageBlock = {
-    id: `${block.type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    type: block.type,
-    hidden: false,
-    props: clone(block.props),
-  }
-
-  page.structure.splice(index + 1, 0, copy)
-  const shapes = page.shapes.filter(shape => shape.blockId === block.id)
-  page.shapes.push(...shapes.map(shape => ({ ...shape, id: crypto.randomUUID(), blockId: copy.id })))
-  if (onHome.value) layout.value.splice(layout.value.indexOf(block.id) + 1, 0, copy.id)
-  selectedStructureBlockId.value = copy.id
-}
-
 function duplicateInspectBlock() {
-  if (!inspectBlock.value) return
-  duplicateStructureBlock(inspectBlock.value)
+  const page = activePage.value
+  const block = inspectBlock.value
+  if (!page || !block || activeIndex.value < 0) return
+  const copy = captureBlock(block, page, studioForm.value.textStyles)
+  addStructureBlock(block.type, activeIndex.value + 1, copy)
   closeInspectToolkit()
 }
 
 function onStudioKeydown(event: KeyboardEvent) {
-  if (newPageOpen.value || document.querySelector('.admin-image-gallery-backdrop')) return
+  const mod = event.ctrlKey || event.metaKey
+  if (mod && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    saveDraft(true)
+    return
+  }
+  if (recovery.value || newPageOpen.value || document.querySelector('.admin-image-gallery-backdrop')) return
   if (event.key === 'Escape' && tourOpen.value) {
     dismissTour()
     return
@@ -807,7 +837,6 @@ function onStudioKeydown(event: KeyboardEvent) {
   if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
 
   if (selectedShape.value) shapeTools.keydown(event)
-  const mod = event.ctrlKey || event.metaKey
   if (mod && event.key.toLowerCase() === 'z') {
     event.preventDefault()
     if (event.shiftKey) redo()
@@ -817,11 +846,6 @@ function onStudioKeydown(event: KeyboardEvent) {
   if (mod && event.key.toLowerCase() === 'y') {
     event.preventDefault()
     redo()
-    return
-  }
-  if (mod && event.key.toLowerCase() === 's') {
-    event.preventDefault()
-    publish()
     return
   }
 }
@@ -1120,7 +1144,13 @@ const layerRows = computed<StudioLayer[]>(() => {
     type: block.type,
     index,
     label: blockLabel(block.type),
-    detail: String(block.props.title || block.props.ctaLabel || block.props.alt || block.props.body || ''),
+    detail: String(block.props.title || block.props.ctaLabel || block.props.alt || block.props.body
+      || carouselSlides(block.props.slides)[0]?.title || (block.type === 'pageHeading' && activePage.value?.title) || ''),
+    searchText: [
+      ...Object.values(block.props).filter(value => typeof value === 'string'),
+      ...carouselSlides(block.props.slides).flatMap(slide => [slide.title, slide.caption, slide.alt, slide.ctaLabel]),
+    ].join(' '),
+    canCopy: starterSections.some(item => item.type === block.type),
     thumbnail: String(block.props.image || block.props.backgroundImage || carouselSlides(block.props.slides)[0]?.image
       || (block.type === 'pageHeading' && activePage.value?.backgroundImage) || ''),
     icon: blockIcon(block.type),
@@ -1133,9 +1163,11 @@ const layerRows = computed<StudioLayer[]>(() => {
     tips: cards.value.tips[0]?.image, digisaka: studioForm.value.theme.digisakaBand,
     farmers: farmerVideos[0]?.image, dealer: asset('map'), news: newsCards[0]?.image,
   }
-  const rows = Object.entries(homeBlockDefinitions).map(([type, item]) => ({
+  const rows = Object.entries(homeBlockDefinitions).filter(([, item]) => layout.value.includes(item.key)).map(([type, item]) => ({
     type, id: 'home-' + item.key, icon: item.icon, label: item.label,
     thumbnail: images[item.key],
+    searchText: item.key === 'hero' ? slides.value.map(slide => slide.title).join(' ')
+      : item.key === 'search' ? homepage.value.searchPlaceholder : Object.values(previewCopy(item.key)).join(' '),
     index: layout.value.indexOf(item.key),
   }))
   const extras = activeStructure.value.map(block => section(block, layout.value.indexOf(block.id)))
@@ -1379,6 +1411,7 @@ const newPageAddress = computed(() => {
 })
 
 function openNewPage() {
+  if (siteFocus.enabled) return
   newPageTitle.value = ''
   newPageError.value = ''
   newPageSection.value = 'richText'
@@ -1469,6 +1502,7 @@ function deleteCustomPage() {
 
   studioForm.value.header.nav = studioForm.value.header.nav.filter(link => link.to !== page.route)
   footer.value.quickLinks = footer.value.quickLinks.filter(link => link.to !== page.route)
+  for (const block of page.structure) removeBlockStyles(studioForm.value.textStyles, block.id)
   delete studioForm.value.pages[activeView.value]
   activeView.value = 'home'
   selectedStructureBlockId.value = null
@@ -1490,15 +1524,13 @@ function buildStudioPayload(): StudioSettings {
 }
 
 function buildDraftPayload() {
+  const { farmers, dealer, news, searchPlaceholder } = homepage.value
   return {
     builder: { layout: [...layout.value] },
     hero: { slides: clone(slides.value) },
-    crops: clone(cards.value.crops),
-    tips: clone(cards.value.tips),
-    homepage: {
-      ...clone(homepage.value),
-      seedCards: clone(seeds),
-    },
+    ...(siteFocus.enabled ? {} : { crops: clone(cards.value.crops), tips: clone(cards.value.tips) }),
+    homepage: siteFocus.enabled ? clone({ farmers, dealer, news, searchPlaceholder })
+      : { ...clone(homepage.value), seedCards: clone(seeds) },
     footer: {
       about: footer.value.about,
       subscribe: footer.value.subscribe,
@@ -1518,11 +1550,6 @@ function buildPreviewSrc() {
   params.set('studioNonce', String(previewNonce.value))
   if (activePage.value?.custom) params.set('previewPage', activeView.value)
   return `${path}?${params.toString()}`
-}
-
-function storePreviewDraft() {
-  if (!import.meta.client) return
-  sessionStorage.setItem('leads:studio-preview', JSON.stringify(buildDraftPayload()))
 }
 
 function sendPreviewDraft() {
@@ -1551,11 +1578,12 @@ function closePreview() {
 }
 
 function confirmLeave() {
-  return !dirty.value || window.confirm('If you leave, you will lose the draft. Leave the editor?')
+  return !dirty.value || window.confirm(savedInTab.value
+    ? 'Leave the editor? You can restore the draft if you return in this tab.'
+    : 'If you leave, you will lose the draft. Leave the editor?')
 }
 
-// The exit animation starts after confirmation. Other links and browser
-// navigation must ask before the current draft is discarded, too.
+// The exit animation starts after confirmation. Also cover links and browser navigation.
 onBeforeRouteLeave(() => studioClosing.value || confirmLeave())
 
 function warnBeforeUnload(event: BeforeUnloadEvent) {
@@ -1580,7 +1608,6 @@ function refreshPreview() {
   endVisualDrag()
   closeInspectToolkit()
   if (previewStallTimer) clearTimeout(previewStallTimer)
-  storePreviewDraft()
   previewReady.value = false
   previewStalled.value = false
   previewLoading.value = true
@@ -1593,6 +1620,7 @@ function onPreviewMessage(event: MessageEvent) {
   const data = event.data as { type?: string, nonce?: string, pageKey?: string, payload?: InspectTarget, id?: string, box?: ShapeBox } | null
   if (!data || (data.nonce || '') !== String(previewNonce.value)) return
 
+  if (data.type === 'leads:save-draft') saveDraft(true)
   if (data.type === 'leads:preview-page' && data.pageKey && studioForm.value.pages[data.pageKey]) {
     if (activeView.value === data.pageKey) return
     closeInspectToolkit()
@@ -1655,9 +1683,8 @@ watch(inspectMode, (enabled) => {
   sendInspectMode()
 })
 
-watch(() => JSON.stringify(buildDraftPayload()), () => {
+watch(snapshot, () => {
   if (!previewOpen.value) return
-  storePreviewDraft()
   if (previewTimer) clearTimeout(previewTimer)
   if (selectedShape.value || (inspectTarget.value && inspector.value !== 'content')) sendPreviewDraft()
   else previewTimer = setTimeout(sendPreviewDraft, 180)
@@ -1680,7 +1707,9 @@ onMounted(() => {
   // Studio entry opens the immersive live website by default.
   if (!route.query.view) {
     openPreview()
-    try { tourOpen.value = !localStorage.getItem(tourKey) } catch { tourOpen.value = true }
+    if (!recovery.value) {
+      try { tourOpen.value = !localStorage.getItem(tourKey) } catch { tourOpen.value = true }
+    }
   }
 })
 
@@ -1734,6 +1763,13 @@ function resetOrder() {
 }
 
 async function publish() {
+  if (saving.value || recovery.value) return
+  const fields = studioForm.value.pages.home!.fields
+  if (siteFocus.enabled && [fields.farmersCtaUrl, ...farmerVideos.map(video => fields[video.imageKey + 'Url'])]
+    .some(link => link && !farmerDestination(link))) {
+    push('Use a complete HTTPS link for each farmer story and the farmers button.', 'error')
+    return
+  }
   if (studioForm.value.header.nav.some(link => !link.label.trim() || !link.to.trim())) {
     push('Every navigation link needs a label and a destination.', 'error')
     return
@@ -1752,7 +1788,7 @@ async function publish() {
   try {
     const payload = buildDraftPayload()
 
-    const submitted = snapshot()
+    const submitted = snapshot.value
     const entries = Object.entries(payload).filter(([key, value]) => {
       if (key === 'hero') return JSON.stringify(slides.value) !== JSON.stringify(publishedSlides)
       if (key === 'crops' || key === 'tips') return JSON.stringify(value) !== JSON.stringify(key === 'crops' ? crops : tips)
@@ -1762,7 +1798,8 @@ async function publish() {
 
     baseline.value = submitted
     savedAt.value = 'just now'
-    push('The website shows your changes.')
+    if (dirty.value) push('Published. Your newer edits are still in the draft.', 'info')
+    else push('The website shows your changes.')
   }
   catch {
     push('The site did not publish all changes. Check the connection. Try again.', 'error')
@@ -1831,7 +1868,7 @@ async function publish() {
         </div>
 
         <div class="builder-layer-list">
-          <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openNewPage">
+          <button v-if="!siteFocus.enabled" class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openNewPage">
             <AdminIcon name="pageAdd" :size="14" /> New page
           </button>
           <div
@@ -2080,16 +2117,8 @@ async function publish() {
           <template v-else-if="sectionMeta[selectedKey]">
             <AdminStudioHomeFields :section="selectedKey" v-model="homepage" v-model:fields="studioForm.pages.home.fields"
               v-model:theme="studioForm.theme" :destinations="linkDestinations" />
-            <NuxtLink v-if="selectedKey === 'solutions'" class="builder-advanced-link" to="/admin/crops">
-              Edit {{ crops.length }} crop cards
-              <AdminIcon name="external" :size="13" />
-            </NuxtLink>
-            <NuxtLink v-else-if="selectedKey === 'seeds'" class="builder-advanced-link" to="/admin/homepage">
-              Edit {{ seeds.length }} seed cards
-              <AdminIcon name="external" :size="13" />
-            </NuxtLink>
-            <NuxtLink v-else-if="selectedKey === 'tips'" class="builder-advanced-link" to="/admin/tips">
-              Edit {{ tips.length }} tip cards
+            <NuxtLink v-if="cardEditor" class="builder-advanced-link" :to="cardEditor.to">
+              Edit {{ cardEditor.label }}
               <AdminIcon name="external" :size="13" />
             </NuxtLink>
             <NuxtLink v-else-if="selectedKey === 'dealer'" class="builder-advanced-link" to="/admin/dealers">
@@ -2175,7 +2204,7 @@ async function publish() {
               >
                 <h3>Growing together with Filipino farmers.</h3>
                 <p>Check the text and button colors on this background.</p>
-                <span class="builder-theme-mini-btn" :style="{ backgroundColor: studioForm.theme.accent }">Explore solutions ›</span>
+                <span class="builder-theme-mini-btn" :style="{ backgroundColor: studioForm.theme.accent }">Browse products ›</span>
               </div>
               <div class="builder-theme-mini-pagehead" :style="{ backgroundColor: studioForm.theme.soft }">
                 <h3 :style="{ color: studioForm.theme.heading }">Page heading</h3>
@@ -2242,15 +2271,15 @@ async function publish() {
                 <span class="admin-label">Social heading</span>
                 <input v-model="studioForm.footer.connectLabel" class="admin-input" type="text">
               </label>
-              <label class="admin-field">
+              <label v-if="!siteFocus.enabled" class="admin-field">
                 <span class="admin-label">Subscribe heading</span>
                 <input v-model="studioForm.footer.subscribeLabel" class="admin-input" type="text">
               </label>
-              <label class="admin-field">
+              <label v-if="!siteFocus.enabled" class="admin-field">
                 <span class="admin-label">Email hint</span>
                 <input v-model="studioForm.footer.emailPlaceholder" class="admin-input" type="text">
               </label>
-              <label class="admin-field">
+              <label v-if="!siteFocus.enabled" class="admin-field">
                 <span class="admin-label">Subscribe message</span>
                 <input v-model="studioForm.footer.subscribeNote" class="admin-input" type="text">
               </label>
@@ -2264,10 +2293,10 @@ async function publish() {
             <div class="builder-inspector-group">
               <h3>Block images</h3>
               <p class="group-hint">These images show behind homepage blocks.</p>
-              <AdminImageField v-model="studioForm.theme.seedBand" label="Hybrid Rice Seeds band" />
-              <AdminImageField v-model="studioForm.theme.tipsBand" label="Kaagapay Tips band" />
+              <AdminImageField v-if="!siteFocus.enabled" v-model="studioForm.theme.seedBand" label="Hybrid Rice Seeds band" />
+              <AdminImageField v-if="!siteFocus.enabled" v-model="studioForm.theme.tipsBand" label="Kaagapay Tips band" />
               <AdminImageField v-model="studioForm.theme.dealerBand" label="Where to Buy band" />
-              <AdminImageField v-model="studioForm.theme.digisakaBand" label="Digisaka banner" />
+              <AdminImageField v-if="!siteFocus.enabled" v-model="studioForm.theme.digisakaBand" label="Digisaka banner" />
             </div>
           </template>
         </div>
@@ -2388,7 +2417,7 @@ async function publish() {
           <template v-else>
             <div class="builder-inspector-group">
               <h3>Page blocks</h3>
-              <button class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openNewPage">
+              <button v-if="!siteFocus.enabled" class="admin-btn admin-btn-soft admin-btn-sm" type="button" @click="openNewPage">
                 <AdminIcon name="pageAdd" :size="14" /> New page
               </button>
               <p class="group-hint">Drag a block to move it. Select Live preview to check the page.</p>
@@ -2521,6 +2550,9 @@ async function publish() {
       </form>
     </dialog>
 
+    <AdminStudioRecovery v-if="recovery" :saved-at="recovery.savedAt" :changed="recovery.baseline !== baseline"
+      @restore="restoreDraft" @discard="discardCopy" />
+
     <div v-if="previewOpen" class="studio-preview-backdrop is-full-view" :class="{ 'is-closing': studioClosing }" @click.self="closePreview">
       <div class="studio-preview-modal is-full-view" role="region" aria-label="Page editor">
         <div class="studio-preview-head">
@@ -2547,8 +2579,10 @@ async function publish() {
               <span class="studio-mode" :class="{ 'is-editing': inspectMode }" role="status">
                 {{ inspectMode ? 'Edit mode on' : 'Preview mode' }}
               </span>
-              <span v-if="dirty || savedAt" class="studio-status" :class="{ 'is-draft': dirty }" role="status">
-                {{ dirty ? 'Draft' : 'Published' }}
+              <span v-if="dirty || savedAt" class="studio-status" :class="{ 'is-draft': dirty }" role="status"
+                :title="dirty && savedInTab ? 'Draft saved in this tab only' : undefined">
+                <template v-if="dirty && savedInTab"><span>Draft</span> saved in tab</template>
+                <template v-else>{{ dirty ? 'Not saved' : 'Published' }}</template>
               </span>
             </div>
             <div class="studio-history-group">
@@ -2639,7 +2673,9 @@ async function publish() {
             </div>
             <template v-else>
               <AdminStudioSections
-                :key="activeView" :rows="layerRows" :options="paletteForPage(activeView)" :drag="drag"
+                :key="activeView" :rows="layerRows" :options="paletteForPage(activeView)" :drag="drag" :selected-id="inspectTarget?.blockId"
+                :copied-label="copiedBlock ? blockLabel(copiedBlock.block.type) : ''"
+                @copy="copyBlock" @paste="pasteBlock" @clear-copy="copiedBlock = null"
                 @new-page="openNewPageFromStudio" @select="focusBlockOnSite" @add="addStructureBlock" @move="moveLayer" @toggle="toggleLayer"
                 @drag="startVisualDrag" @drop="drop" @end="endVisualDrag"
               />
@@ -2888,6 +2924,7 @@ async function publish() {
       :dirty="dirty"
       :saving="saving"
       :saved-at="savedAt"
+      :dirty-label="savedInTab ? 'Draft saved in this tab only' : 'Draft not saved'"
       label="Publish site"
       @save="publish"
     >

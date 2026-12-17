@@ -62,7 +62,7 @@ async function publish() {
       <div class="admin-panel-head">
         <div>
           <h2>Brand copy</h2>
-          <p>Short text shown in the footer brand and newsletter columns.</p>
+          <p>Update the company information shown below the footer logo.</p>
         </div>
         <AdminIcon name="footer" :size="17" style="color: #71906f;" />
       </div>

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { asset, footerContent, studio } from '~/data/content'
+import { siteFocus } from '~/utils/siteFocus'
 
 const email = ref('')
 const note = ref('')
 
-const linkColumns = computed(() => [
-  footerContent.quickLinks.slice(0, 5),
-  footerContent.quickLinks.slice(5),
-])
+const linkColumns = computed(() => {
+  const links = footerContent.quickLinks
+  const middle = Math.ceil(links.length / 2)
+  return [links.slice(0, middle), links.slice(middle)]
+})
 const socials = computed(() => footerContent.socials)
 
 // The wave is drawn above the flat green and the green starts just below the
@@ -88,7 +90,7 @@ function subscribe() {
           </div>
         </div>
 
-        <div class="w-[210px] max-w-full shrink">
+        <div v-if="!siteFocus.enabled" class="w-[210px] max-w-full shrink">
           <h2 class="m-0 text-[13px] leading-tight font-semibold whitespace-nowrap text-white">{{ studio.footer.subscribeLabel }}</h2>
           <p class="mt-1 mb-0 text-[11px] leading-snug text-[#d7f0e2]">{{ footerContent.subscribe }}</p>
           <form class="mt-2 flex h-[34px] w-full min-w-0 items-center rounded-full bg-white pr-[3px] pl-3.5" @submit.prevent="subscribe">
