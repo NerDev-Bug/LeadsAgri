@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { crops, setHomeCardLink, type CardItem } from '~/data/content'
+import { clone } from '~/utils/clone'
 
 definePageMeta({
   layout: 'admin',
@@ -9,32 +10,26 @@ definePageMeta({
 useHead({ title: 'Crop Solutions | LEADS Agri Content Studio' })
 
 const { save, saving } = useAdminContent()
-const { push } = useAdminToast()
 
-const items = ref<CardItem[]>(JSON.parse(JSON.stringify(crops)))
+const items = ref<CardItem[]>(clone(crops))
 const cropDestinations = useAdminDestinations(() => items.value.map(item => ({
   label: item.title || 'Crop page',
   to: item.to,
 })))
-const baseline = ref(JSON.stringify(items.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
+const { dirty, savedAt, history, markPublished } = useModuleEdits(items, saving)
+const runPublish = useAdminPublish(markPublished)
 
 async function publish() {
-  try {
-    await save('crops', items.value)
-    baseline.value = JSON.stringify(items.value)
-    savedAt.value = 'just now'
-    push('Crop cards published to the website.')
-  }
-  catch {
-    push('Could not publish crop cards. Please try again.', 'error')
-  }
+  await runPublish(() => save('crops', items.value), {
+    success: 'Crop cards published to the website.',
+    failure: 'Could not publish crop cards. Please try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="Crop Solutions"
     description="Edit the homepage cards and their links. Each crop keeps its own page with stage-by-stage guidance."
     icon="sprout"
@@ -52,8 +47,8 @@ async function publish() {
       unless the crop-stage data has been updated as well.
     </div>
 
-    <div class="admin-repeat-list">
-      <article v-for="(item, index) in items" :key="item.title + index" class="admin-repeat-card">
+    <AdminRecordList noun="crop" :labels="items.map(item => item.title)">
+      <article v-for="(item, index) in items" :key="index" class="admin-repeat-card">
         <header class="admin-repeat-head">
           <div class="admin-repeat-title">
             <span class="admin-order-badge">{{ index + 1 }}</span>
@@ -76,6 +71,11 @@ async function publish() {
             </label>
 
             <label class="admin-field">
+                <span class="admin-label">Homepage card title</span>
+                <input v-model="item.homeTitle" class="admin-input" :placeholder="item.title">
+              </label>
+
+              <label class="admin-field">
               <span class="admin-label">Text</span>
               <textarea v-model="item.text" class="admin-textarea" />
             </label>
@@ -90,8 +90,8 @@ async function publish() {
           <AdminImageField v-model="item.image" label="Crop image" />
         </div>
       </article>
-    </div>
+    </AdminRecordList>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish crop cards" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish crop cards" @save="publish" />
   </AdminModuleShell>
 </template>

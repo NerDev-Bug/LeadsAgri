@@ -40,7 +40,7 @@ const grouped = computed(() => {
         <summary class="bg-[#eaf3e5] p-4 font-bold">{{ stage }}</summary>
         <p>{{ group.summary }}</p>
         <div class="grid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-          <NuxtLink v-for="item in group.products" :key="item.name + item.to" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="item.to">
+          <NuxtLink v-for="item in group.products" :key="item.name + item.to" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" v-bind="studioRecordLink(pageKey, block.id, item.to)">
             <div class="inside">
               <small>{{ item.category }}</small>
               <h3>{{ item.name }}</h3>

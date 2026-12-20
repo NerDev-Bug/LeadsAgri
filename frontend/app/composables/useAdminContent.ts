@@ -1,6 +1,6 @@
 import { applyContentOverrides } from '~/data/content'
 
-export interface ContentRecord {
+interface ContentRecord {
   key: string
   value: unknown
   updated_at: string | null
@@ -8,7 +8,7 @@ export interface ContentRecord {
   cropNotes?: unknown
 }
 
-export interface ContentEntry {
+interface ContentEntry {
   originalPaths?: string[]
   notes?: string[][][]
   key: string
@@ -49,9 +49,5 @@ export function useAdminContent() {
     return record
   }
 
-  async function index() {
-    return await client<ContentRecord[]>('/api/admin/content')
-  }
-
-  return { save, saveMany, index, saving }
+  return { save, saveMany, saving }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { catalogProducts, cropNotes } from '~/data/content'
 import { siteFocus } from '~/utils/siteFocus'
+import { slugify } from '~/utils/slug'
 
 definePageMeta({
   layout: 'admin',
@@ -33,9 +34,8 @@ const items = ref<ProductDraft[]>(catalogProducts.map(row => ({
   row: normalizeRow(row),
 })))
 
-const baseline = ref(JSON.stringify(items.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
+const { dirty, savedAt, history, markPublished } = useModuleEdits(items, saving)
+const runPublish = useAdminPublish(markPublished)
 
 const selectedUid = ref<number | null>(items.value[0]?.uid ?? null)
 const selected = computed(() => items.value.find(item => item.uid === selectedUid.value) || null)
@@ -62,9 +62,9 @@ const filtered = computed(() => {
   })
 })
 
-function slugify(value: string) {
-  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-}
+watch(items, () => {
+  if (!selected.value) selectedUid.value = filtered.value[0]?.uid ?? items.value[0]?.uid ?? null
+})
 
 function applyNameToPath() {
   if (!selected.value) return
@@ -133,24 +133,22 @@ async function publish() {
     return
   }
 
-  try {
+  await runPublish(async () => {
     await save('products', records, {
       originalPaths: items.value.map(item => item.originalPath),
       notes: items.value.map(item => item.notes),
     })
     items.value.forEach((item, index) => { item.originalPath = paths[index]! })
-    baseline.value = JSON.stringify(items.value)
-    savedAt.value = 'just now'
-    push('Product catalog published to the website.')
-  }
-  catch (error) {
-    push((error as { data?: { message?: string } }).data?.message || 'Could not publish products. Please try again.', 'error')
-  }
+  }, {
+    success: 'Product catalog published to the website.',
+    failure: 'Could not publish products. Please try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="Products"
     description="Manage the product catalog. Changes appear across search, crop-stage recommendations, and product pages."
     icon="package"
@@ -349,6 +347,6 @@ async function publish() {
       </section>
     </div>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish products" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish products" @save="publish" />
   </AdminModuleShell>
 </template>

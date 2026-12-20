@@ -1,269 +1,95 @@
 <script setup lang="ts">
-import {
-  builderLayout,
-  catalogProducts,
-  dealerList,
-  newsCards,
-  logo,
-  slides,
-} from '~/data/content'
-import type { AdminUser } from '~/types/admin'
-import { siteFocus } from '~/utils/siteFocus'
+import { studio } from '~/data/content'
+import { isDetailPage } from '~/composables/useAdminDestinations'
 
-definePageMeta({
-  layout: 'admin',
-  middleware: 'admin',
+definePageMeta({ layout: 'admin', middleware: 'admin' })
+useHead({ title: 'Dashboard · LEADS Agri' })
+
+const { catalog, tools } = useAdminModules()
+const counts = computed(() => {
+  const keys = Object.keys(studio.pages)
+  const templates = keys.filter(isDetailPage).length
+  return { pages: keys.length - templates, templates }
 })
-
-useHead({ title: 'Content Studio | LEADS Agri' })
-
-const { user, logout } = useSanctumAuth<AdminUser>()
-const { index } = useAdminContent()
-
-const activity = ref<{ key: string, label: string, updated: string }[]>([])
-
-const labels: Record<string, string> = {
-  builder: 'Homepage layout',
-  studio: 'Site theme & pages',
-  hero: 'Hero slides',
-  homepage: 'Homepage blocks',
-  crops: 'Crop solutions',
-  tips: 'Kaagapay Tips',
-  news: 'News & articles',
-  products: 'Products',
-  dealers: 'Dealers',
-  footer: 'Footer',
-}
-
-const initials = computed(() => {
-  const name = user.value?.name || 'Admin'
-  return name.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join('')
-})
-
-const stats = computed(() => [
-  { label: 'Blocks', value: builderLayout.length },
-  { label: 'Products', value: catalogProducts.length },
-  { label: 'Dealers', value: dealerList.length },
-  { label: 'Hero slides', value: slides.length },
-])
-
-const groups = computed(() => siteFocus.enabled ? [
-  {
-    title: 'Website content',
-    description: 'Choose an area to update its content. Open Site Studio above to edit layouts and shared styles.',
-    items: [
-      { title: 'Products', description: 'Edit product details, categories, and labels.', to: '/admin/products', icon: 'package', meta: `${catalogProducts.length} products`, tone: 'lime' as const },
-      { title: 'News', description: 'Manage news cards, images, and full articles.', to: '/admin/news', icon: 'news', meta: `${newsCards.length} stories`, tone: 'deep' as const },
-      { title: 'Dealers / Where to Buy', description: 'Update the national directory and dealer addresses.', to: '/admin/dealers', icon: 'pin', meta: `${dealerList.length} dealers`, tone: 'green' as const },
-      { title: 'About LEADS', description: 'Edit the company story, headings, and image.', to: '/admin/builder?view=about', icon: 'users', meta: 'About page', tone: 'deep' as const },
-      { title: 'Real Farmers', description: 'Edit farmer stories, photos, and links.', to: '/admin/builder?view=home&section=farmers', icon: 'slides', meta: 'Homepage', tone: 'green' as const },
-    ],
-  },
-] : [
-  {
-    title: 'Website studio',
-    description: 'Every page, link, image, and color in one workspace.',
-    items: [
-      { title: 'Site Studio', description: 'Drag-and-drop homepage layout plus editors for every route.', to: '/admin/builder', icon: 'layout', meta: 'All pages', tone: 'green' as const },
-      { title: 'Colors and Text', description: 'Colors, images, menu links, and text on all pages.', to: '/admin/builder?view=theme', icon: 'sparkle', meta: 'All pages', tone: 'deep' as const },
-      { title: 'About LEADS', description: 'Edit the company story and artwork.', to: '/admin/builder?view=about', icon: 'users', meta: 'About page', tone: 'deep' as const },
-      { title: 'Real Farmers', description: 'Edit farmer videos, titles, and photos.', to: '/admin/builder?view=home&section=farmers', icon: 'slides', meta: 'Homepage', tone: 'green' as const },
-    ],
-  },
-  {
-    title: 'Product catalog',
-    description: 'The searchable agricultural catalog and dealer network.',
-    items: [
-      { title: 'Products', description: 'Crop solutions, product details, labels, and links.', to: '/admin/products', icon: 'package', meta: `${catalogProducts.length} products`, tone: 'lime' as const },
-      { title: 'News', description: 'Edit news cards, images, and articles.', to: '/admin/news', icon: 'news', meta: 'Newsroom', tone: 'deep' as const },
-      { title: 'Dealers', description: 'The national dealer directory used by Where to Buy.', to: '/admin/dealers', icon: 'pin', meta: `${dealerList.length} dealers`, tone: 'green' as const },
-    ],
-  },
-  {
-    title: 'Homepage and guides',
-    description: 'Manage individual sections and the guidance visitors see.',
-    items: [
-      { title: 'Banners', description: 'Edit the main slideshow.', to: '/admin/hero', icon: 'slides', meta: 'Homepage', tone: 'green' as const },
-      { title: 'Homepage', description: 'Update section copy and calls to action.', to: '/admin/homepage', icon: 'home', meta: 'Sections', tone: 'deep' as const },
-      { title: 'Crop solutions', description: 'Edit crop cards and destinations.', to: '/admin/crops', icon: 'sprout', meta: 'Guides', tone: 'lime' as const },
-      { title: 'Kaagapay Tips', description: 'Manage farming tips and images.', to: '/admin/tips', icon: 'bulb', meta: 'Guides', tone: 'green' as const },
-      { title: 'Footer', description: 'Update quick links, text, and social media.', to: '/admin/footer', icon: 'footer', meta: 'All pages', tone: 'deep' as const },
-      { title: 'Inbox', description: 'Review inquiries and newsletter signups.', to: '/admin/inbox', icon: 'mail', meta: 'Visitors', tone: 'green' as const },
-    ],
-  },
-])
-
-onMounted(async () => {
-  try {
-    const records = await index()
-    const nextActivity: { key: string, label: string, updated: string }[] = []
-
-    for (const record of records) {
-      if (!record.updated_at || (siteFocus.enabled && !siteFocus.modules.includes(record.key))) continue
-      nextActivity.push({
-        key: record.key,
-        label: labels[record.key] || record.key,
-        updated: record.updated_at,
-      })
-    }
-
-    activity.value = nextActivity.sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 5)
-  }
-  catch {
-    // The dashboard still works without publishing metadata.
-  }
-})
-
-function formatDate(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-
-  return date.toLocaleString('en-PH', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
 </script>
 
 <template>
-  <div class="admin-container">
-    <header class="admin-topbar">
-      <div class="admin-brandline">
-        <img :src="logo" alt="LEADS Agri">
-        <span class="admin-brand-badge">
-          <AdminIcon name="sparkle" :size="12" />
-          Content Studio
-        </span>
+  <AdminWorkspace>
+    <main class="overview">
+      <div class="site-banner">
+        <img src="/leads/banner-1.webp" alt="" />
+        <div class="site-info">
+          <h2>LEADS Agri website</h2>
+          <p>{{ counts.pages }} pages <span>·</span> {{ counts.templates }} templates</p>
+          <NuxtLink to="/admin/builder" class="open-editor"><AdminIcon name="layout" :size="16" />Open site editor</NuxtLink>
+        </div>
       </div>
 
-      <div class="admin-topbar-actions">
-        <NuxtLink class="admin-btn admin-btn-ghost admin-btn-sm" to="/" target="_blank">
-          View website
-          <AdminIcon name="external" :size="14" />
+      <h2>Content overview</h2>
+      <div class="catalog-links">
+        <NuxtLink v-for="item in catalog" :key="item.to" :to="item.to" class="catalog-link">
+          <span class="tile-symbol"><AdminIcon :name="item.icon" :size="19" /></span>
+          <span class="tile-data">{{ item.title }}<strong>{{ item.count }}</strong></span>
+          <AdminIcon name="chevronRight" :size="16" />
         </NuxtLink>
-        <NuxtLink class="admin-btn admin-btn-soft admin-btn-sm" to="/admin/archive">
-          <AdminIcon name="archive" :size="15" /> Archive
+      </div>
+
+      <h2>Site management</h2>
+      <div class="tool-links">
+        <NuxtLink v-for="item in tools" :key="item.to" :to="item.to" class="tool-link">
+          <AdminIcon :name="item.icon" :size="18" />
+          <span><strong>{{ item.title }}</strong>{{ item.description }}</span>
+          <AdminIcon name="chevronRight" :size="16" />
         </NuxtLink>
-        <NuxtLink v-if="user?.is_superadmin" class="admin-btn admin-btn-soft admin-btn-sm" to="/admin/backups">
-          <AdminIcon name="database" :size="15" /> Backups
-        </NuxtLink>
-        <div class="admin-account">
-          <span class="admin-avatar">{{ initials }}</span>
-          <span class="admin-account-copy">
-            <span class="admin-account-name">{{ user?.name }}</span>
-            <span class="admin-account-role">{{ user?.is_superadmin ? 'Superadmin' : 'Administrator' }}</span>
-          </span>
-          <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" aria-label="Sign out" title="Sign out" @click="logout()">
-            <AdminIcon name="logout" :size="16" />
-          </button>
-        </div>
       </div>
-    </header>
-
-    <section class="admin-hub-intro">
-      <div class="admin-hero-card">
-        <div class="admin-eyebrow">
-          <AdminIcon name="shield" :size="13" />
-          Publishing dashboard
-        </div>
-        <h1>Welcome back.</h1>
-        <p>
-          Pick a module to update the website. Everything you publish here is reflected on the public pages
-          without rebuilding the site.
-        </p>
-        <div class="admin-hero-actions">
-          <NuxtLink class="admin-btn admin-btn-soft" to="/">
-            <AdminIcon name="external" :size="15" />
-            Open live site
-          </NuxtLink>
-          <NuxtLink class="admin-btn admin-btn-ghost" to="/admin/builder">
-            <AdminIcon name="layout" :size="15" />
-            Open Site Studio
-          </NuxtLink>
-        </div>
-      </div>
-
-      <div class="admin-stat-grid">
-        <div v-for="stat in stats" :key="stat.label" class="admin-stat-card">
-          <strong>{{ stat.value }}</strong>
-          <span>{{ stat.label }}</span>
-        </div>
-      </div>
-    </section>
-
-    <section v-for="group in groups" :key="group.title" class="admin-module-group">
-      <div class="admin-group-heading">
-        <div>
-          <h2>{{ group.title }}</h2>
-          <p>{{ group.description }}</p>
-        </div>
-      </div>
-      <div class="admin-module-grid" :class="{ 'admin-focus-grid': siteFocus.enabled }">
-        <AdminModuleCard
-          v-for="item in group.items"
-          :key="item.to"
-          :title="item.title"
-          :description="item.description"
-          :to="item.to"
-          :icon="item.icon"
-          :meta="item.meta"
-          :tone="item.tone"
-        />
-      </div>
-    </section>
-
-    <section class="admin-module-group">
-      <div class="admin-grid-2" style="align-items: start;">
-        <div class="admin-panel">
-          <div class="admin-panel-head">
-            <div>
-              <h2>Recent publishing activity</h2>
-              <p>Latest modules saved from the studio.</p>
-            </div>
-            <AdminIcon name="refresh" :size="16" style="color: #71906f;" />
-          </div>
-          <div class="admin-panel-body">
-            <div v-if="activity.length" class="admin-recent">
-              <div v-for="item in activity" :key="item.key" class="admin-recent-row">
-                <strong>{{ item.label }}</strong>
-                <span>{{ formatDate(item.updated) }}</span>
-              </div>
-            </div>
-            <p v-else class="admin-help" style="margin: 0;">
-              No published overrides yet. The website is currently using the bundled content defaults.
-            </p>
-          </div>
-        </div>
-
-        <div class="admin-panel">
-          <div class="admin-panel-head">
-            <div>
-              <h2>Publishing checklist</h2>
-              <p>A quick sanity check before going live.</p>
-            </div>
-            <AdminIcon name="check" :size="16" style="color: #3c9b5c;" />
-          </div>
-          <div class="admin-panel-body">
-            <ul class="admin-help" style="display: grid; gap: 9px; margin: 0; padding-left: 18px;">
-              <li>Preview the public page after editing a module.</li>
-              <li>Keep product claims aligned with approved labels.</li>
-              <li>Check dealer addresses against the approved list.</li>
-              <li>Use short titles and button text that farmers can understand.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
+    </main>
+  </AdminWorkspace>
 </template>
 
 <style scoped>
-@media (min-width: 1180px) {
-  .admin-focus-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+main.overview { margin-inline: auto; padding: clamp(24px,3vw,46px) clamp(18px,4vw,66px) 46px; max-width: 1240px; }
+.overview h2 { color: #172c21; margin: 0; letter-spacing: -.035em; font-weight: 650; line-height: 1.25; }
+.overview > h2 { margin: 30px 0 13px; font-size: 17px; letter-spacing: -.02em; }
+.site-banner { overflow: hidden; position: relative; isolation: isolate; border-radius: 14px; background: #e8f3e9; }
+.site-banner img,.site-banner::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.site-banner img { object-fit: cover; object-position: 77% 44%; }
+.site-banner::after { content: ''; background: linear-gradient(90deg,#ecf6ed 0%,#ecf6edf5 21%,#ecf6ed00 52%); }
+.site-info { padding: clamp(24px,3.4vw,44px); }
+.site-info h2 { font-size: clamp(22px,2.1vw,30px); color: #003f2b; }
+.site-info p { color: #3c5748; font-size: 14px; margin: 6px 0 23px; }
+.site-info p span { margin: 0 5px; }
+.open-editor { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 16px; background: #066b43; color: white; font-weight: 600; border-radius: 8px; }
+.open-editor:hover { background: #004c33; }
+.catalog-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.catalog-link,.tool-link { display: flex; align-items: center; gap: 15px; padding: 20px; color: #56695e; }
+.catalog-link,.tool-links { border: 1px solid #dfe7e1; border-radius: 12px; }
+.tile-symbol { display: grid; place-items: center; flex: none; width: 40px; height: 40px; background: #e8f5ec; color: #00683c; border-radius: 10px; }
+.catalog-link:nth-child(2) .tile-symbol { background: #fff4cf; color: #805809; }
+.catalog-link:nth-child(3) .tile-symbol { background: #eff5de; color: #4b661c; }
+.catalog-link > svg,.tool-link > svg:last-child { margin-left: auto; color: #68776e; }
+.catalog-link strong { display: block; font-size: 23px; line-height: 1.25; font-weight: 650; color: #182e22; }
+.tool-links { overflow: hidden; }
+.tool-link { padding-block: 15px; }
+.tool-link + .tool-link { border-top: 1px solid #e5ebe7; }
+.tool-link strong { display: block; font-size: 14px; font-weight: 600; color: #1d3126; margin-bottom: 2px; }
+.tool-link svg,.catalog-link svg { flex-shrink: 0; }
+.catalog-link:hover,.tool-link:hover { background: #f5f9f6; }
+.overview a:focus-visible { outline: 2px solid #08733e; outline-offset: -3px; }
+.overview .open-editor:focus-visible { outline-color: white; }
+@media(max-width:740px) {
+  .catalog-links { grid-template-columns: 1fr; gap: 8px; }
+  .catalog-link,.tool-link { padding: 14px; gap: 12px; }
+  .tile-data { display: flex; align-items: center; flex: 1; justify-content: space-between; }
+  .catalog-link strong { font-size: 18px; }
+  .tile-symbol { width: 32px; height: 32px; }
+  .site-banner::after { background: linear-gradient(90deg,#ecf6ed 0%,#ecf6edf5 27%,#ecf6ed00 64%); }
 }
-@media (min-width: 940px) and (max-width: 1179px) {
-  .admin-focus-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media(max-width:560px) {
+  .overview > h2 { margin-top: 24px; }
+  .site-banner img { position: static; display: block; height: auto; aspect-ratio: 2.8; }
+  .site-banner::after { display: none; }
+  .site-info { padding: 17px 18px 19px; }
+  .site-info p { margin: 3px 0 14px; font-size: 13px; }
+  .open-editor { width: 100%; justify-content: center; }
 }
 </style>

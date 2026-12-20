@@ -55,7 +55,7 @@ useHead({ title: computed(() => `${page.title} | LEADS Agri`) })
         </button>
       </div>
       <div v-if="results.length" class="grid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-        <NuxtLink v-for="item in results" :key="item.type + item.to + item.name" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="item.to">
+        <NuxtLink v-for="item in results" :key="item.type + item.to + item.name" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" v-bind="studioRecordLink(pageKey, block.id, item.to)">
           <div class="inside">
             <small>{{ item.type }}</small>
             <h3>{{ item.name }}</h3>

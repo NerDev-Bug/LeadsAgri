@@ -149,5 +149,18 @@ class WebsiteTest extends TestCase
         $this->assertSame($bytes, $this->get($path)->assertOk()->getContent());
         $this->postJson('/api/admin/media', compact('file'))->assertOk()->assertJsonPath('url', $path);
         $this->assertDatabaseCount('media', 1);
+        $this->getJson('/api/admin/media')->assertOk()->assertExactJson([[
+            'name' => 'image.png', 'url' => $path, 'uploaded' => true, 'mime' => 'image/png',
+        ]]);
+        $this->getJson('/api/content')->assertDontSee('image.png');
+        config(['site.enabled' => true]);
+        $this->getJson('/api/admin/media')->assertNotFound();
+    }
+
+    public function test_media_inventory_requires_an_administrator(): void
+    {
+        $this->getJson('/api/admin/media')->assertUnauthorized();
+        Sanctum::actingAs(User::factory()->create(['is_admin' => false]));
+        $this->getJson('/api/admin/media')->assertForbidden();
     }
 }

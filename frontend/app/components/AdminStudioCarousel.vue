@@ -3,12 +3,15 @@ import type { AdminDestination } from '~/composables/useAdminDestinations'
 import { carouselSlides, newSlide, type CarouselSlide } from '~/utils/studioCarousel'
 import { moveItem } from '~/utils/adminList'
 
-const props = defineProps<{ destinations: AdminDestination[], initialIndex?: number, part?: string }>()
+const props = defineProps<{ destinations: AdminDestination[], initialIndex?: number, part?: string, cards?: boolean }>()
+const unit = computed(() => props.cards ? 'card' : 'slide')
 const model = defineModel<unknown>({ required: true })
 const emit = defineEmits<{ select: [index: number] }>()
 const slides = computed(() => carouselSlides(model.value))
 const index = ref(props.initialIndex ?? 0)
 const current = computed(() => slides.value[index.value])
+watch(() => slides.value.length, length => { index.value = Math.max(0, Math.min(index.value, length - 1)) })
+watch(() => props.initialIndex, next => { index.value = next ?? 0 })
 
 function select(next: number) {
   index.value = next
@@ -20,7 +23,7 @@ function update(patch: Partial<CarouselSlide>) {
 }
 
 function add() {
-  const next = [...slides.value, newSlide()]
+  const next = [...slides.value, { ...newSlide(), title: 'New ' + unit.value }]
   model.value = next
   select(next.length - 1)
 }
@@ -42,8 +45,8 @@ function move(direction: number) {
 
 <template>
   <div class="carousel-editor">
-    <div class="slide-picker" role="group" aria-label="Slides">
-      <button v-for="(slide, i) in slides" :key="i" type="button" :aria-label="'Slide ' + (i + 1)"
+    <div class="slide-picker" role="group" :aria-label="cards ? 'Cards' : 'Slides'">
+      <button v-for="(slide, i) in slides" :key="i" type="button" :aria-label="(cards ? 'Card ' : 'Slide ') + (i + 1)"
         :aria-pressed="index === i" @click="select(i)">
         <img v-if="slide.image" :src="slide.image" alt="">
         <span>{{ i + 1 }}</span>
@@ -51,28 +54,28 @@ function move(direction: number) {
     </div>
     <div v-if="!part" class="slide-actions">
       <button type="button" class="admin-btn admin-btn-soft admin-btn-sm" @click="add">
-        <AdminIcon name="plus" :size="14" /> Add slide
+        <AdminIcon name="plus" :size="14" /> Add {{ unit }}
       </button>
-      <button type="button" class="admin-btn admin-btn-ghost admin-btn-icon" aria-label="Move slide earlier" :disabled="!index" @click="move(-1)">
+      <button type="button" class="admin-btn admin-btn-ghost admin-btn-icon" :aria-label="'Move ' + unit + ' earlier'" :disabled="!index" @click="move(-1)">
         <AdminIcon name="chevronLeft" :size="16" />
       </button>
-      <button type="button" class="admin-btn admin-btn-ghost admin-btn-icon" aria-label="Move slide later" :disabled="index >= slides.length - 1" @click="move(1)">
+      <button type="button" class="admin-btn admin-btn-ghost admin-btn-icon" :aria-label="'Move ' + unit + ' later'" :disabled="index >= slides.length - 1" @click="move(1)">
         <AdminIcon name="chevronRight" :size="16" />
       </button>
-      <button type="button" class="admin-btn admin-btn-soft admin-btn-icon" aria-label="Archive slide" :disabled="slides.length <= 1" @click="remove">
+      <button type="button" class="admin-btn admin-btn-soft admin-btn-icon" :aria-label="'Archive ' + unit" :disabled="slides.length <= 1" @click="remove">
         <AdminIcon name="archive" :size="15" />
       </button>
     </div>
     <template v-if="current">
       <template v-if="!part || part === 'image'">
-        <AdminImageField :key="index" :model-value="current.image" label="Slide image" @update:model-value="update({ image: $event })" />
+        <AdminImageField :key="index" :model-value="current.image" :label="cards ? 'Card image' : 'Slide image'" @update:model-value="update({ image: $event })" />
         <label class="admin-field">
           <span class="admin-label">Image description</span>
           <input class="admin-input" type="text" :value="current.alt" @input="update({ alt: ($event.target as HTMLInputElement).value })">
         </label>
       </template>
       <label v-if="!part || part === 'heading'" class="admin-field">
-        <span class="admin-label">Slide title</span>
+        <span class="admin-label">{{ cards ? 'Card title' : 'Slide title' }}</span>
         <input class="admin-input" type="text" :value="current.title" @input="update({ title: ($event.target as HTMLInputElement).value })">
       </label>
       <label v-if="!part || part === 'text'" class="admin-field">

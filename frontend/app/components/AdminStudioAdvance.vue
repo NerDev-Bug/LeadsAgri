@@ -17,7 +17,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   change: [patch: StudioAdvanced]
   reset: []
-  back: []
   addShape: []
   close: []
   drag: [shape?: StudioAdvanced['shape']]
@@ -118,14 +117,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside ref="root" class="studio-toolkit studio-advanced" aria-label="Advance options" tabindex="-1">
-    <div class="studio-toolkit-head">
-      <button class="icon-button" type="button" aria-label="Back to tools" @click="emit('back')"><AdminIcon name="arrowLeft" :size="17" /></button>
-      <div class="studio-toolkit-heading">
-        <strong>Advance options</strong>
-        <small>{{ label }}</small>
-      </div>
-      <button class="icon-button" type="button" aria-label="Close panel" @click="emit('close')"><AdminIcon name="close" :size="16" /></button>
+  <aside ref="root" class="studio-advanced" aria-label="Effects and motion" tabindex="-1">
+    <div class="panel-head">
+      <strong>{{ label }}</strong>
+      <button class="icon-button" type="button" aria-label="Close effects" @click="emit('close')"><AdminIcon name="close" :size="16" /></button>
     </div>
     <div class="modes" role="group" aria-label="Advance tools">
       <button v-for="[id, name, icon] in tabs" :key="id" type="button" :aria-pressed="tab === id" @click="tab = id">
@@ -281,7 +276,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .add-shape { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; padding: 10px; background: var(--ag-soft); color: var(--ag-deep); font-weight: 600; width: 100%; }
-.studio-advanced { color: var(--ag-ink); font-size: 13px; }
+.studio-advanced { display: flex; flex-direction: column; min-width: 0; color: var(--ag-ink); font-size: 13px; }
+.panel-head { display: flex; gap: 8px; padding: 6px 10px; align-items: center; background: var(--ag-soft); }
+.panel-head strong { flex: 1; min-width: 0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .icon-button, .action, .plain, .examples button { display: flex; justify-content: center; align-items: center; gap: 6px; font-weight: 600; }
 .icon-button { width: 32px; height: 32px; color: var(--ag-deep); background: white; border: 1px solid var(--ag-line); border-radius: 9px; }
 .modes { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 9px; gap: 3px; border-bottom: 1px solid var(--ag-line); }
@@ -342,9 +339,6 @@ textarea { resize: vertical; display: block; width: 100%; min-height: 112px; pad
 textarea::placeholder { color: #abcebb; }
 .error { color: var(--ag-danger); }
 .properties { font-family: Consolas, monospace; overflow-wrap: anywhere; }
-@media (max-width: 800px) and (min-height: 680px) {
-  .studio-toolkit.studio-advanced { height: 52%; }
-}
 @media (max-width: 800px) {
   .modes { padding: 4px 8px; }
   .modes button { display: flex; align-items: center; justify-content: center; min-height: 34px; font-size: 11px; }

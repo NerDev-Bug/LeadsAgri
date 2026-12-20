@@ -30,7 +30,7 @@ export function validFrame(shape: StudioAdvanced['shape'], image: boolean) {
     && (image || !['circle', 'arch', 'diamond'].includes(shape))
 }
 
-export function focalPosition(index = 4) {
+function focalPosition(index = 4) {
   const point = Number.isInteger(index) && index >= 0 && index < 9 ? index : 4
   return (point % 3) * 50 + '% ' + Math.floor(point / 3) * 50 + '%'
 }

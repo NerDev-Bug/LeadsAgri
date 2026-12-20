@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { dealerList, type Dealer } from '~/data/content'
+import { clone } from '~/utils/clone'
 
 definePageMeta({
   layout: 'admin',
@@ -11,10 +12,9 @@ useHead({ title: 'Dealers | LEADS Agri Content Studio' })
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()
 
-const items = ref<Dealer[]>(JSON.parse(JSON.stringify(dealerList)))
-const baseline = ref(JSON.stringify(items.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
+const items = ref<Dealer[]>(clone(dealerList))
+const { dirty, savedAt, history, markPublished } = useModuleEdits(items, saving)
+const runPublish = useAdminPublish(markPublished)
 
 const query = ref('')
 const regionFilter = ref('')
@@ -80,7 +80,7 @@ function openAdd() {
 
 function openEdit(dealer: Dealer) {
   editingIndex.value = items.value.indexOf(dealer)
-  draft.value = JSON.parse(JSON.stringify(dealer))
+  draft.value = clone(dealer)
   editorError.value = ''
   editorOpen.value = true
 }
@@ -125,20 +125,16 @@ async function publish() {
     return
   }
 
-  try {
-    await save('dealers', items.value)
-    baseline.value = JSON.stringify(items.value)
-    savedAt.value = 'just now'
-    push('Dealer directory published to the website.')
-  }
-  catch (error) {
-    push((error as { data?: { message?: string } }).data?.message || 'Could not publish dealers. Please try again.', 'error')
-  }
+  await runPublish(() => save('dealers', items.value), {
+    success: 'Dealer directory published to the website.',
+    failure: 'Could not publish dealers. Please try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="Dealers"
     description="Maintain the dealer directory behind Where to Buy. Search, edit, add, or archive entries, then publish."
     icon="pin"
@@ -234,7 +230,7 @@ async function publish() {
       </div>
     </div>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish dealers" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish dealers" @save="publish" />
 
     <div v-if="editorOpen && draft" class="admin-modal-backdrop" @click.self="closeEditor">
       <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="dealer-editor-title">

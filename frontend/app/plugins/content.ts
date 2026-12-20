@@ -1,13 +1,19 @@
 import { applyContentOverrides, resetContentOverrides } from '~/data/content'
+import { useStudioPreview } from '~/utils/previewQuery'
 
 export default defineNuxtPlugin(async () => {
   const config = useRuntimeConfig()
   const revisions = useState<Record<string, number>>('content-revisions', () => ({}))
   try {
-    const data = await $fetch<Record<string, unknown>>(config.public.apiBase + '/api/content', {
+    // Publishing can finish between rendering an artboard and hydrating it.
+    // Hydrate from that exact public revision before accepting the editor draft.
+    const preview = useStudioPreview()
+    const initial = preview ? useState<Record<string, unknown> | null>('artboard-content', () => null) : null
+    const data = initial?.value ?? await $fetch<Record<string, unknown>>(config.public.apiBase + '/api/content', {
       timeout: 8000, retry: 0,
     })
     if (!data || Array.isArray(data)) throw new Error('Missing site data')
+    if (initial) initial.value = import.meta.server ? data : null
     resetContentOverrides()
     applyContentOverrides(data)
     revisions.value = (data._revisions || {}) as Record<string, number>

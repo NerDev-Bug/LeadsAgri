@@ -1,4 +1,5 @@
 import type { StudioPage, StudioPageBlock, StudioSettings } from '~/data/content'
+import { clone } from '~/utils/clone'
 
 type Styles = StudioSettings['textStyles']
 
@@ -18,15 +19,14 @@ export function captureBlock(block: StudioPageBlock, page: StudioPage, styles: S
     shapes: page.shapes.filter(shape => shape.blockId === block.id),
     styles: styleKeys(styles, block.id).map(key => [key.slice(prefix.length), styles[key]!] as const),
   }
-  // Vue proxies cannot be structured-cloned. Take the same JSON snapshot as Undo.
-  return JSON.parse(JSON.stringify(copy)) as typeof copy
+  return clone(copy) as typeof copy
 }
 
 export type BlockCopy = ReturnType<typeof captureBlock>
 
 export function applyBlockCopy(copy: BlockCopy, id: string, page: StudioPage, styles: Styles) {
   // Each paste is independent, including nested carousel slides and effect settings.
-  const data = structuredClone(copy)
+  const data = clone(copy)
   for (const shape of data.shapes) page.shapes.push({ ...shape, id: crypto.randomUUID(), blockId: id })
   for (const [path, style] of data.styles) styles[`block::${id}::${path}`] = style
   return { ...data.block, id }

@@ -6,3 +6,10 @@ export function moveItem<T>(items: T[], from: number, to: number) {
   items.splice(to, 0, item!)
   return true
 }
+
+export function uniquePagePath(taken: string[], base: string) {
+  const used = new Set(taken)
+  let number = taken.length + 1
+  while (used.has(`${base}-${number}`)) number += 1
+  return `${base}-${number}`
+}

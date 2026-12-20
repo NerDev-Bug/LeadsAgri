@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { banners, homeBands, imageLibrary } from '~/data/content'
 
 withDefaults(defineProps<{
   modelValue?: string | null
@@ -13,12 +12,17 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
-const client = useSanctumClient()
+const { library, refresh, query, loadError, uploadImage } = useAdminMedia()
 const uploading = ref(false)
 const error = ref('')
 const galleryOpen = ref(false)
 const gallery = ref<HTMLDialogElement | null>(null)
-watch(gallery, dialog => dialog?.showModal(), { flush: 'post' })
+watch(gallery, dialog => {
+  if (!dialog) return
+  query.value = ''
+  dialog.showModal()
+  refresh()
+}, { flush: 'post' })
 function closeGallery() {
   gallery.value?.close()
   galleryOpen.value = false
@@ -26,12 +30,6 @@ function closeGallery() {
 
 const dragDepth = ref(0)
 const dragActive = computed(() => dragDepth.value > 0)
-const library = new Map<string, string>()
-for (const [name, src] of Object.entries(imageLibrary)) {
-  if (src && !library.has(src)) library.set(src, name)
-}
-banners.forEach((src, index) => library.set(src, `Banner ${index + 1}`))
-homeBands.forEach((src, index) => library.set(src, `Homepage image ${index + 1}`))
 
 async function uploadFile(file: File) {
   const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name)
@@ -44,13 +42,7 @@ async function uploadFile(file: File) {
   error.value = ''
 
   try {
-    const form = new FormData()
-    form.append('file', file)
-    const result = await client<{ url: string }>('/api/admin/media', {
-      method: 'POST',
-      body: form,
-    })
-    emit('update:modelValue', result.url)
+    emit('update:modelValue', await uploadImage(file))
     closeGallery()
   }
   catch {
@@ -147,6 +139,11 @@ function choose(image: string) {
               <AdminIcon name="close" :size="15" />
             </button>
           </div>
+          <div class="gallery-search">
+            <input v-model="query" aria-label="Search images" type="search" class="admin-input" placeholder="Search images by name">
+            <small v-if="loadError">Could not load uploads. Reopen the library to retry.</small>
+            <small v-else-if="!library.length">No matches. Try another name or upload an image.</small>
+          </div>
           <div class="admin-image-gallery-grid">
             <label class="admin-image-gallery-upload">
               <AdminIcon :name="uploading ? 'refresh' : 'upload'" :size="20" :class="uploading ? 'admin-spin' : ''" />
@@ -154,12 +151,13 @@ function choose(image: string) {
               <input type="file" accept="image/*" :disabled="uploading" @change="upload">
             </label>
             <button
-              v-for="[image, name] in library"
+              v-for="{ url: image, name } in library"
               :key="image"
               class="admin-image-gallery-item"
               :class="{ 'is-selected': image === modelValue }"
               type="button"
               :aria-label="name"
+              :title="name"
               :aria-pressed="image === modelValue"
               @click="choose(image)"
             >
@@ -175,3 +173,8 @@ function choose(image: string) {
     </Teleport>
   </div>
 </template>
+
+<style scoped>
+.gallery-search { padding: 12px 14px 0; }
+.gallery-search small { color: var(--ag-muted); }
+</style>

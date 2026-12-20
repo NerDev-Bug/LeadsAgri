@@ -40,5 +40,6 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
     Route::delete('/archives/{id}', [ContentController::class, 'destroy'])->whereNumber('id');
     Route::match(['get', 'put'], '/draft', [WebsiteController::class, 'draft']);
     Route::get('/inbox/{type}', [WebsiteController::class, 'inbox']);
+    Route::get('/media', [MediaController::class, 'index']);
     Route::post('/media', [MediaController::class, 'store']);
 });

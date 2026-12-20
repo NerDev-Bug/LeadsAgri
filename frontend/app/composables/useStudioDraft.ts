@@ -27,10 +27,15 @@ function readCopy(raw: string): RecoveryCopy {
   return copy
 }
 
+function studioDraftKey(userId: number) {
+  return 'leads:studio-draft:' + (siteFocus.enabled ? 'focus:' : '') + 'v1:' + userId
+}
+
 export function useStudioDraft(snapshot: ComputedRef<string>, baseline: Ref<string>, view: Ref<string>) {
   const { user } = useSanctumAuth<AdminUser>()
   const { push } = useAdminToast()
   const recovery = shallowRef<RecoveryCopy | null>(null)
+  const checking = ref(true)
   const savedInTab = ref(false)
   let key = ''
   let warned = false
@@ -63,9 +68,9 @@ export function useStudioDraft(snapshot: ComputedRef<string>, baseline: Ref<stri
   }
   onBeforeUnmount(flush)
 
-  onMounted(async () => {
+  async function checkDraft() {
     if (!user.value?.id) return
-    key = 'leads:studio-draft:' + (siteFocus.enabled ? 'focus:' : '') + 'v1:' + user.value.id
+    key = studioDraftKey(user.value.id)
     let raw: string | null = null
     try { raw = sessionStorage.getItem(key) }
     catch { /* The database copy is still available. */ }
@@ -86,6 +91,10 @@ export function useStudioDraft(snapshot: ComputedRef<string>, baseline: Ref<stri
       discardCopy()
       push('The saved draft could not be read. Site Studio opened the published version.', 'error')
     }
+  }
+  onMounted(async () => {
+    try { await checkDraft() }
+    finally { checking.value = false }
   })
 
   function discardCopy() {
@@ -126,5 +135,9 @@ export function useStudioDraft(snapshot: ComputedRef<string>, baseline: Ref<stri
   // When a publish completes, only clear the copy if it matches what was sent.
   watch([snapshot, baseline, view], () => saveDraft())
 
-  return { recovery, savedInTab, saveDraft, discardCopy }
+  async function flushDraft() {
+    flush()
+    await queue
+  }
+  return { checking, recovery, savedInTab, saveDraft, discardCopy, flushDraft }
 }

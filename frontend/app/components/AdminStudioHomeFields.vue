@@ -14,6 +14,8 @@ const intro = computed(() => {
   }
 })
 const action = computed(() => !props.part || props.part === 'button' || props.part === 'link')
+const story = computed(() => props.section === 'farmers' && props.part
+  ? farmerVideos.find(video => video.imageKey === props.field) : undefined)
 const band = computed(() => {
   switch (props.section) {
     case 'seeds': return 'seedBand'
@@ -26,7 +28,7 @@ const band = computed(() => {
 
 <template>
   <AdminImageField v-if="band && (!part || (section === 'digisaka' && part === 'image'))" :key="band" v-model="theme[band]" :label="section === 'digisaka' ? 'Banner image' : 'Background image'" />
-  <AdminImageField v-if="part === 'image' && field && asset(field)" :key="field" :model-value="fields[field] || asset(field)"
+  <AdminImageField v-if="!story && part === 'image' && field && asset(field)" :key="field" :model-value="fields[field] || asset(field)"
     label="Image" @update:model-value="fields[field] = $event" />
   <label v-if="section === 'digisaka' && (!part || part === 'link')" class="admin-field">
     <span class="admin-label">Banner link</span>
@@ -84,6 +86,17 @@ const band = computed(() => {
     <label class="admin-field">
       <span class="admin-label">Select location button link</span>
       <AdminDestinationSelect v-model="fields.dealerChooseTo" :destinations="destinations" />
+    </label>
+  </template>
+  <template v-else-if="story">
+    <AdminImageField :model-value="fields[story.imageKey] || story.image" label="Story thumbnail" @update:model-value="fields[story.imageKey] = $event" />
+    <label class="admin-field">
+      <span class="admin-label">Story title</span>
+      <input v-model="fields[story.imageKey + 'Title']" class="admin-input" :placeholder="story.title">
+    </label>
+    <label class="admin-field">
+      <span class="admin-label">Story video link</span>
+      <input v-model="fields[story.imageKey + 'Url']" class="admin-input" type="url" :placeholder="story.href">
     </label>
   </template>
   <template v-else-if="action && section === 'farmers'">

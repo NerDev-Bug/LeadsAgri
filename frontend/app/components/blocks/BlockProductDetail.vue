@@ -41,7 +41,7 @@ const specs = computed(() => productFields.flatMap((label, index) => {
     <section>
       <div v-if="variants.length > 1" class="mb-5 flex flex-wrap items-center gap-2">
         <strong>{{ page.fields.specCrop }}</strong>
-        <NuxtLink v-for="variant in variants" :key="variant[16]!" class="chip" :to="variant[16]!"
+        <NuxtLink v-for="variant in variants" :key="variant[16]!" class="chip" v-bind="studioRecordLink(pageKey, block.id, variant[16]!)"
           :aria-current="variant[16] === product[16] ? 'page' : undefined">
           {{ variant[0] }}
         </NuxtLink>

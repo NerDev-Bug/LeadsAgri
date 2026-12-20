@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AdminDestination } from '~/composables/useAdminDestinations'
+import { siteFocus } from '~/utils/siteFocus'
 
 const props = withDefaults(defineProps<{
   modelValue?: string
@@ -24,8 +25,14 @@ const groups = computed(() => {
   return Array.from(grouped)
 })
 
+const finding = ref(false)
 function selectDestination(event: Event) {
-  emit('update:modelValue', (event.target as HTMLSelectElement).value)
+  const select = event.target as HTMLSelectElement
+  if (select.value === ':search') {
+    select.value = props.modelValue
+    finding.value = true
+  }
+  else emit('update:modelValue', select.value)
 }
 </script>
 
@@ -33,7 +40,8 @@ function selectDestination(event: Event) {
   <div class="admin-destination">
     <select class="admin-select" :value="modelValue" @change="selectDestination">
       <option value="" :disabled="!optional">{{ optional ? 'No link' : 'Choose a page' }}</option>
-      <option v-if="modelValue && !isKnown" :value="modelValue" disabled>Saved link</option>
+      <option v-if="!siteFocus.enabled" value=":search">Search or enter a URL…</option>
+      <option v-if="modelValue && !isKnown" :value="modelValue" disabled>{{ modelValue }}</option>
       <optgroup v-if="custom.length" label="Your pages">
         <option v-for="page in custom" :key="page.to" :value="page.to">{{ page.label }}</option>
       </optgroup>
@@ -41,5 +49,8 @@ function selectDestination(event: Event) {
         <option v-for="page in options" :key="page.to" :value="page.to">{{ page.label }}</option>
       </optgroup>
     </select>
+    <Teleport v-if="finding" to="body">
+      <AdminLinkPicker :destinations="destinations" :current="modelValue" @choose="emit('update:modelValue', $event)" @close="finding = false" />
+    </Teleport>
   </div>
 </template>

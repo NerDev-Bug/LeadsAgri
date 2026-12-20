@@ -10,6 +10,7 @@ import {
   tipsIntro,
   type HomepageSettings,
 } from '~/data/content'
+import { clone } from '~/utils/clone'
 
 definePageMeta({
   layout: 'admin',
@@ -19,16 +20,15 @@ definePageMeta({
 useHead({ title: 'Homepage Sections | LEADS Agri Content Studio' })
 
 const { save, saving } = useAdminContent()
-const { push } = useAdminToast()
 
 const form = ref<HomepageSettings>({
-  solutions: JSON.parse(JSON.stringify(solutions)),
-  seeds: JSON.parse(JSON.stringify(seedsIntro)),
-  seedCards: JSON.parse(JSON.stringify(seeds)),
-  tips: JSON.parse(JSON.stringify(tipsIntro)),
-  farmers: JSON.parse(JSON.stringify(farmers)),
-  dealer: JSON.parse(JSON.stringify(dealerIntro)),
-  news: JSON.parse(JSON.stringify(newsIntro)),
+  solutions: clone(solutions),
+  seeds: clone(seedsIntro),
+  seedCards: clone(seeds),
+  tips: clone(tipsIntro),
+  farmers: clone(farmers),
+  dealer: clone(dealerIntro),
+  news: clone(newsIntro),
   searchPlaceholder: searchPlaceholder.value,
 })
 const seedDestinations = useAdminDestinations(() => form.value.seedCards.map(card => ({
@@ -36,25 +36,20 @@ const seedDestinations = useAdminDestinations(() => form.value.seedCards.map(car
   to: card.to,
 })))
 
-const baseline = ref(JSON.stringify(form.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
+const { dirty, savedAt, history, markPublished } = useModuleEdits(form, saving)
+const runPublish = useAdminPublish(markPublished)
 
 async function publish() {
-  try {
-    await save('homepage', form.value)
-    baseline.value = JSON.stringify(form.value)
-    savedAt.value = 'just now'
-    push('Homepage sections published to the website.')
-  }
-  catch {
-    push('Could not publish homepage sections. Please try again.', 'error')
-  }
+  await runPublish(() => save('homepage', form.value), {
+    success: 'Homepage sections published to the website.',
+    failure: 'Could not publish homepage sections. Please try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="Homepage Sections"
     description="Update the headings, supporting copy, search prompt, and calls to action across the homepage."
     icon="layout"
@@ -223,6 +218,6 @@ async function publish() {
       </div>
     </div>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish homepage sections" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish homepage sections" @save="publish" />
   </AdminModuleShell>
 </template>

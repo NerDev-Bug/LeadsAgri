@@ -1,6 +1,6 @@
-export type AdminToastTone = 'success' | 'error' | 'info'
+type AdminToastTone = 'success' | 'error' | 'info'
 
-export interface AdminToastItem {
+interface AdminToastItem {
   id: number
   message: string
   tone: AdminToastTone

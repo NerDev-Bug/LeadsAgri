@@ -12,6 +12,22 @@ export default defineNuxtConfig({
   watch: ['../site-focus.json'],
   devtools: { enabled: false },
   hooks: {
+    'vite:extendConfig'(config, { isClient }) {
+      // Nuxt 4 sets the old CSS option. Carry it forward to Vite 8 without
+      // overriding an explicit dev sourcemap preference.
+      if (config.css?.devSourcemap !== undefined) {
+        const dev = config.dev ?? {}
+        if (!config.dev) Object.assign(config, { dev })
+        if (typeof dev.sourcemap !== 'boolean') dev.sourcemap = { css: config.css.devSourcemap, ...dev.sourcemap }
+        delete config.css.devSourcemap
+      }
+      if (!isClient || !config.build) return
+      const options = config.build.rolldownOptions ??= {}
+      const output = options.output ??= {}
+      if (!Array.isArray(output) && output.codeSplitting === undefined) {
+        output.codeSplitting = { groups: [{ name: 'site-data', test: /\/app\/data\/site-content\.json$/ }] }
+      }
+    },
     'pages:extend'(pages) {
       if (!focus.enabled) return
       const allowed = /^(?:index|about-us|where-to-buy|(?:products|news)\/(?:index|\[slug\])|admin\/(?:index|builder|login|products|news|dealers|hero|footer|archive|backups))\.vue$/
@@ -53,13 +69,14 @@ export default defineNuxtConfig({
       user: '/api/user',
     },
     redirect: {
-      onLogin: '/admin',
+      onLogin: '/admin/builder',
+      keepRequestedRoute: false,
       onLogout: '/admin/login',
       onAuthOnly: '/admin/login',
-      onGuestOnly: '/admin',
+      onGuestOnly: '/admin/builder',
     },
   },
   vite: {
-    plugins: [tailwindcss(), ...(focus.enabled ? [focusedContent()] : [])],
+    plugins: [tailwindcss(), focusedContent(focus.enabled)],
   },
 })

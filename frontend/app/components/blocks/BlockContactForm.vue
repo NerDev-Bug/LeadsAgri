@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { studio, type StudioPageBlock } from '~/data/content'
+import { errorMessage } from '~/utils/errors'
+import { useStudioPreview } from '~/utils/previewQuery'
 
 defineProps<{
   block: StudioPageBlock
@@ -8,7 +10,7 @@ defineProps<{
 
 const page = studio.pages.contact
 const client = useSanctumClient()
-const route = useRoute()
+const preview = useStudioPreview()
 const note = ref('')
 const pending = ref(false)
 const topics = computed(() => (page.fields.topics || '').split('|').map(topic => topic.trim()).filter(Boolean))
@@ -22,7 +24,7 @@ const formFields = computed(() => [
 
 async function submit(event: Event) {
   if (pending.value) return
-  if (route.query.studioPreview) {
+  if (preview) {
     note.value = 'Open the live website to send your inquiry.'
     return
   }
@@ -35,7 +37,7 @@ async function submit(event: Event) {
     note.value = page.fields.success || 'Thank you. Your inquiry has been received.'
   }
   catch (error) {
-    note.value = (error as { data?: { message?: string } }).data?.message || 'Could not send your inquiry. Please try again.'
+    note.value = errorMessage(error, 'Could not send your inquiry. Please try again.')
   }
   finally { pending.value = false }
 }

@@ -90,12 +90,13 @@ class ContentHistory
             $blocks = collect($current['structure'] ?? [])->keyBy('id');
             foreach ($page['structure'] ?? [] as $block) {
                 $next = $blocks->get($block['id']);
-                if (! $next || $block['type'] !== 'carousel') {
+                if (! $next || ! in_array($block['type'], ['carousel', 'autoLayout'], true)) {
                     continue;
                 }
                 $blockId = $block['id'];
                 foreach ($this->removed($block['props']['slides'] ?? [], $next['props']['slides'] ?? [], 'id') as $index => $item) {
-                    $this->store($module, 'Slide', $item['title'] ?: 'Carousel slide', compact('pageKey', 'blockId', 'index', 'item'));
+                    $kind = $block['type'] === 'carousel' ? 'Slide' : 'Card';
+                    $this->store($module, $kind, ($item['title'] ?? '') ?: $kind, compact('pageKey', 'blockId', 'index', 'item'));
                 }
             }
         }
@@ -138,9 +139,9 @@ class ContentHistory
                 $pageKey = $payload['pageKey'];
                 abort_unless(isset($value['pages'][$pageKey]), 409, 'Restore the parent page first.');
                 $page = &$value['pages'][$pageKey];
-                if ($entry->kind === 'Slide') {
+                if (in_array($entry->kind, ['Slide', 'Card'], true)) {
                     $i = array_search($payload['blockId'], array_column($page['structure'], 'id'), true);
-                    abort_if($i === false, 409, 'Restore the carousel first.');
+                    abort_if($i === false, 409, 'Restore the parent block first.');
                     $this->insert($page['structure'][$i]['props']['slides'], $payload);
                 } else {
                     if ($entry->kind === 'Shape') {

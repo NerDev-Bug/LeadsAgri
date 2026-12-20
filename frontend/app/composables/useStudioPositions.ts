@@ -1,6 +1,7 @@
 import { studio } from '~/data/content'
 import { clearPosition, placeItem, positionArea } from '~/utils/studioPosition'
 import { studioSelector } from '~/utils/studioStyles'
+import { deviceStyle } from '~/utils/studioDevices'
 import { validFrame } from '~/utils/studioAdvanced'
 
 // Check the longest word against the space inside a text frame. Measure at
@@ -29,11 +30,13 @@ function fitFrameText(item: HTMLElement, measure: CanvasRenderingContext2D) {
 
 // Share one set of layout observers for moved items and fitted text.
 export function useStudioPositions(root: Ref<HTMLElement | null>) {
+  const device = useStudioDevice()
   let measure: CanvasRenderingContext2D | null = null
   watchPostEffect((cleanup) => {
     const site = root.value
     if (!site) return
-    const positions = Object.entries(studio.textStyles).flatMap(([key, style]) => {
+    const positions = Object.entries(studio.textStyles).flatMap(([key, settings]) => {
+      const style = deviceStyle(settings, device.value)
       const selector = studioSelector(key)
       const fit = validFrame(style.advanced?.shape, false) && !/ > img:nth-of-type\(\d+\)$/.test(selector)
       return selector && !key.endsWith('::') && (fit || style.offset)

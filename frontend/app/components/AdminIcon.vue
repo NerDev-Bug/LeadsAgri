@@ -7,12 +7,19 @@ const props = withDefaults(defineProps<{
 })
 
 const icons: Record<string, string> = {
+  flow: '<rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 12h4m4-7h-2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
+  component: '<path d="m12 2 4 4-4 4-4-4Zm6 6 4 4-4 4-4-4Zm-12 0 4 4-4 4-4-4Zm6 6 4 4-4 4-4-4Z"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  guides: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
+  fit: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><rect x="8" y="9" width="8" height="6" rx="1"/>',
   code: '<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
   motion: '<path d="M2 7h6m-6 5h4m-4 5h6"/><circle cx="15" cy="12" r="7"/><path d="m14 9 4 3-4 3Z"/>',
   frames: '<path d="m8 3 5 9H3ZM13 14h8v7h-8Z"/><circle cx="6.5" cy="18" r="3.5"/>',
   play: '<path d="M6 4v16l13-8Z"/>',
   adjust: '<path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h2m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/>',
+  laptop: '<rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M4 16l-2 3h20l-2-3"/>',
+  compare: '<rect x="2" y="4" width="14" height="12" rx="2"/><path d="M6 20h6m-3-4v4"/><rect x="18" y="9" width="4" height="11" rx="1"/>',
   tablet: '<rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 19h2"/>',
   mobile: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 19h2"/>',
   palette: '<path d="M12 22a10 10 0 1 1 10-10c0 3-2 5-5 5h-2a1.5 1.5 0 0 0-1.3 2.3A1.8 1.8 0 0 1 12 22Z"/><circle cx="7" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16.5" cy="9" r="1"/>',

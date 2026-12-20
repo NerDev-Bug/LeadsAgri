@@ -45,10 +45,6 @@ function priority(key: string) {
         <span class="admin-label">{{ field.label }}</span>
         <AdminDestinationSelect :optional="['textLinkTo', 'linkTo'].includes(field.key)" :model-value="value(field.key)" :destinations="destinations" @update:model-value="emit('change', field.key, $event)" />
       </label>
-      <details v-if="field.key === 'linkTo'" class="studio-optional">
-        <summary>Other website</summary>
-        <input type="url" aria-label="Website address" placeholder="https://" :value="value(field.key)" class="admin-input" @input="emit('change', field.key, ($event.target as HTMLInputElement).value)">
-      </details>
     </template>
     <label v-else class="admin-field">
       <span class="admin-label">{{ field.label }}</span>

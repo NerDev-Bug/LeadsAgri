@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { studio } from '~/data/content'
+import { useStudioPreview } from '~/utils/previewQuery'
+import { websiteDestination } from '~/utils/siteFocus'
 import { captureStudioPointer } from '~/utils/studioPointer'
 import { boxHandles } from '~/utils/studioBox'
 import { fitShape, transformShape, useShapeSelection, type ShapeBox, type ShapeTool } from '~/utils/studioShapes'
@@ -8,6 +10,7 @@ const props = defineProps<{ pageKey: string, blockId: string }>()
 const shapes = computed(() => studio.pages[props.pageKey]?.shapes?.filter(s => s.blockId === props.blockId) || [])
 const layer = ref<HTMLElement>()
 const selected = useShapeSelection()
+const preview = useStudioPreview()
 const bounds = ref({ width: 0, height: 0 })
 const gesture = shallowRef<{ id: string, box: ShapeBox, tool: ShapeTool }>()
 let cancel: (() => void) | undefined
@@ -25,6 +28,8 @@ onBeforeUnmount(() => cancel?.())
 
 const items = computed(() => shapes.value.map(shape => ({
   shape,
+  link: shape.opacity > 0 && (shape.text?.trim() || shape.image || shape.color !== 'none' || shape.outline)
+    ? websiteDestination(shape.linkTo) : '',
   box: gesture.value?.id === shape.id ? gesture.value.box : fitShape(shape, bounds.value),
 })))
 function position(box: ShapeBox) {
@@ -62,7 +67,6 @@ function start(event: PointerEvent, id: string, box: ShapeBox, tool: ShapeTool) 
   const area = layer.value.getBoundingClientRect()
   const angle = (e: PointerEvent) => Math.atan2(e.clientY - area.top - box.y * area.height, e.clientX - area.left - box.x * area.width)
   const initial = angle(event)
-  const nonce = new URLSearchParams(location.search).get('studioNonce')
   function move(e: PointerEvent) {
     const dx = e.clientX - event.clientX, dy = e.clientY - event.clientY
     if (!gesture.value && Math.hypot(dx, dy) < 3) return
@@ -74,7 +78,7 @@ function start(event: PointerEvent, id: string, box: ShapeBox, tool: ShapeTool) 
       // Preserve the last frame while the draft travels back from the editor.
       const shape = shapes.value.find(item => item.id === id)
       if (shape && gesture.value) Object.assign(shape, gesture.value.box)
-      window.parent.postMessage({ type: 'leads:shape-select', id, box: gesture.value?.box, nonce }, location.origin)
+      window.parent.postMessage({ type: 'leads:shape-select', id, box: gesture.value?.box, nonce:preview?.nonce }, location.origin)
     }
     gesture.value = undefined
     cancel = undefined
@@ -84,7 +88,7 @@ function start(event: PointerEvent, id: string, box: ShapeBox, tool: ShapeTool) 
 
 <template>
   <div v-if="items.length" ref="layer" class="studio-shape-layer">
-    <div v-for="{ shape, box } in items" :key="shape.id" :data-studio-shape="shape.id"
+    <div v-for="{ shape, box, link } in items" :key="shape.id" :data-studio-shape="shape.id"
       :class="{ picked: selected === shape.id || gesture?.id === shape.id }" :style="position(box)"
       @pointerdown.stop="start($event, shape.id, box, 'move')">
       <div class="art" :style="{ opacity: shape.opacity / 100 }">
@@ -96,6 +100,7 @@ function start(event: PointerEvent, id: string, box: ShapeBox, tool: ShapeTool) 
           top: shape.kind === 'triangle' ? '65%' : '50%',
         }">{{ shape.text }}</div>
       </div>
+      <NuxtLink v-if="link" class="shape-link" :to="link" :aria-label="shape.linkLabel || shape.text || link" />
       <template v-if="selected === shape.id">
         <div v-for="handle in boxHandles" :key="handle.name" class="grip" :data-grip="handle.name"
           :class="{ edge: !handle.x || !handle.y }"
@@ -125,6 +130,9 @@ html.studio-inspect-on .studio-shape-layer [data-studio-shape]:hover { outline: 
 .studio-shape-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 [data-studio-shape] { position: absolute; container-type: size; }
 .art { position: absolute; inset: 0; pointer-events: none; }
+.shape-link { position: absolute; inset: 0; pointer-events: auto; }
+:global(html.studio-inspect-on .shape-link) { pointer-events: none; visibility: hidden; }
+.shape-link:focus-visible { outline: 3px solid var(--leads-primary); outline-offset: 3px; box-shadow: 0 0 0 3px white; }
 .art svg { display: block; width: 100%; height: 100%; }
 .caption { position: absolute; left: 50%; transform: translate(-50%,-50%); text-align: center; font-weight: 700; white-space: nowrap; line-height: 1.1; }
 .picked { outline: 2px solid #08733e !important; box-shadow: 0 0 0 3px white; }

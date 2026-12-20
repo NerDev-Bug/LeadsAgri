@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { slides, type Slide } from '~/data/content'
+import { clone } from '~/utils/clone'
 
 definePageMeta({
   layout: 'admin',
@@ -11,11 +12,10 @@ useHead({ title: 'Homepage Banner | LEADS Agri Content Studio' })
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()
 
-const items = ref<Slide[]>(JSON.parse(JSON.stringify(slides)))
+const items = ref<Slide[]>(clone(slides))
 const destinations = useAdminDestinations()
-const baseline = ref(JSON.stringify(items.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
+const { dirty, savedAt, history, markPublished } = useModuleEdits(items, saving)
+const runPublish = useAdminPublish(markPublished)
 
 function addSlide() {
   items.value.push({
@@ -56,20 +56,16 @@ async function publish() {
     syncExternal(item)
   }
 
-  try {
-    await save('hero', { slides: items.value })
-    baseline.value = JSON.stringify(items.value)
-    savedAt.value = 'just now'
-    push('Homepage banner published to the website.')
-  }
-  catch (error) {
-    push((error as { data?: { message?: string } }).data?.message || 'Could not publish the homepage banner. Check your connection and try again.', 'error')
-  }
+  await runPublish(() => save('hero', { slides: items.value }), {
+    success: 'Homepage banner published to the website.',
+    failure: 'Could not publish the homepage banner. Check your connection and try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="Homepage Banner"
     description="Change the images and text in the top banner. Keep titles short. Select the page for each button."
     icon="slides"
@@ -85,7 +81,7 @@ async function publish() {
       </button>
     </template>
 
-    <div class="admin-repeat-list">
+    <AdminRecordList noun="banner" :labels="items.map(item => item.title)">
       <article v-for="(item, index) in items" :key="index" class="admin-repeat-card">
         <header class="admin-repeat-head">
           <div class="admin-repeat-title">
@@ -138,13 +134,13 @@ async function publish() {
       <div v-if="!items.length" class="admin-empty">
         No banners yet. Add a banner to start building the homepage.
       </div>
-    </div>
+    </AdminRecordList>
 
     <button class="admin-btn admin-btn-ghost" type="button" style="margin-top: 14px;" @click="addSlide">
       <AdminIcon name="plus" :size="15" />
       Add another banner
     </button>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish homepage banner" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish homepage banner" @save="publish" />
   </AdminModuleShell>
 </template>

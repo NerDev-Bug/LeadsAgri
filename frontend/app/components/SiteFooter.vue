@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { asset, footerContent, studio } from '~/data/content'
 import { siteFocus } from '~/utils/siteFocus'
+import { useStudioPreview } from '~/utils/previewQuery'
 
 const email = ref('')
 const note = ref('')
@@ -23,11 +24,11 @@ const footerBg = computed(() => ({
 }))
 
 const client = useSanctumClient()
-const route = useRoute()
+const preview = useStudioPreview()
 const pending = ref(false)
 async function subscribe() {
   if (pending.value) return
-  if (route.query.studioPreview) {
+  if (preview) {
     note.value = 'Open the live website to subscribe.'
     return
   }

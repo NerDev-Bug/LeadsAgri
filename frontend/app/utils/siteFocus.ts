@@ -7,8 +7,8 @@ export function visibleDestination(to: string) {
     || /^\/(products|news)\/[\w-]+$/.test(to)
 }
 
-export function farmerDestination(to?: string) {
-  if (!to || (visibleDestination(to) && /^\/(?!\/)/.test(to))) return to
+export function websiteDestination(to?: string) {
+  if (!to || (visibleDestination(to) && /^\/(?![\/\\])/.test(to) && !/[\r\n\t]/.test(to))) return to
   try {
     const url = new URL(to)
     if (url.protocol === 'https:' && (!focus.enabled || !/(^|\.)digisaka\.app$/.test(url.hostname))) return url.href

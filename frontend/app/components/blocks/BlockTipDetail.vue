@@ -44,7 +44,7 @@ const related = computed(() => {
       </div>
       <p>{{ related.length }} {{ page.fields.related }}</p>
       <div class="grid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-        <NuxtLink v-for="row in related" :key="String(row[16])" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="String(row[16])">
+        <NuxtLink v-for="row in related" :key="String(row[16])" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" v-bind="studioRecordLink(pageKey, block.id, String(row[16]))">
           <div class="inside">
             <small>{{ row[2] }}</small>
             <h3>{{ row[1] }}</h3>
@@ -56,7 +56,7 @@ const related = computed(() => {
       <p v-if="!related.length">{{ page.fields.empty }}</p>
       <h2>{{ page.fields.otherTips }}</h2>
       <div class="tiles tipsgrid w-full max-[860px]:grid-cols-2">
-        <NuxtLink v-for="item in tips" :key="item.to" class="card group transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="item.to">
+        <NuxtLink v-for="item in tips" :key="item.to" class="card group transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" v-bind="studioRecordLink(pageKey, block.id, item.to)">
           <img class="transition duration-500 group-hover:scale-[1.06]" :src="item.image" :alt="item.title">
           <div class="inside">
             <b>{{ item.title }}</b>

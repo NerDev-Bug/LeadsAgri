@@ -17,6 +17,7 @@ const blocks = computed(() => (page.value?.structure || []).filter(block => !blo
       v-for="block in blocks"
       :key="block.id"
       class="studio-block-host"
+      :id="'section-' + block.id"
       :data-studio-block="block.id"
       :data-studio-block-type="block.type"
       :data-studio-block-page="pageKey"

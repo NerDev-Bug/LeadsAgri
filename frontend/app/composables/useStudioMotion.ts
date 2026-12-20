@@ -1,15 +1,17 @@
 import { studio, type StudioAdvanced } from '~/data/content'
 import { playStudioMotion, stopStudioMotion } from '~/utils/studioMotion'
 import { studioSelector } from '~/utils/studioStyles'
+import { deviceStyle } from '~/utils/studioDevices'
 
 // Attach only to rendered targets. Keep editing still until the admin asks to
 // replay a sample. Preview mode and the public site use the same triggers.
 export function useStudioMotion(root: Ref<HTMLElement | null>) {
+  const device = useStudioDevice()
   watchPostEffect(cleanup => {
     const site = root.value
     if (!site) return
     const rules = Object.entries(studio.textStyles).flatMap(([key, style]) => {
-      const options = style.advanced
+      const options = deviceStyle(style, device.value).advanced
       const selector = studioSelector(key)
       return selector && (options?.entrance || options?.hover) ? [{ selector, options }] : []
     })

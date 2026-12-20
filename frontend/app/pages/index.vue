@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { farmerDestination } from '~/utils/siteFocus'
+import { websiteDestination } from '~/utils/siteFocus'
 import {
   asset,
   builderLayout,
@@ -51,11 +51,11 @@ const visibleSections = computed(() => {
       />
       <SearchPanel
         v-else-if="key === 'search'" :class="{ 'search-standalone': visibleSections[index - 1]?.key !== 'hero' }"
-        data-studio-block="home-search" data-studio-block-type="homeSearch" data-studio-block-page="home"
+        id="search" data-studio-block="home-search" data-studio-block-type="homeSearch" data-studio-block-page="home"
       />
       <div v-else class="homebg contents">
         <div
-          v-if="block" class="studio-block-host"
+          v-if="block" class="studio-block-host" :id="'section-' + block.id"
           :data-studio-block="block.id" :data-studio-block-type="block.type" data-studio-block-page="home"
         >
           <StudioBlockRenderer :block="block" page-key="home" />
@@ -75,9 +75,9 @@ const visibleSections = computed(() => {
           </div>
           <div class="tiles cropgrid min-[640px]:grid-cols-6 max-[639px]:grid-cols-2">
             <NuxtLink v-for="crop in crops" :key="crop.to" :class="card" :to="crop.homeTo || crop.to">
-              <img :class="[picture, 'aspect-[0.9/1]! h-auto! w-full! object-cover']" :src="crop.image" :alt="crop.title">
+              <img :class="[picture, 'aspect-[0.9/1]! h-auto! w-full! object-cover']" :src="crop.image" :alt="crop.homeTitle || crop.title">
               <div class="inside flex items-center justify-between gap-1 px-1 py-1.5">
-                <b class="min-w-0 flex-1 text-[12px] leading-[1.15] font-bold break-words text-[#08733e] min-[640px]:text-[10px] min-[1101px]:text-[13px]">{{ crop.title }}</b>
+                <b class="min-w-0 flex-1 text-[12px] leading-[1.15] font-bold break-words text-[#08733e] min-[640px]:text-[10px] min-[1101px]:text-[13px]">{{ crop.homeTitle || crop.title }}</b>
                 <span class="flex size-[18px] shrink-0 items-center justify-center rounded-full border border-[#b7d6bc] bg-white text-[12px] leading-none text-[#08733e] min-[640px]:size-[16px] min-[640px]:text-[10px] min-[1101px]:size-5 min-[1101px]:text-[12px]" aria-hidden="true">›</span>
               </div>
             </NuxtLink>
@@ -157,7 +157,7 @@ const visibleSections = computed(() => {
             <p class="max-w-[440px] text-[clamp(16px,1.65vw,24px)] leading-[1.3]">{{ farmers.text }}</p>
             <a
               class="mt-6 inline-flex items-center gap-3 rounded-tl-[18px] rounded-br-[18px] bg-[#08733e] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#07552e]"
-              :href="farmerDestination(studio.pages.home.fields.farmersCtaUrl)"
+              :href="websiteDestination(studio.pages.home.fields.farmersCtaUrl)"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -185,8 +185,9 @@ const visibleSections = computed(() => {
             <a
               v-for="video in displayedFarmerVideos"
               :key="video.href"
+              :data-studio-field="video.imageKey"
               :class="[card, 'relative group max-[860px]:snap-start']"
-              :href="farmerDestination(studio.pages.home.fields[video.imageKey + 'Url']) || video.href"
+              :href="websiteDestination(studio.pages.home.fields[video.imageKey + 'Url']) || video.href"
               target="_blank"
               rel="noopener noreferrer"
               :aria-label="studio.pages.home.fields[video.imageKey + 'Title'] || video.title"
@@ -217,7 +218,7 @@ const visibleSections = computed(() => {
           <StudioShapes page-key="home" :block-id="'home-' + key" />
         </section>
 
-        <section v-else-if="key === 'dealer'"
+        <section v-else-if="key === 'dealer'" id="find-a-dealer"
           class="dealerband bg-[length:100%_100%] grid-cols-[32%_30%_35%] max-[1100px]:h-[34vw] max-[1100px]:grid-cols-[32%_30%_35%] max-[760px]:h-auto max-[760px]:min-h-[620px] max-[760px]:grid-cols-1 max-[760px]:overflow-x-clip"
           data-studio-block="home-dealer"
           data-studio-block-type="homeDealer"
@@ -280,7 +281,7 @@ const visibleSections = computed(() => {
             </NuxtLink>
           </div>
           <div class="tiles newsgrid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-            <NuxtLink v-for="article in newsCards" :key="article.to" :class="card" :to="article.to">
+            <NuxtLink v-for="article in newsCards" :key="article.to" :class="card" v-bind="studioRecordLink('home', 'home-news', article.to)">
               <img :class="[picture, 'h-auto! aspect-[2.2/1]! max-[560px]:aspect-[3/2]!']" :src="article.image" :alt="article.title">
               <div class="inside flex min-h-11 items-center justify-between gap-2">
                 <b class="line-clamp-2 text-[11px] leading-tight font-bold uppercase">{{ article.title }}</b>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { asset, tips, type CardItem } from '~/data/content'
+import { uniquePagePath } from '~/utils/adminList'
+import { clone } from '~/utils/clone'
 
 definePageMeta({
   layout: 'admin',
@@ -11,26 +13,15 @@ useHead({ title: 'Kaagapay Tips | LEADS Agri Content Studio' })
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()
 
-const items = ref<CardItem[]>(JSON.parse(JSON.stringify(tips)))
-const baseline = ref(JSON.stringify(items.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
-
-function uniqueTipPath() {
-  let number = items.value.length + 1
-  let path = `/kaagapay-tips/new-tip-${number}`
-  while (items.value.some(item => item.to === path)) {
-    number += 1
-    path = `/kaagapay-tips/new-tip-${number}`
-  }
-  return path
-}
+const items = ref<CardItem[]>(clone(tips))
+const { dirty, savedAt, history, markPublished } = useModuleEdits(items, saving)
+const runPublish = useAdminPublish(markPublished)
 
 function addTip() {
   items.value.push({
     title: 'New farming tip',
     text: 'Add a short, practical description for this tip.',
-    to: uniqueTipPath(),
+    to: uniquePagePath(items.value.map(item => item.to), '/kaagapay-tips/new-tip'),
     image: asset('Weeds, Pests & Diseases') || '/leads/weeds-pests-diseases.webp',
   })
 }
@@ -53,20 +44,16 @@ async function publish() {
     return
   }
 
-  try {
-    await save('tips', items.value)
-    baseline.value = JSON.stringify(items.value)
-    savedAt.value = 'just now'
-    push('Kaagapay Tips cards published to the website.')
-  }
-  catch (error) {
-    push((error as { data?: { message?: string } }).data?.message || 'Could not publish tips. Please try again.', 'error')
-  }
+  await runPublish(() => save('tips', items.value), {
+    success: 'Kaagapay Tips cards published to the website.',
+    failure: 'Could not publish tips. Please try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="Kaagapay Tips"
     description="Manage the practical knowledge cards on the homepage and knowledge center. Each card links to its own tip page."
     icon="bulb"
@@ -82,7 +69,7 @@ async function publish() {
       </button>
     </template>
 
-    <div class="admin-repeat-list">
+    <AdminRecordList noun="tip" :labels="items.map(item => item.title)">
       <article v-for="(item, index) in items" :key="index" class="admin-repeat-card">
         <header class="admin-repeat-head">
           <div class="admin-repeat-title">
@@ -117,13 +104,13 @@ async function publish() {
       <div v-if="!items.length" class="admin-empty">
         No tips yet. Add the first tip card.
       </div>
-    </div>
+    </AdminRecordList>
 
     <button class="admin-btn admin-btn-ghost" type="button" style="margin-top: 14px;" @click="addTip">
       <AdminIcon name="plus" :size="15" />
       Add another tip
     </button>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish tips" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish tips" @save="publish" />
   </AdminModuleShell>
 </template>

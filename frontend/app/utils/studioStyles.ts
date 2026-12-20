@@ -1,12 +1,38 @@
-import type { StudioElementStyle } from '~/data/content'
+import type { StudioElementStyle, StudioStyleSet } from '~/data/content'
+import { deviceStyle, studioDevices } from '~/utils/studioDevices'
 import { fills, studioEffects } from '~/utils/studioAdvanced'
+
+// The layer list and direct canvas selections must address the same DOM node.
+export function studioElementPath(scope: Element, target: Element) {
+  const parts: string[] = []
+  let node: Element | null = target
+  while (node && node !== scope) {
+    // Keep the style attached to a card when its siblings move.
+    const id = node.getAttribute('data-studio-item')
+    if (id && /^[\w-]+$/.test(id)) {
+      parts.unshift('[data-studio-item="' + id + '"]')
+      node = node.parentElement
+      continue
+    }
+    let index = 1
+    let sibling = node.previousElementSibling
+    while (sibling) {
+      if (sibling.tagName === node.tagName) index++
+      sibling = sibling.previousElementSibling
+    }
+    parts.unshift(node.tagName.toLowerCase() + ':nth-of-type(' + index + ')')
+    node = node.parentElement
+  }
+  return parts.join(' > ')
+}
 
 // Only selectors produced by the preview's elementPath are valid. The same
 // selector drives the live outline, temporary drag preview and public styles.
 export function studioSelector(key: string) {
   const [type, name, path, ...rest] = key.split('::')
   if (rest.length || !name || !/^[\w-]+$/.test(name) || (type !== 'block' && type !== 'global')) return ''
-  if (path && !path.split(' > ').every(part => /^[a-z][\w-]*:nth-of-type\([1-9]\d*\)$/.test(part))) return ''
+  if (path && !path.split(' > ').every(part =>
+    /^[a-z][\w-]*:nth-of-type\([1-9]\d*\)$/.test(part) || /^\[data-studio-item="[\w-]+"\]$/.test(part))) return ''
   return '[data-studio-' + type + '="' + name + '"]' + (path ? ' > ' + path : '')
 }
 
@@ -16,7 +42,7 @@ const crops = { wide: '16 / 9', square: '1 / 1', tall: '3 / 4' }
 const surfaces = { none: fills.none, paper: fills.paper, tint: fills.soft, brand: fills.primary, deep: fills.deep }
 const margins = { left: '0 auto', center: 'auto', right: 'auto 0' }
 
-export function studioStyleRule(key: string, style: StudioElementStyle) {
+function studioStyleRule(key: string, style: StudioElementStyle) {
   const selector = studioSelector(key)
   if (!selector) return ''
   const declarations: string[] = []
@@ -136,11 +162,19 @@ export function studioStyleRule(key: string, style: StudioElementStyle) {
       children += selector + ':where(.animate-rise){animation:none !important}'
     }
   }
+  if (typeof style.color === 'string' && /^#[\da-f]{6}$/i.test(style.color)) set('color', style.color)
   return (declarations.length ? selector + '{' + declarations.join(';') + '}' : '') + children
 }
 
-export function studioStyleSheet(styles: Record<string, StudioElementStyle>) {
-  const rules = Object.entries(styles).map(([key, style]) => studioStyleRule(key, style)).join('\n')
+export function studioStyleSheet(styles: Record<string, StudioStyleSet>) {
+  const rules = Object.entries(styles).map(([key, style]) => {
+    if (!style.devices) return studioStyleRule(key, style)
+    // Separate media ranges allow an override to remove inherited rules too.
+    return studioDevices.map(({ key: device, query }) => {
+      const rule = studioStyleRule(key, deviceStyle(style, device))
+      return rule ? '@media ' + query + '{' + rule + '}' : ''
+    }).join('\n')
+  }).join('\n')
   // Important declarations in the first layer take precedence over Tailwind
   // utility overrides, including the fixed widths used by crop thumbnails.
   return rules ? '@layer theme {' + rules + '}' : ''

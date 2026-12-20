@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { studio } from '~/data/content'
 import { studioStyleSheet } from '~/utils/studioStyles'
+import { useStudioPreview } from '~/utils/previewQuery'
 
-const route = useRoute()
+const isPreviewFrame = useStudioPreview()
 const siteRoot = ref<HTMLElement | null>(null)
 useStudioPositions(siteRoot)
 useStudioMotion(siteRoot)
@@ -54,7 +55,6 @@ watchEffect(() => {
 
 const textStyleSheet = computed(() => studioStyleSheet(studio.textStyles))
 
-const isPreviewFrame = computed(() => route.query.studioPreview === '1')
 </script>
 
 <template>

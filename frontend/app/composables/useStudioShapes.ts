@@ -1,5 +1,5 @@
 import type { StudioPage, StudioTheme } from '~/data/content'
-import { arrowDirection, canvasScale } from '~/utils/studioPointer'
+import { arrowDirection } from '~/utils/studioPointer'
 import { fitShape, shapeColor, transformShape, type ShapeBox, type ShapeKind, type StudioShape } from '~/utils/studioShapes'
 
 export function useStudioShapes(
@@ -8,10 +8,6 @@ export function useStudioShapes(
 ) {
   const selectedId = ref('')
   const selected = computed(() => page.value?.shapes.find(shape => shape.id === selectedId.value))
-  const sectionId = ref('')
-  const dragging = ref<ShapeKind>()
-  const highlight = ref<{ left: number, top: number, width: number, height: number }>()
-  const bar = ref<HTMLElement>()
   let reveal = false
 
   const sections = () => Array.from(frame.value?.contentDocument?.querySelectorAll<HTMLElement>('[data-studio-block]') || [])
@@ -20,26 +16,24 @@ export function useStudioShapes(
     return sections().find(el => el.dataset.studioBlock === id)
   }
   function chooseSection(preferred?: string) {
+    const blocks = sections()
+    const chosen = blocks.find(el => el.dataset.studioBlock === preferred)
+    if (chosen) return chosen
     const height = frame.value?.clientHeight || 0
     let best = 0
-    sectionId.value = ''
-    for (const element of sections()) {
-      const id = element.dataset.studioBlock!
-      const rect = element.getBoundingClientRect()
+    let host = blocks[0]
+    for (const el of blocks) {
+      const rect = el.getBoundingClientRect()
       const visible = Math.min(height, rect.bottom) - Math.max(0, rect.top)
-      if (id === preferred) {
-        sectionId.value = id
-        return
-      }
       if (visible > best) {
-        sectionId.value = id
         best = visible
+        host = el
       }
     }
-    if (!sectionId.value) sectionId.value = sections()[0]?.dataset.studioBlock || ''
+    return host
   }
-  function revealShape(force = false) {
-    if (!(force || reveal) || !selectedId.value) return
+  function revealShape() {
+    if (!reveal || !selectedId.value) return
     const el = frame.value?.contentDocument?.querySelector<HTMLElement>('[data-studio-shape="' + CSS.escape(selectedId.value) + '"]')
     if (el) {
       reveal = false
@@ -68,42 +62,37 @@ export function useStudioShapes(
     selectedId.value = id
     reveal = scroll
     frame.value?.contentWindow?.postMessage({ type: 'leads:shape-active', shapeId: id }, location.origin)
-    nextTick(() => {
-      bar.value?.focus({ preventScroll: true })
-      if (scroll) requestAnimationFrame(() => revealShape())
-    })
+    if (scroll) requestAnimationFrame(revealShape)
   }
   function clear() {
     selectedId.value = ''
     reveal = false
-    endDrag()
   }
-  function add(kind: ShapeKind, blockId = sectionId.value, x = .5, y = .5, scroll = true) {
-    const host = section(blockId)
+  function add(kind: ShapeKind, preferred?: string, link?: { label: string, to: string }) {
+    const host = link && preferred ? section(preferred) : chooseSection(preferred)
     if (!host || !page.value) return
+    const blockId = host.dataset.studioBlock!
     const size = Math.min(156, host.clientWidth * .46, host.clientHeight * .65)
     const wide = kind === 'arrow' || kind === 'ribbon' || kind === 'rounded'
     const id = crypto.randomUUID()
-    const box = fitShape({ x, y, width: size * (wide ? 1.6 : 1), height: size, angle: 0 }, host.getBoundingClientRect())
-    page.value.shapes.push({ id, blockId, kind, color: shapeColor(kind, theme()), opacity: 100, ...box })
-    select(id, scroll)
-  }
-  function endDrag() {
-    dragging.value = undefined
-    highlight.value = undefined
-  }
-  function track(event: DragEvent, drop = false) {
-    const iframe = frame.value
-    if (!iframe || !dragging.value) return
-    const rect = iframe.getBoundingClientRect()
-    const scale = canvasScale(iframe)
-    const x = (event.clientX - rect.left) / scale, y = (event.clientY - rect.top) / scale
-    const host = iframe.contentDocument?.elementFromPoint(x, y)?.closest<HTMLElement>('[data-studio-block]')
-    const area = host?.getBoundingClientRect()
-    highlight.value = area && { left: area.left, top: area.top, width: area.width, height: area.height }
-    if (!drop) return
-    if (area && host) add(dragging.value, host.dataset.studioBlock, (x - area.left) / area.width, (y - area.top) / area.height, false)
-    endDrag()
+    const geometry = link
+      ? { x:.72, y:.8, width:Math.min(300, Math.max(160, link.label.length * 13)), height:64 }
+      : { x:.5, y:.5, width:size * (wide ? 1.6 : 1), height:size }
+    const area = host.getBoundingClientRect()
+    let box = fitShape({ ...geometry, angle:0 }, area)
+    if (link) {
+      // Keep each new link clickable when several are added to one section.
+      const existing = page.value.shapes.filter(s => s.blockId === blockId && s.linkTo).map(s => fitShape(s, area))
+      const slots = [.8, .55, .3, .1].flatMap(y => [.72, .28].map(x => fitShape({ ...box, x, y }, area)))
+      box = slots.find(slot => existing.every(other =>
+        Math.abs(other.x - slot.x) * area.width >= (other.width + slot.width) / 2 + 6 ||
+        Math.abs(other.y - slot.y) * area.height >= (other.height + slot.height) / 2 + 6)) || box
+    }
+    const style = link
+      ? { color:theme().primary, text:link.label, linkLabel:link.label, linkTo:link.to }
+      : { color:shapeColor(kind, theme()) }
+    page.value.shapes.push({ id, blockId, kind, opacity:100, ...style, ...box })
+    select(id)
   }
   function change(patch: Partial<StudioShape>) {
     if (!selected.value) return
@@ -147,7 +136,6 @@ export function useStudioShapes(
     event.preventDefault()
   }
   return {
-    selected, sectionId, dragging, highlight, bar, chooseSection, revealShape, select,
-    clear, add, endDrag, track, change, duplicate, remove, order, keydown,
+    selected, revealShape, select, clear, add, change, duplicate, remove, order, keydown,
   }
 }

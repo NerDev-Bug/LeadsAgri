@@ -15,11 +15,12 @@ const links = defineModel<FooterLink[]>({ required: true })
 const editing = ref<number | 'new' | null>(null)
 
 function pageName(to: string) {
-  return props.destinations.find(page => page.to === to)?.label
+  const target = props.destinations.find(page => page.to === to)
+  return target?.group === 'Page sections' ? target.label.replace(/^.*? · \d+\. /, '') : target?.label
 }
 
 function choose(to: string, index?: number) {
-  const label = pageName(to) || ''
+  const label = pageName(to) || to.replace(/^https:\/\//, '').split('/')[0] || 'New link'
   if (index === undefined) {
     links.value = [...links.value, { label, to }]
     editing.value = null

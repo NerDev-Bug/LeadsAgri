@@ -118,9 +118,50 @@ npm run dev
 
 The website loads published content from `GET /api/content`. If the API is unreachable, Nuxt shows a temporary error to prevent previously archived content from reappearing.
 
-## Admin Content Studio
+## Website workspace
 
-The website content can be edited at **http://localhost:3000/admin**.
+[Sign in](http://localhost:3000/admin/login) to open the [site editor](http://localhost:3000/admin/builder). Select the LEADS Agri logo at the upper left of the editor to open the [dashboard](http://localhost:3000/admin). On narrow phones the logo appears as the grain emblem. If you have a saved draft, choose whether to restore it before editing. Changes remain private until you publish.
+
+Select your initials at the upper right to see your name, email address and access level. Choose **Sign out** in the profile to end your session. If you have unpublished edits, you can cancel and return to your work. The editor saves a private draft. Confirming sign-out from a record form discards its unpublished changes.
+
+The dashboard shows counts for published pages, templates, products, news and dealers. Select **Open site editor** to return to the canvas. On a phone, use the menu at the upper left of the dashboard to reach the other admin tools. From a module, select **Site editor** or the LEADS logo to return to the canvas. Use the editor’s **Theme** tab to adjust site colors and typography.
+
+Use **Layers** to search pages and sections, **Assets** to add layouts or components, and **History** to review changes. Press **Ctrl K** or **⌘ K** to search for a page, tool or module. Use the screen controls to check the current page at desktop, laptop, tablet and mobile widths.
+
+### Follow and change links on the canvas
+
+The [site editor](http://localhost:3000/admin/builder) shows the editable page on the left and its linked screens alongside it. Pick a section in **Layers**, click an element on the page, or choose the section above the canvas. Click a linked screen or its row under **Design → Page flow** to edit that destination. Use the arrows to see more screens and the back arrow to return to the previous section. **Zoom to page** enlarges the editable page and **Fit to canvas** shows the full row.
+
+- Select **+ Link** to add a movable button to the current section. Enter a label and choose a page, record or section, or paste an HTTPS address. You can also drag **+ Link** to a page or section in **Layers**. In the header and footer this adds a shared navigation item. Selecting an unlinked shape lets you link the shape itself.
+- To change a destination, select the link icon beside its screen name or in **Page flow**. You can also drag its connection point onto a page, a section or another screen. When several links share one screen, use the individual rows in the inspector.
+- External links stay in the inspector. Built-in actions such as search submissions have no editable destination. Changing a catalog card link preserves the original record URL. Changes to a shared template apply wherever that template is used.
+- To edit shared navigation or social links, select **Header** or **Footer** in **Layers**, then open **Content**. **Quick find** lists other pages and modules available in the sidebar.
+- In **Assets**, choose a size under **New screen** and insert a layer. The canvas adds a screen at that section. Use the device icon under any destination to change its width. Desktop, laptop, tablet and mobile use 1440, 1280, 834 and 390 pixels.
+- A dashed border marks a screen with no link from the current section. Click **+** under it to choose where the link starts. Use **×** to dismiss that screen without deleting the layer. The screen list and device choices last for the editing session. Pages, layers and links are saved with the draft.
+- When creating a page, choose its screen size. Check **Link from** to add a link from the selected section, or **Add to main menu** to make it available throughout the site.
+- Use **Undo** to reverse a change and **Play site** to try the links. **Publish** makes your draft visible to visitors.
+
+### Pages, navigation and media
+
+The full site includes three workspace modules. The [task tree and design references](SITE-EDITOR-TASKS.md) explain the scope and verification.
+
+| Workspace | Workflow |
+| --- | --- |
+| [Page settings](http://localhost:3000/admin/pages) | Filter by page name, address or type. **Design** opens the canvas. **Fields** opens the form. **New page** starts a draft. Detail templates apply to all records of their type. Open the relevant catalog module for individual products or articles. |
+| [Navigation](http://localhost:3000/admin/navigation) | Add, rename and reorder menu and footer links. **Page links** searches saved page, card, shape and block destinations. Review any address flagged for checking. **Publish navigation** saves changed modules together. |
+| [Media library](http://localhost:3000/admin/media) | Search by name or filter by source. Upload or drop multiple JPG, PNG or WebP files up to 5 MB each. Reuse them with **Choose image** in any image field. Uploads become accessible by URL immediately. Publishing a page is a separate step. |
+
+In a destination list, choose **Search or enter a URL…**. Search for a page, section or directory item, or paste a complete HTTPS address. Press Enter to choose the first result. New draft pages and their sections appear in Site Studio before publication. Use **Play site** to test links. Navigation flags internal destinations missing from the directory and does not request external URLs.
+
+The media inventory reads file metadata without the image bodies. Display names for new full-site uploads are kept in the private `media_names` record. Identical files share a URL and keep the first recorded name. Older files may appear under a short identifier. No schema migration is required. Use a writable PHP upload temporary directory to keep startup notices out of API responses.
+
+### Find a module and edit records
+
+- Use the sidebar on wide screens or **Browse modules** on smaller screens. Press **Ctrl+K** or **Cmd+K** anywhere in the workspace to open **Quick find**. Type a name, use the arrow keys and press Enter. Escape closes the search.
+- **Edit layout** takes you from a module to its page in the visual editor. Products, Dealers and News open their own pages. Banners, Homepage, Crop solutions, Tips and Footer open the homepage. For shared content, open **Layers** and select Header or Footer.
+- Use **Jump to** in Banners, Crop solutions, News and Tips to focus a record. The picker follows changes to the order and titles.
+- Navigation and the eight content forms keep up to 30 edits in memory. Use the Undo and Redo buttons beside Publish. Outside a text field, use **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z**. Inside fields, normal text editing shortcuts apply.
+- Publishing a module clears its undo history. Leaving with unpublished changes prompts you to stay or discard them. Only Site Studio has automatic draft recovery. Publish module changes before switching if you want to keep them.
 
 ### Archive and permissions
 
@@ -137,7 +178,7 @@ Restoring an item publishes it immediately. Restore a parent page or block befor
 
 ### Database backups
 
-A superadmin can open [Backups](http://localhost:3000/admin/backups) from the dashboard or Archive, choose **Create backup**, then **Download ZIP**. The server also offers `php artisan leads:backup` in `backend` for a local operator. Backups run on demand. The app keeps completed copies in `backend/storage/backups` outside the public website and Git.
+A superadmin can open [Backups](http://localhost:3000/admin/backups) from **Modules** or Archive, choose **Create backup**, then **Download ZIP**. The server also offers `php artisan leads:backup` in `backend` for a local operator. Backups run on demand. The app keeps completed copies in `backend/storage/backups` outside the public website and Git.
 
 Each ZIP contains a consistent MySQL dump named `leads.sql`. It includes published content, archive records, drafts, uploaded images, users, session data and inbox records. The server reads the encrypted file back and verifies its SHA-256 digest before listing it. Keep the ZIP private, download an off-device copy, and store the password separately. The source code and `.env` need their own secure copies.
 
@@ -160,7 +201,7 @@ Verify the contents using an isolated copy of the application. Review restored s
 
 ### Full website
 
-All sections are enabled. The dashboard includes the following shortcuts plus homepage sections, banners, crop solutions, tips, footer, archive and inbox. **Open Site Studio** provides the page layout, theme, navigation and preview controls.
+All sections are enabled. The dashboard sidebar’s **Content** group contains Products, News and Dealers. Edit homepage sections, navigation and footer links in the editor’s **Layers** and **Content** panels. Use **Quick find** to open another page or a sidebar module.
 
 | Module | Edits |
 | --- | --- |
@@ -178,100 +219,56 @@ The repository's [site-focus.json](site-focus.json) controls both applications. 
 
 The restricted version inherits filtered published content until each module is saved. Site Studio, homepage, layout, banner, footer and products save to separate `focus:` records. Restoring the full site uses the original versions of these modules. The focused edits remain available when re-enabled. News and dealer updates are shared. Neither switch deletes database records or revokes existing direct URLs to separately uploaded files under `backend/public/uploads`. Review uploaded files separately when restricting access to previously published media.
 
-Open [Site Studio](http://localhost:3000/admin/builder) and choose a page from the list. The guide opens on your first visit. Select **Guide** to open it again.
+### Design with layers and layouts
+
+Open [Site editor](http://localhost:3000/admin/builder) or select a page on the workspace. The page tiles are illustrated covers. The editor renders the website at its actual layout widths. Use the buttons above the canvas to switch frames. On narrow screens the layer and slider icons open the navigator and properties.
+
+| Area | How to use it |
+| --- | --- |
+| Layers | Choose a page, filter the document, or expand a row to select visible text, links, images and shapes. Drag a section to reorder it. The arrows in Properties also move it. Use the eye to hide a block where available. |
+| Assets | Click a block or layout to insert it after the selected section, or choose the start or end of the page. On desktop, drag a block or layout onto the green line in a frame. A layout inserts multiple blocks in a single undo step. |
+| Canvas | Click an element to inspect it. Double-click to open its content. Drag the move grip or use its arrow keys. Use the eight handles to resize. The floating toolbar adds text with an image, a banner or a button. |
+| Camera | Choose the hand and drag to pan. Switch back with the arrow tool. Use the zoom controls, click the percentage for actual size, or select **Fit to canvas**. The guide icon toggles columns. Camera settings stay local. |
+| Design | Adjust dimensions, position, margins, spacing, font, line height, background and corners. **Effects and motion** includes frames and a validated subset of CSS. **Copy style** and **Paste style** transfer appearance between compatible selections. |
+| Content | Change text, images, destinations or page settings. Choose **Header** and **Footer** under Layers to edit shared content. Individual products, articles and dealers have dedicated forms. |
+| Theme | Apply a color set, edit individual colors and set site typography. |
+| History | Jump to a saved step in the current session. Up to 100 changes are retained. Editing an earlier step replaces the redo branch. |
+| Play site | Follow links and switch screen sizes while staying on the same page. **Exit preview** keeps the last record, search or section you visited. Contact and newsletter forms show a reminder instead of sending data. |
+
+#### Responsive editing
+
+| Screen | Canvas width | Visitor viewport | Style behavior |
+| --- | ---: | --- | --- |
+| Desktop | 1440 px | 1366 px or wider | Supplies the shared styles |
+| Laptop | 1280 px | 1024 px to below 1366 px | Overrides the shared styles for laptops |
+| Tablet | 834 px | 768 px to below 1024 px | Overrides the shared styles for tablets |
+| Mobile | 390 px | Below 768 px | Overrides the shared styles for phones |
+
+Select a layer and open **Design**. Desktop supplies shared defaults. **Reset style** clears changes for the selected screen. Resetting desktop preserves the other screens’ overrides. Effects, margins and offsets each inherit as a group.
+
+**Preview** opens all four artboards side by side. Click an element in any artboard to select it there. The same content is visible in all frames. Text, images, links, theme, block order, card layout and shapes are shared. The visitor's screen width determines which styles apply.
 
 ### Edit a page in Site Studio
 
-1. With **Edit mode on**, select a heading, image, link, or button. A green outline marks your selection. Select **Edit** in the selection bar to see the fields for that item.
-2. The toolkit stays open as you click or tap the page. Select another item to edit it in the same panel. Select **Block** or **All block tools** to work on the whole block. Use the panel's close button or press **Escape** to dismiss the tools.
-3. Open **Theme** to change colors or choose a **Site font** for headings, text, buttons, and links. To override the font for one selection, open **Adjust** and choose a font. Select **Use site font** to restore inheritance. Fonts use local fallbacks when a visitor's device lacks the selected family.
-4. Select **Preview** to follow links and test the page. Switch between desktop, tablet, and phone. Opening a panel scales the desktop preview to keep the same layout. Select **Edit** to resume editing.
-5. Use **Undo** and **Redo** to review changes. Select **Publish** to make the draft visible to visitors.
+1. Select **New page** in the workspace or the plus beside Pages. Choose a title, address and first block. Optionally include the page in the main menu.
+2. Add blocks under **Assets**. The **Auto layout** block offers up to four columns, gaps, padding and reorderable cards. Cards wrap when the available space narrows.
+3. Select **Content** to add a heading, image and destination. Use **Search or enter a URL…** to find a page or section, or paste an HTTPS address. **Play site** follows the link.
+4. To add a shape, select the section first, then choose the shape under **Assets**. Use Design for its dimensions, rotation, fill and outline. Open Content for text, image, link and accessible name.
+5. **Publish** writes all changed website records in the draft. Module forms publish separately. Archiving a custom page removes its menu and footer links. Check links inside other blocks after removing a destination.
+
+#### Reuse content with components
+
+Select a reusable block, choose **Create component** and give it a name. Open another page in the same document. Choose the component under **Assets** to insert an instance. **Edit main component** takes you to the shared content. Each instance starts with a copy of the original styles and shapes. You can customize that appearance locally. **Detach instance** keeps the current content and makes future edits independent. Removing the main component also leaves independent copies. **Copy** and **Paste block** create independent copies directly.
 
 #### Save and recover a draft
 
-Site Studio saves a local recovery copy in the current tab and syncs one draft per account and site mode to MySQL. **Ctrl+S** or **Cmd+S** saves a copy immediately, including when you are typing in a field or working in the preview. Only **Publish** sends your changes to the website.
+The editor stores a recovery copy in this tab and syncs a draft per account and site mode to Laravel. **Ctrl+S** or **Cmd+S** saves immediately. Use **Ctrl/Cmd+Z** for undo and **Ctrl/Cmd+Shift+Z** for redo outside text fields. Choose **Restore draft** when reopening to continue. **Discard draft** clears the copy. A restored draft can be undone in one step.
 
-- **Reload** refreshes the preview and keeps your draft. After refreshing the browser or reopening Site Studio in the same tab, choose **Restore draft** to resume or **Discard draft** to keep the published version. You can undo a restore in one step.
-- If Site Studio reports a newer published version, review the whole draft before publishing. Restoring opens the saved snapshot and does not merge changes from other editors.
-- Keep the tab open until you publish. A new tab can recover the last successfully synced database copy. If you see **Not saved**, keep the editor open and retry saving. Edits made during a publish remain in the draft.
-
-#### Find, place and reuse blocks
-
-Open **Blocks** to see the current page in reading order. Search by block name, heading, caption or other block text. Search for `hidden` to find hidden blocks. Press **Escape** to clear the search. Drag a row or use its arrows to reorder the full list. Select a hidden row to edit it, then use **Show block** when it is ready.
-
-Choose **Add block**. Use **Position** to insert at the start, after a specific block, or at the end of the page. Select a sample to insert it there. You can also drag a sample directly to a line on the page.
-
-Use **Copy block** beside a text and image block, text link, button, carousel, message band or image banner. Switch pages if needed, then open **Blocks**, choose **Position** and select **Paste block**. Each copy has its own text, styles, slides and shapes. A hidden block stays hidden when copied. The copied item is available until you clear it, copy another block or leave the editor. Page headings, built-in homepage sections and page-specific tools such as the product catalog stay on their original pages.
-
-For a new page, choose **Blocks** → **New page**, enter a title, check the address, and choose the first block below the title. Optionally check **Add this page to the menu**. Select **Create page**.
-
-| Block | How to edit it |
-| --- | --- |
-| **Text link** or **Button** | Enter the label and choose the destination. Draft pages appear under **Your pages**, followed by site pages and directories such as crops and products. |
-| **Text and image** | Enter the text, then set **Link text** and **Link destination** to append a link. The block can also have a separate button. Use **Choose image** or drop an image file on the image box. |
-| **Carousel** | Select a thumbnail to edit its image, description, title, caption, and optional button. Use **Add slide**, the arrows, or **Remove slide** to change the sequence. In **Preview**, test the previous and next buttons and each slide's link. |
-
-To redirect a homepage crop or tip card, select its image, choose **Edit image**, and set **Card link**. The original detail page keeps its address and stays available in search.
-
-#### Adjust the layout
-
-1. Select text, an image, or a button. To change the whole block, select **Block** above the page.
-2. Drag the green arrows to move an item within its block. To reorder a block, release its handle at the green line.
-3. To change the width or height, drag an edge. Drag a corner to change both. The block keeps enough space for its text.
-
-To make changes without dragging, select **Adjust**. Choose a width. Select **Shorter**, **Auto**, or **Taller** for the height.
-
-Use the arrow keys when a handle has focus. Press **Escape** to cancel a drag. **Undo** reverses one completed drag.
-
-Select **Reset position** to move an item back. Select **Reset style** to remove all appearance changes from the selection.
-
-#### Add a shape
-
-1. Select a block on the page, open **Shapes**, and tap a shape to place it in the named block. You can also drag a shape directly onto a block.
-2. Drag the shape to move it. The green lines show the center of the block. Drag a corner or an edge to resize it. Drag the round arrow to turn it.
-3. Select **Style**. Choose a color, change the opacity, or add a short label. To put a photo inside the shape, select **Choose image** or **Upload image**.
-4. Under **Position**, choose a block or select a point on the grid. Use the sliders to set the size and rotation. If shapes overlap, select **Bring to front** or **Send to back**.
-5. Use **Duplicate** to make a copy. Use **Archive** to remove the selected shape on publication. To select a covered shape, open **Shapes** and choose it under **Shapes on this page**.
-
-#### Make a shape transparent
-
-1. Select the shape. Select **Style**.
-2. Under **Fill**, select **No fill**. The button has a red diagonal line. This removes the color or image. It keeps the text and border.
-3. Under **Border**, select a line thickness and a color. Select **None** to remove the border.
-
-An empty shape has a dashed line in the editor. Visitors do not see this line. Use **Opacity** to fade the whole shape, including its text and border.
-
-For a block or text, select **Adjust** and choose **No fill** under **Background**. For a frame, select **Advance options** and **Frames**. Select **No fill** under **Frame color**. For a photo, select **Fit image** first.
-
-Shapes stay in their block as the screen size changes. A shape on the main banner appears on all its slides. Visitors can use the links below a shape.
-
-#### Advance options
-
-1. Select an item on the page. To work on the whole block, select **Block**.
-2. Select **Edit** or **Adjust**, then **Advance options**.
-3. Choose a tool and check the result on the page.
-
-| Tool | What you can do |
-| --- | --- |
-| **Effects** | Select a color effect or a shadow. Move the sliders to adjust opacity, brightness, contrast, color intensity, and blur. |
-| **Frames** | Select an image or text first. Select a frame or drag it to the preview. For an image, select **Fill frame** or **Fit image**. Select a focus point to change which part stays in view. For text, select a frame color. |
-| **Motion** | Select an entrance animation or an effect for hover and focus. Set the speed. Select **Replay animation** to check it. Visitors who limit motion on their device see the selection without these animations. |
-| **Code** | Select a CSS example or enter supported style declarations. Select **Apply code** to include the change in the draft. Select **Clear code** to remove it. |
-
-Use **Back to tools** to return to the previous panel. **Reset advance options** removes all four tools’ settings from the selection. It keeps the size and position.
-
-The Code tool accepts CSS declarations for the selection only. It checks property names and values before it applies them. Scripts, HTML, selectors, and links are excluded. The other tools work without code.
-
-Check the page on a phone and a desktop before you publish. Use **Preview** to test interactions.
+Review a recovered draft if the site has changed since the last save. Publishing checks record revisions. A conflict leaves the draft available for review. The editor does not merge simultaneous edits. Edits made during a publish stay in the draft.
 
 #### Change the menu
 
-1. Select a menu link on the page, then **Edit link**.
-2. Select **Add link**. Select the page. New pages appear first under **Your pages**.
-3. To change the label, select the link name.
-4. Drag the handle beside a link to move it. You can also select the handle to choose a position.
-5. Select **Preview** to check the menu.
+Select **Header** in Layers and open **Content**. Choose **Add link**, select a destination and enter a label. Drag the handle to change the order or select a position. To review destinations across the site, open the separate **Navigation** module.
 
 MySQL stores published modules in `site_contents`, unique products and crop notes in `products`, archived items in `content_archives`, and private recovery copies in `studio_drafts`. Contact messages and newsletter signups use `inquiries` and `subscriptions`. New image uploads are stored in `media` and served from `/api/media/{filename}`. Shipped artwork remains under `frontend/public/leads` with references in the database. Removing an image from a page leaves the upload intact.
 
@@ -295,6 +292,7 @@ MySQL stores published modules in `site_contents`, unique products and crop note
 | `GET`, `PUT` | `/api/admin/draft` | Admin. Reads or saves the current editor's private recovery copy. |
 | `POST` | `/api/inquiries`, `/api/subscriptions` | Public. Validated and rate limited. |
 | `GET` | `/api/admin/inbox/{type}` | Admin. Paginated inquiries or subscriptions. |
+| `GET` | `/api/admin/media` | Full-site admins. Lists names, image URLs, MIME types and upload status. |
 | `POST` | `/api/admin/media` | `auth:sanctum` + admin. Uploads an admin image. |
 | `GET` | `/sanctum/csrf-cookie` | Sets the CSRF cookie used by the Nuxt Sanctum client. |
 
@@ -302,7 +300,7 @@ CORS allows `http://localhost:3000` with credentials. `bootstrap/app.php` calls 
 
 ## Useful checks
 
-Run the Site Studio toolkit tests from the repository root. The command builds the active configuration and runs its Chromium suite using an in-memory API. The five-area suite tests navigation, blocked routes, catalog details, editor recovery and publishing. The full-site suite exercises the complete toolkit when `enabled` is false. Install Chromium once per Playwright version.
+Run the Site Studio toolkit tests from the repository root. The command builds the active configuration and runs its Chromium suite using an in-memory API. The five-area suite tests navigation, blocked routes, catalog details, editor recovery and publishing. The full-site suite runs the workbench, workspace and responsive publishing tests when `enabled` is false. The earlier `studio-toolkit.test.mjs` targets the retired popup editor and is retained for reference outside the current suite. Install Chromium once per Playwright version.
 
 ```powershell
 cd frontend

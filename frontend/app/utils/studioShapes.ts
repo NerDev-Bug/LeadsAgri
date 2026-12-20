@@ -43,8 +43,10 @@ export interface StudioShape extends ShapeBox {
   image?: string
   text?: string
   ink?: string
+  linkTo?: string
+  linkLabel?: string
 }
-export type ShapeBounds = { width: number, height: number }
+type ShapeBounds = { width: number, height: number }
 export type ShapeTool = 'move' | 'rotate' | BoxHandle
 export const useShapeSelection = () => useState<string>('studio:shape', () => '')
 

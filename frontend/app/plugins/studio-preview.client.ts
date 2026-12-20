@@ -1,36 +1,16 @@
 import { applyContentOverrides } from '~/data/content'
+import { useStudioPreview } from '~/utils/previewQuery'
+import { studioElementPath, studioSelector } from '~/utils/studioStyles'
 import { useShapeSelection } from '~/utils/studioShapes'
-
-function elementPath(scope: Element, target: Element) {
-  const parts: string[] = []
-  let node: Element | null = target
-
-  while (node && node !== scope) {
-    const tag = node.tagName.toLowerCase()
-    let index = 1
-    let sibling = node.previousElementSibling
-    while (sibling) {
-      if (sibling.tagName === node.tagName) index += 1
-      sibling = sibling.previousElementSibling
-    }
-    parts.unshift(`${tag}:nth-of-type(${index})`)
-    node = node.parentElement
-  }
-
-  return parts.join(' > ')
-}
 
 /**
  * When the public site is embedded by Site Studio, accept the unsaved draft,
  * render the real frontend, and report clicked sections back to the editor.
  */
-export default defineNuxtPlugin((nuxtApp) => {
-  const params = new URLSearchParams(window.location.search)
-  if (params.get('studioPreview') !== '1') return
-  const previewNonce = params.get('studioNonce') || ''
-
-  const embedded = window.parent !== window
-  if (!embedded) return
+export default defineNuxtPlugin(() => {
+  const preview = useStudioPreview()
+  if (!preview || window.parent === window) return
+  const previewNonce = preview.nonce
 
   const shapeSelection = useShapeSelection()
   const carousel = useState<{ blockId: string, index: number } | null>('studio:carousel', () => null)
@@ -104,7 +84,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
       window.addEventListener('message', (event) => {
         if (event.origin !== window.location.origin || event.source !== window.parent) return
-        const data = event.data as { type?: string, payload?: Record<string, unknown>, enabled?: boolean, shapeId?: string, blockId?: string, index?: number } | null
+        const data = event.data as { type?: string, payload?: Record<string, unknown>, enabled?: boolean, shapeId?: string, blockId?: string, index?: number, key?: string } | null
         if (!data) return
 
         if (data.type === 'leads:preview' && data.payload) {
@@ -132,9 +112,18 @@ export default defineNuxtPlugin((nuxtApp) => {
         if (data.type === 'leads:slide' && typeof data.index === 'number') {
           slide.value = data.index
         }
+        if (data.type === 'leads:focus-element' && inspectMode && data.key) {
+          const selector = studioSelector(data.key)
+          const target = selector && document.querySelector(selector)
+          if (target) {
+            target.scrollIntoView({ block: 'center', behavior: 'instant' })
+            inspectElement(target, true)
+          }
+        }
         if (data.type === 'leads:focus-block' && inspectMode && data.blockId) {
           clearActive()
-          const block = document.querySelector(`[data-studio-block="${CSS.escape(data.blockId)}"]`)
+          const id = CSS.escape(data.blockId)
+          const block = document.querySelector(`[data-studio-block="${id}"],[data-studio-global="${id}"]`)
           if (data.blockId === 'home-hero') slide.value = 0
           if (block?.getAttribute('data-studio-block-type') === 'carousel') {
             carousel.value = { blockId: data.blockId, index: 0 }
@@ -156,20 +145,20 @@ export default defineNuxtPlugin((nuxtApp) => {
           return
         }
 
-        const blockElement = rawTarget.closest('[data-studio-block]')
-        const globalElement = rawTarget.closest('[data-studio-global]')
-        const selectedElement = blockElement || globalElement
-
-        if (!selectedElement) {
-          // Only the parent knows whether a toolkit is holding the selection.
+        if (!rawTarget.closest('[data-studio-block], [data-studio-global]')) {
           window.parent.postMessage({ type: 'leads:inspect-background', nonce: previewNonce }, window.location.origin)
           return
         }
-
         event.preventDefault()
-        event.stopPropagation()
         event.stopImmediatePropagation()
+        inspectElement(rawTarget, event.detail === 2)
+      }, true)
 
+      function inspectElement(rawTarget: Element, edit: boolean) {
+        const blockElement = rawTarget.closest('[data-studio-block]')
+        const globalElement = rawTarget.closest('[data-studio-global]')
+        const selectedElement = blockElement || globalElement
+        if (!selectedElement) return
         clearActive()
         selectedElement.classList.add('studio-edit-active')
 
@@ -180,8 +169,9 @@ export default defineNuxtPlugin((nuxtApp) => {
         clickTarget.classList.add('studio-click-target')
         const pageElement = rawTarget.closest('[data-studio-page]')
         const isImage = clickTarget instanceof HTMLImageElement
-        const card = clickTarget.closest('.card')
-        const cardIndex = card ? Array.from(selectedElement.querySelectorAll('.card')).indexOf(card) : -1
+        const cardSelector = '.card, [data-studio-item]'
+        const card = clickTarget.closest(cardSelector)
+        const cardIndex = card ? Array.from(selectedElement.querySelectorAll(cardSelector)).indexOf(card) : -1
         const text = isImage ? '' : clickTarget.textContent?.trim().slice(0, 140) || ''
         const computedStyle = getComputedStyle(clickTarget)
         const fontSize = Number.parseFloat(computedStyle.fontSize) || 16
@@ -199,11 +189,11 @@ export default defineNuxtPlugin((nuxtApp) => {
           || globalElement?.getAttribute('data-studio-global')
           || ''
         const textKey = scopeName
-          ? `${scopeType}::${scopeName}::${clickTarget !== selectedElement ? elementPath(selectedElement, clickTarget) : ''}`
+          ? `${scopeType}::${scopeName}::${clickTarget !== selectedElement ? studioElementPath(selectedElement, clickTarget) : ''}`
           : ''
 
         window.parent.postMessage({
-          type: 'leads:inspect',
+          type: 'leads:inspect', edit,
           nonce: previewNonce,
           payload: {
             kind: blockElement ? 'block' : 'global',
@@ -213,6 +203,8 @@ export default defineNuxtPlugin((nuxtApp) => {
               || '',
             blockId: blockElement?.getAttribute('data-studio-block') || '',
             blockType: blockElement?.getAttribute('data-studio-block-type') || '',
+            href: rawTarget.closest('a[href]')?.getAttribute('href') || '',
+            originalRoute: rawTarget.closest('a[href]')?.getAttribute('data-studio-route') || '',
             text,
             isImage,
             cardIndex,
@@ -227,9 +219,20 @@ export default defineNuxtPlugin((nuxtApp) => {
               || selectedElement.querySelector('.hero-slide[aria-hidden="false"]')?.getAttribute('data-slide') || 0),
           },
         }, window.location.origin)
-      }, true)
+      }
 
       document.addEventListener('keydown', (event) => {
+        const key = event.key.toLowerCase()
+        if (inspectMode && (event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')
+          && !(event.target as Element)?.closest('input, textarea, select, [contenteditable]')) {
+          event.preventDefault()
+          const type = key === 'y' || event.shiftKey ? 'leads:redo' : 'leads:undo'
+          window.parent.postMessage({ type, nonce: previewNonce }, window.location.origin)
+        }
+        if ((event.ctrlKey || event.metaKey) && key === 'k') {
+          event.preventDefault()
+          window.parent.postMessage({ type: 'leads:quick-find', nonce: previewNonce }, window.location.origin)
+        }
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
           event.preventDefault()
           window.parent.postMessage({ type: 'leads:save-draft', nonce: previewNonce }, window.location.origin)
@@ -237,16 +240,6 @@ export default defineNuxtPlugin((nuxtApp) => {
         if (inspectMode && event.key === 'Escape') dismissSelection()
       })
 
-      const reportPage = () => {
-        const pageKey = document.querySelector<HTMLElement>('[data-studio-page]')?.dataset.studioPage
-          || document.querySelector<HTMLElement>('[data-studio-block-page]')?.dataset.studioBlockPage
-        if (pageKey) {
-          window.parent.postMessage({ type: 'leads:preview-page', nonce: previewNonce, pageKey }, window.location.origin)
-        }
-      }
-      // The out-in transition keeps the previous page in the DOM until it leaves.
-      nuxtApp.hook('page:transition:finish', () => nextTick(reportPage))
-      reportPage()
       window.parent.postMessage({ type: 'leads:preview-ready', nonce: previewNonce }, window.location.origin)
     }
 

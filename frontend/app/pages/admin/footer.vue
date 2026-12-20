@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { footerContent, type FooterLink, type SocialLink } from '~/data/content'
+import { clone } from '~/utils/clone'
 
 definePageMeta({
   layout: 'admin',
@@ -14,14 +15,13 @@ const { push } = useAdminToast()
 const form = ref({
   about: footerContent.about,
   subscribe: footerContent.subscribe,
-  quickLinks: JSON.parse(JSON.stringify(footerContent.quickLinks)) as FooterLink[],
-  socials: JSON.parse(JSON.stringify(footerContent.socials)) as SocialLink[],
+  quickLinks: clone(footerContent.quickLinks) as FooterLink[],
+  socials: clone(footerContent.socials) as SocialLink[],
 })
 const destinations = useAdminDestinations()
 
-const baseline = ref(JSON.stringify(form.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
+const { dirty, savedAt, history, markPublished } = useModuleEdits(form, saving)
+const runPublish = useAdminPublish(markPublished)
 
 async function publish() {
   if (form.value.quickLinks.some(link => !link.label.trim() || !link.to.trim())) {
@@ -33,20 +33,16 @@ async function publish() {
     return
   }
 
-  try {
-    await save('footer', form.value)
-    baseline.value = JSON.stringify(form.value)
-    savedAt.value = 'just now'
-    push('Footer content published to the website.')
-  }
-  catch {
-    push('Could not publish footer content. Please try again.', 'error')
-  }
+  await runPublish(() => save('footer', form.value), {
+    success: 'Footer content published to the website.',
+    failure: 'Could not publish footer content. Please try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="Footer"
     description="Update the shared footer copy, quick links, and social channels that appear at the bottom of every page."
     icon="footer"
@@ -83,6 +79,6 @@ async function publish() {
       </div>
     </div>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish footer" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish footer" @save="publish" />
   </AdminModuleShell>
 </template>

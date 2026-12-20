@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { baseURL, browser, editor, fixture } from './studio-fixture.mjs'
+import { baseURL, browser, workbench as editor, fixture } from './studio-fixture.mjs'
 
 const menu = ['/', '/products', '/news', '/about-us', '/#real-farmers', '/where-to-buy']
 const routes = ['home', 'products', 'productDetail', 'news', 'newsDetail', 'whereToBuy', 'about']
@@ -67,6 +67,7 @@ test('old public, admin, custom preview and bundled asset URLs are unavailable e
     '/kaagapay-tips', '/kaagapay-tips/el-nino', '/solutions-by-crop/rice', '/contact-us', '/careers',
     '/hybrid-rice-seeds', '/hybrid-rice-seeds/jackpot-102', '/boss-ng-bukid', '/search?q=rice',
     '/old-campaign?studioPreview=1&previewPage=products', '/admin/crops', '/admin/tips', '/admin/homepage',
+    '/admin/navigation', '/admin/media', '/admin/pages',
     '/leads/banner-3.webp', '/leads/digicomposite.webp', '/leads/LAV%20777%20(1).png', '/leads/LEADS%20143%20(2).png',
   ]) {
     const res = await fetch(baseURL + path)
@@ -89,8 +90,8 @@ test('old overrides cannot reintroduce hidden sections, pages, search results, s
   await page.getByLabel('Search products').fill('OLD-CONTENT')
   await page.locator('.suggest p').waitFor()
   await open(page, '/admin/builder?view=careers')
-  assert.equal(await page.locator('.builder-studio-nav select').inputValue(), 'home')
-  assert.doesNotMatch(await page.locator('.builder-studio-nav').innerText(), /OLD-CONTENT/)
+  assert.equal(await page.locator('.pages [aria-current=page] span').innerText(), 'Homepage')
+  assert.doesNotMatch(await page.locator('.wb-nav').innerText(), /OLD-CONTENT/)
 })
 
 test('product search routes to the filtered catalog and opens a product detail', async t => {
@@ -119,34 +120,54 @@ test('crop-specific records keep distinct detail URLs and crop filters match the
   const labels = await cards.locator('small').allTextContents()
   assert.ok(labels.length && labels.every(label => label.endsWith('· Corn')))
   await page.locator('main a[href="/products/ismart-nano-urea-corn"]').click()
-  await page.locator('main').getByText('Corn', { exact: true }).waitFor()
+  await page.locator('main a[aria-current="page"][href="/products/ismart-nano-urea-corn"]').filter({ hasText: /^Corn$/ }).waitFor()
+  await page.locator('main p').filter({ hasText: /^Corn$/ }).waitFor()
 })
 
-test('dashboard shortcuts open the correct forms and published farmer and About edits reach visitors', async t => {
+test('page flow lists only available screens and routes product searches to the restricted catalog', async t => {
+  const {page} = await editor(t)
+  await button(page,'Show links from Product search').click()
+  assert.equal(await page.locator('.pages .tree-row').count(),routes.length)
+  assert.doesNotMatch(await page.locator('.wb-nav').innerText(),hidden)
+  const targets = await page.locator('.linked iframe').evaluateAll(frames => frames.map(f => new URL(f.src).pathname))
+  assert.ok(targets.length > 0 && targets.every(path => path === '/products'))
+  await page.locator('.linked .loading').first().waitFor({state:'detached'})
+  await page.getByLabel('Source section').selectOption('header')
+  assert.doesNotMatch(await page.locator('.routes').innerText(),hidden)
+  assert.ok(await button(page,'Publish').isDisabled())
+})
+
+test('restricted sidebar lists catalog shortcuts and the editor still publishes farmer and About changes', async t => {
   const saved = allowPublish(t)
-  const page = await visit(t, '/admin')
-  const shortcuts = page.locator('.admin-module-grid a')
-  assert.deepEqual(await hrefs(shortcuts), ['/admin/products', '/admin/news', '/admin/dealers',
-    '/admin/builder?view=about', '/admin/builder?view=home&section=farmers'])
-  await shortcuts.last().click()
-  const stories = page.locator('.builder-inspector details')
+  const page = await visit(t, '/admin/builder')
+  await page.getByRole('link', {name:'Go to dashboard'}).click()
+  await page.getByRole('heading', {name:'Dashboard'}).waitFor()
+  assert.doesNotMatch(await page.locator('body').innerText(), hidden)
+  const shortcuts = page.getByRole('navigation', { name: 'Admin modules' }).locator('.content-links a')
+  assert.deepEqual(await hrefs(shortcuts), ['/admin/products', '/admin/news', '/admin/dealers'])
+  assert.equal(await page.getByRole('heading', {name:'Homepage', exact:true}).count(), 0)
+  assert.equal(await page.getByRole('link', {name:'Colors and text'}).count(), 0)
+  assert.equal(await page.locator('.desk-bar img').count(), 0)
+  await open(page, '/admin/builder?view=home&section=farmers')
+  const stories = page.locator('.inspector .wb-fields details')
   await stories.first().locator('summary').click()
   assert.equal(await stories.count(), 5)
   await stories.first().getByLabel('Story title').fill('A new farmer story')
   const video = stories.first().getByLabel('Story video link')
   await video.fill('javascript:alert(1)')
-  await button(page, 'Publish site').click()
+  await button(page, 'Publish').click()
   await page.getByText(/Use a complete HTTPS link/).waitFor()
   assert.deepEqual(saved, {})
   await video.fill('https://www.facebook.com/leadsagri/videos/123/')
-  await publish(page, 'Publish site')
+  await publish(page, 'Publish')
   assert.deepEqual(Object.keys(saved.studio.pages).sort(), [...routes].sort())
-  assert.deepEqual(Object.keys(saved.homepage).sort(), ['dealer', 'farmers', 'news', 'searchPlaceholder'])
+  // Only the farmer video settings in studio changed.
+  assert.equal(saved.homepage, undefined)
   assert.equal(saved.tips, undefined)
   assert.equal(saved.crops, undefined)
   await open(page, '/admin/builder?view=about')
   await page.getByLabel('Page title', { exact: true }).fill('About our company')
-  await publish(page, 'Publish site')
+  await publish(page, 'Publish')
   const visitor = await visit(t, '/')
   await visitor.locator('#farmer-videos').getByText('A new farmer story').waitFor()
   assert.equal(await visitor.getByRole('link', { name: 'A new farmer story' }).getAttribute('href'), 'https://www.facebook.com/leadsagri/videos/123/')
@@ -182,14 +203,13 @@ test('Products, News and Dealers publish through their dedicated forms to the pu
 test('live editor limits routes and blocks and retains a new block through recovery and publish', async t => {
   const saved = allowPublish(t)
   const { page, frame, panel } = await editor(t)
-  assert.deepEqual(await page.locator('.studio-preview-route option').allTextContents(),
+  assert.deepEqual(await page.locator('.pages .tree-row span').allTextContents(),
     ['Homepage', 'Products page', 'Product detail', 'News page', 'News article', 'About LEADS', 'Where to Buy'])
-  await button(page, 'Page blocks').click()
-  const drawer = page.locator('.studio-layers-drawer')
-  assert.equal(await drawer.locator('.studio-layer-row').count(), 5)
+  const drawer = page.locator('.wb-nav')
+  assert.equal(await drawer.locator('.branch[draggable=true]').count(), 5)
   assert.doesNotMatch(await drawer.innerText(), hidden)
   assert.equal(await button(page, 'New page').count(), 0)
-  await button(drawer, 'Add block').click()
+  await button(drawer, 'Assets').click()
   await button(drawer, 'Text and image').click()
   const title = panel.getByLabel('Title', { exact: true })
   await title.fill('Dealer announcements')

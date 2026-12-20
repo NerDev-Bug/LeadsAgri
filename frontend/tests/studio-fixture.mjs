@@ -34,6 +34,8 @@ const api = createServer(async (req, res) => {
   }
   if (req.method !== 'GET') return res.writeHead(405).end()
   res.setHeader('Set-Cookie', 'XSRF-TOKEN=test; Path=/')
+  if (req.url === '/api/admin/archives' || req.url === '/api/admin/content' || req.url === '/api/admin/media') return res.end('[]')
+  if (req.url.startsWith('/api/admin/inbox/')) return res.end(JSON.stringify({ data: [], last_page: 1, total: 0 }))
   if (req.url === '/api/content') return res.end(JSON.stringify(published || {}))
   res.end(JSON.stringify(req.url === '/api/user' ? { id: editorId, name: 'Editor', is_admin: true } : {}))
 })
@@ -90,4 +92,24 @@ export async function editor(t, width = 1366, height = 768) {
   assert.ok(await panel.isHidden())
   const toggle = page.locator('.studio-inspect-toggle')
   return { page, frame, panel, toggle }
+}
+
+export async function workbench(t, width = 1366, height = 840, query = '') {
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: true })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', msg => {
+    if (msg.type() === 'error' && msg.text().includes('Hydration')) errors.push(msg.text())
+  })
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  page.setDefaultTimeout(6200)
+  await page.goto(baseURL + '/admin/builder' + query)
+  const frame = page.frameLocator('.sheet.current iframe')
+  await frame.locator('html.studio-inspect-on').waitFor()
+  await page.locator('.sheet.current .loading').waitFor({ state: 'detached' })
+  const panel = page.getByRole('complementary', { name: 'Properties' })
+  return { page, frame, panel }
 }

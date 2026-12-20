@@ -21,7 +21,7 @@ const varieties = computed(() => seeds.filter(seed => findProduct(seed.to)).map(
     </div>
     <h2>{{ page.fields.explore }}</h2>
     <div class="grid max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-      <NuxtLink v-for="seed in varieties" :key="seed.to" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="seed.to">
+      <NuxtLink v-for="seed in varieties" :key="seed.to" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" v-bind="studioRecordLink(pageKey, block.id, seed.to)">
         <div class="inside">
           <small>{{ page.fields.type }}</small>
           <h3>{{ seed.title }}</h3>

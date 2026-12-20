@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { productVariants, catalogProducts, cropNames, productCategories, stageNames, stagesFor, studio, type StudioPageBlock } from '~/data/content'
+import { productVariants, catalogProducts, cropNames, normalizeCropName, productCategories, stageNames, stagesFor, studio, type StudioPageBlock } from '~/data/content'
 
 defineProps<{
   block: StudioPageBlock
@@ -18,25 +18,21 @@ const crops = cropNames()
 const categories = productCategories()
 const stages = stageNames()
 
-function normalizeCrop(value: string) {
-  return value.trim().toLowerCase().replace(/vegetables\b/g, 'vegetable')
-}
-
 const stageProducts = computed(() => {
   if (!stage.value) return
-  return new Map(crops.map(name => [normalizeCrop(name), new Set(stagesFor(name)
+  return new Map(crops.map(name => [normalizeCropName(name), new Set(stagesFor(name)
     .filter(item => item.stage === stage.value).map(item => item.name))] as const))
 })
 
 const results = computed(() => {
-  const needle = normalizeCrop(query.value)
+  const needle = normalizeCropName(query.value)
   return catalogProducts.flatMap((base) => {
     const match = productVariants(base).find((row) => {
-      const productCrop = normalizeCrop(row[0] || '')
-      if (crop.value && productCrop !== normalizeCrop(crop.value)) return false
+      const productCrop = normalizeCropName(row[0] || '')
+      if (crop.value && productCrop !== normalizeCropName(crop.value)) return false
       if (stageProducts.value && !stageProducts.value.get(productCrop)?.has(row[1] || '')) return false
       if (category.value && row[2] !== category.value) return false
-      if (needle && !normalizeCrop([row[0], row[1], row[2], row[10]].join(' ')).includes(needle)) return false
+      if (needle && !normalizeCropName([row[0], row[1], row[2], row[10]].join(' ')).includes(needle)) return false
       return true
     })
     return match ? [match] : []
@@ -62,7 +58,7 @@ const results = computed(() => {
       </select>
     </div>
     <div class="product-grid">
-      <NuxtLink v-for="row in results" :key="String(row[16])" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" :to="String(row[16])">
+      <NuxtLink v-for="row in results" :key="String(row[16])" class="card transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]" v-bind="studioRecordLink(pageKey, block.id, String(row[16]))">
         <div class="inside">
           <small>{{ row[2] }}<template v-if="row[0]"> · {{ row[0] }}</template></small>
           <h3>{{ row[1] }}</h3>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AdminUser } from '~/types/admin'
 import { applyContentOverrides, resetContentOverrides } from '~/data/content'
+import { errorMessage } from '~/utils/errors'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useHead({ title: 'Archive | LEADS Agri Content Studio' })
@@ -79,7 +80,7 @@ async function submit() {
     }
   }
   catch (problem) {
-    push((problem as { data?: { message?: string } }).data?.message || 'This action failed. Refresh the archive and try again.', 'error')
+    push(errorMessage(problem, 'This action failed. Refresh the archive and try again.'), 'error')
   }
   finally {
     busy.value = false

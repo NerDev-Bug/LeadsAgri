@@ -740,6 +740,11 @@ function closeTo(actual, expected, tolerance = 1) {
   assert.ok(Math.abs(actual - expected) < tolerance, 'Expected ' + expected + ', got ' + actual)
 }
 
+// Pointer deltas are screen pixels. Layout boxes inside a fitted frame are CSS pixels.
+async function frameScale(page) {
+  return page.locator('iframe').evaluate(el => el.getBoundingClientRect().width / el.clientWidth)
+}
+
 test('all eight resize handles work and a corner drag is one undo step', async (t) => {
   const { page, frame, panel } = await editor(t)
   const heading = frame.locator('#solutions-by-crop h2')
@@ -748,9 +753,10 @@ test('all eight resize handles work and a corner drag is one undo step', async (
   await grip('bottom right').waitFor()
   assert.equal(await page.getByRole('button', { name: /^Resize from/ }).count(), 8)
   const original = await boxStyle(heading)
+  const scale = await frameScale(page)
   await dragItem(page, grip('bottom right'), -14, 72)
   const result = await boxStyle(heading)
-  closeTo(result.height, original.height + 72)
+  closeTo(result.height, original.height + 72 / scale)
   assert.ok(result.width < original.width - 15)
   assert.ok(await panel.isHidden())
   await page.getByRole('button', { name: 'Undo' }).click()
@@ -772,7 +778,7 @@ test('all eight resize handles work and a corner drag is one undo step', async (
     const before = await boxStyle(heading)
     await dragItem(page, grip(name), dx, dy)
     const after = await boxStyle(heading)
-    closeTo(after.height, before.height + (name.includes('top') ? -dy : dy))
+    closeTo(after.height, before.height + (name.includes('top') ? -dy : dy) / scale)
     if (dx) assert.ok(Math.abs(after.width - before.width) > 2, name)
   }
   const beforeCancel = await boxStyle(heading)
@@ -789,7 +795,7 @@ async function waitForShape(page, property, expected) {
   await page.waitForFunction(([key, value]) => {
     const el = document.querySelector('iframe').contentDocument.querySelector('[data-studio-shape]')
     return el && Math.abs(el.getBoundingClientRect()[key] - value) < 2
-  }, [property, expected - offset])
+  }, [property, (expected - offset) / await frameScale(page)])
 }
 
 test('add a shape, move it, undo one drag, resize, rotate and remove it', async (t) => {
@@ -811,7 +817,11 @@ test('add a shape, move it, undo one drag, resize, rotate and remove it', async 
   await dragItem(page, grip('bottom right'), 42, 28)
   await waitForShape(page, 'width', first.width + 42)
   closeTo((await shape.boundingBox()).height, first.height + 28, 2)
-  await dragItem(page, grip('rotate'), 110, 120)
+  const turn = await grip('rotate').boundingBox()
+  const resized = await shape.boundingBox()
+  const x = turn.x + turn.width / 2 - resized.x - resized.width / 2
+  const y = turn.y + turn.height / 2 - resized.y - resized.height / 2
+  await dragItem(page, grip('rotate'), -y - x, x - y)
   await frame.locator('[data-studio-shape][style*="rotate(90deg)"]').waitFor()
   await button(page, 'Duplicate').click()
   const objects = frame.locator(objectSelector)
@@ -986,7 +996,7 @@ test('saved spacing still applies without margin controls when resizing the bann
   const search = frame.locator('.search')
   const current = await boxStyle(search)
   await dragItem(page, page.getByRole('button', { name: 'Resize from bottom', exact: true }), 0, 33)
-  closeTo((await boxStyle(search)).height, current.height + 33)
+  closeTo((await boxStyle(search)).height, current.height + 33 / await frameScale(page))
   closeTo((await boxStyle(search)).bottom, 32)
   await page.locator('.studio-reload').click()
   await frame.locator('html.studio-inspect-on').waitFor()

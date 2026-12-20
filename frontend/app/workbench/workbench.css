@@ -1,0 +1,85 @@
+.workbench {
+  --hair:#e2e6e3;
+  --active:#066b43;
+  font: 12px/1.45 Inter, "Segoe UI", sans-serif;
+  color:#202d27;
+  position:fixed;
+  inset:0;
+  display:grid;
+  grid-template-rows: 54px minmax(0,1fr);
+  background:white;
+  overflow:hidden;
+  accent-color:var(--active);
+}
+.workbench :is(button,a,input,select):focus-visible { outline:2px solid #119159; outline-offset:1px; }
+.workbench button:disabled { opacity:.45; cursor:default; }
+.workbench .link-trace { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:60; }
+.workbench.connecting .sheet iframe { pointer-events:none; }
+.workbench.connecting .destination { outline:2px dashed var(--active); outline-offset:3px; }
+.wb-top,.wb-brand,.wb-file,.wb-top button.wb-icon,.wb-top .save-note,.wb-label,.wb-label button,.wb-tabs,.wb-action { display:flex; align-items:center; }
+.wb-top { padding:0 14px; gap:6px; border-bottom:1px solid var(--hair); }
+.wb-top button.publish { background:var(--active); color:white; border-radius:8px; height:33px; }
+.wb-top .wb-brand { flex: none; height: 38px; margin-right: 5px; padding: 0 4px; border-radius: 6px; overflow: hidden; }
+.wb-brand img { flex: none; width: 115px; max-width: none; height: auto; }
+.wb-top .wb-brand:hover { background: #eef5f0; }
+.wb-top button.publish { font-weight:600; padding:0 16px; margin-left:4px; }
+.wb-top button.publish:disabled { opacity:1; background:#287657; color:#e8f4ec; }
+.wb-top button.publish:enabled:hover { background:#00472f; }
+.wb-top button.wb-icon,.wb-top button.quick-launch { padding:0 8px; height:32px; border-radius:6px; gap:6px; background:transparent; color:#314739; }
+.wb-top button.wb-icon:hover,.wb-top button.quick-launch:hover { background:#f0f4f1; }
+.wb-file { margin-left:4px; gap:10px; color:#717f78; min-width:0; }
+.wb-file strong { color:#243129; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+.wb-file span { flex-shrink:0; }
+.wb-spacer { flex:1 }
+.wb-top .save-note { gap:7px; font-size:11px; color:#61726b; margin-right:12px; }
+.save-note i { width:6px; height:6px; border-radius:50%; background:#3a9960; }
+.save-note i.changed { background:#e1a930; }
+.wb-stage { display:grid; min-height:0; grid-template-columns:clamp(216px,17.4vw,274px) minmax(0,1fr) clamp(282px,21vw,340px); position:relative; }
+.presenting .wb-stage { grid-template-columns:minmax(0,1fr); }
+.workbench .side { display:flex; flex-direction:column; min-height:0; min-width:0; background:white; }
+.workbench .mobile-only,.workbench .wb-top button.mobile-only { display:none; }
+.wb-tabs { padding:0 10px; height:46px; flex:none; gap:2px; border-bottom:1px solid var(--hair); }
+.wb-tabs button { padding:6px 8px; font-size:12px; border-radius:6px; color:#63706a; font-weight:500; }
+.wb-tabs button[aria-pressed=true] { color:#193829; background:#eaf0ec; font-weight:650; }
+.wb-label { min-height:40px; flex:none; padding:0 16px; font-weight:650; justify-content:space-between; }
+.wb-label button { gap:4px; }
+.wb-label span { color:#7a8880; font-weight:400; font-size:11px; }
+.workbench .wb-action { padding:8px 10px; background:#f1f5f2; border-radius:6px; gap:8px; font-size:12px; color:#194632; font-weight:550; text-align:left; }
+.workbench .wb-action:hover { background:#e5f0e8; }
+.wb-action svg:last-child { margin-left:auto; }
+.wb-group,.wb-fields { display:grid; gap:11px; grid-template-columns:minmax(0,1fr); padding:16px; border-bottom:1px solid var(--hair); }
+.wb-fields { gap:15px; }
+.workbench .wb-fields > label:not(.inline) { display:grid; gap:5px; color:#415047; font-size:12px; }
+.workbench .wb-fields > label::first-letter { text-transform:uppercase; }
+.workbench :is(.admin-input,.admin-select,.admin-textarea) { max-width:100%; width:100%; min-width:0; font-size:12px; padding:8px; border-radius:6px; min-height:34px; border-color:#d9e1dc; }
+.workbench .admin-textarea { min-height:75px; }
+.workbench .admin-label { font-size:12px; font-weight:550; }
+.workbench :is(.admin-btn,.admin-help) { font-size:12px; padding:6px 8px; }
+.workbench .admin-grid-2 { grid-template-columns:minmax(0,1fr); }
+.workbench .studio-advanced { position:static; width:100%; max-height:none; transform:none; box-shadow:none; background:white; }
+.workbench .pair input,.workbench .filter input,.desk-shell .modes input { padding:0; border:0; min-height:0; background:transparent; box-shadow:none; }
+.workbench .wb-group > details { margin:0; padding:0; border:none; }
+.workbench .readout input[type=color] { padding:1px; }
+@media(max-width:1010px) {
+  .wb-stage { grid-template-columns:minmax(0,1fr); }
+  .workbench .side { display:none; position:absolute; top:0; bottom:0; z-index:51; width:min(350px,92%); }
+  .workbench .side.inspector { right:0; }
+  .workbench .side.opened { display:flex; }
+  .workbench .mobile-only,.workbench .wb-top button.mobile-only { display:flex; }
+  .wb-tabs button.mobile-only { margin-left:auto; }
+  .workbench button.curtain { position:absolute; inset:0; z-index:50; background:#0b211b42; }
+  .wb-file span,.wb-file svg { display:none; }
+}
+@media(max-width:680px) {
+  .wb-top { padding:0 6px; gap:1px; }
+  .wb-file,.wb-top .save-note { display:none; }
+  .wb-top button.publish { padding:0 9px; margin-left:2px; }
+  .wb-top button.wb-icon,.wb-top button.quick-launch { padding:0 6px; min-width:28px; }
+  .wb-top .wb-brand { margin-right: 2px; padding: 0; }
+  .wb-brand img { width: 92px; }
+}
+@media(max-width:389px) {
+  /* The grain emblem is the left edge of the LEADS Agri wordmark. */
+  .wb-top .wb-brand { width: 29px; }
+  .wb-brand img { width: 180px; margin-left: -3px; }
+}

@@ -4,14 +4,18 @@ import type { Plugin } from 'vite'
 
 // Omit dormant data from both client and server bundles. The source spreadsheets
 // use fixed row numbers, so retain empty positions in the homepage table.
-export function focusedContent(): Plugin {
+export function focusedContent(enabled: boolean): Plugin {
   return {
     name: 'leads-focused-content',
     enforce: 'pre',
     load(id) {
       if (!id.endsWith('/app/data/site-content.json') && !id.endsWith('/app/data/asset-map.json')) return
+      if (!enabled && basename(id) === 'asset-map.json') return
       const data = JSON.parse(readFileSync(id, 'utf8'))
       if (basename(id) === 'site-content.json') {
+        // Only the news lookup uses the supplementary workbook tabs at runtime.
+        data.pages = { 'Latest News': data.pages['Latest News'] }
+        if (!enabled) return JSON.stringify(data)
         type Row = (string | null)[]
         data.products = data.products.filter((row: Row) => row[16]?.startsWith('/products/'))
         // The catalog needs only stage and product names from the crop journeys.
@@ -21,7 +25,6 @@ export function focusedContent(): Plugin {
         data.home = data.home.map((row: Row, i: number) => [33, 43, 46, 47, 48, 49].includes(i) ? row : [])
         data.header = data.header.filter((row: Row) =>
           /^Banner [12] —/.test(row[1] || '') || /about leads|30 years/i.test([row[1], row[3], row[8]].join(' ')))
-        data.pages = { 'Latest News': data.pages['Latest News'] }
       }
       else {
         data.assets = Object.fromEntries(Object.entries(data.assets).filter(([, path]) => visibleAsset(String(path))))

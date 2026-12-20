@@ -6,6 +6,8 @@ import {
   type CardItem,
   type NewsArticle,
 } from '~/data/content'
+import { uniquePagePath } from '~/utils/adminList'
+import { clone } from '~/utils/clone'
 
 definePageMeta({
   layout: 'admin',
@@ -27,37 +29,23 @@ function slugFromPath(path: string) {
 }
 
 function buildItem(card: CardItem): NewsItem {
-  const article = newsArticle(slugFromPath(card.to)) || {
-    to: card.to,
-    title: card.title,
-    summary: card.text,
-    body: card.text,
-    image: card.image,
-  }
+  const found = newsArticle(slugFromPath(card.to))
+  const article: NewsArticle = found
+    ? { to: card.to, ...found }
+    : { to: card.to, title: card.title, summary: card.text, body: card.text, image: card.image }
 
   return {
-    card: JSON.parse(JSON.stringify(card)),
-    article: JSON.parse(JSON.stringify(article)),
+    card: clone(card),
+    article: clone(article),
   }
 }
 
 const items = ref<NewsItem[]>(newsCards.map(buildItem))
-const baseline = ref(JSON.stringify(items.value))
-const savedAt = ref<string | null>(null)
-const dirty = computed(() => JSON.stringify(items.value) !== baseline.value)
-
-function uniqueStoryPath() {
-  let number = items.value.length + 1
-  let path = `/news/new-story-${number}`
-  while (items.value.some(item => item.card.to === path)) {
-    number += 1
-    path = `/news/new-story-${number}`
-  }
-  return path
-}
+const { dirty, savedAt, history, markPublished } = useModuleEdits(items, saving)
+const runPublish = useAdminPublish(markPublished)
 
 function addStory() {
-  const to = uniqueStoryPath()
+  const to = uniquePagePath(items.value.map(item => item.card.to), '/news/new-story')
   const card: CardItem = {
     title: 'New story headline',
     text: 'Add a short excerpt for the news card.',
@@ -98,20 +86,16 @@ async function publish() {
     })),
   }
 
-  try {
-    await save('news', payload)
-    baseline.value = JSON.stringify(items.value)
-    savedAt.value = 'just now'
-    push('News cards and articles published to the website.')
-  }
-  catch (error) {
-    push((error as { data?: { message?: string } }).data?.message || 'Could not publish news. Please try again.', 'error')
-  }
+  await runPublish(() => save('news', payload), {
+    success: 'News cards and articles published to the website.',
+    failure: 'Could not publish news. Please try again.',
+  })
 }
 </script>
 
 <template>
   <AdminModuleShell
+    :saving="saving"
     title="News & Articles"
     description="Edit the homepage news cards, then complete the full article that opens from each card."
     icon="news"
@@ -127,7 +111,7 @@ async function publish() {
       </button>
     </template>
 
-    <div class="admin-repeat-list">
+    <AdminRecordList noun="story" :labels="items.map(item => item.card.title)">
       <article v-for="(item, index) in items" :key="index" class="admin-repeat-card">
         <header class="admin-repeat-head">
           <div class="admin-repeat-title">
@@ -187,13 +171,13 @@ async function publish() {
       <div v-if="!items.length" class="admin-empty">
         No news stories yet. Add the first story.
       </div>
-    </div>
+    </AdminRecordList>
 
     <button class="admin-btn admin-btn-ghost" type="button" style="margin-top: 14px;" @click="addStory">
       <AdminIcon name="plus" :size="15" />
       Add another story
     </button>
 
-    <AdminSaveBar :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish news & articles" @save="publish" />
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish news & articles" @save="publish" />
   </AdminModuleShell>
 </template>

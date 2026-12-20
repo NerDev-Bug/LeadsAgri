@@ -1,7 +1,9 @@
 import { reactive, ref } from 'vue'
 import siteContent from './site-content.json' with { type: 'json' }
 import assetMap from './asset-map.json' with { type: 'json' }
+import { clone } from '../utils/clone.ts'
 import { siteFocus, visibleDestination } from '../utils/siteFocus.ts'
+import { slugify } from '../utils/slug.ts'
 
 type Row = Array<string | null>
 
@@ -11,7 +13,7 @@ const pages = siteContent.pages as Record<string, Row[]>
 const videos = siteContent.videos as Row[]
 
 // One product can have several sets of crop-specific descriptions and label notes.
-export type CropNotes = Record<string, { original: string, crops: Row[] }>
+type CropNotes = Record<string, { original: string, crops: Row[] }>
 export const cropNotes = reactive<CropNotes>({})
 
 function catalogRows(source: Row[]) {
@@ -39,8 +41,7 @@ export function productVariants(row: Row) {
   const path = row[16] || ''
   const variants = cropNotes[path]?.crops || []
   return [row, ...variants.map(([crop, ...notes]) => {
-    const slug = (crop || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    return [crop || '', ...row.slice(1, 10), ...notes, path + '-' + slug]
+    return [crop || '', ...row.slice(1, 10), ...notes, `${path}-${slugify(crop || '')}`]
   })]
 }
 
@@ -50,7 +51,7 @@ const cropStages = reactive<Record<string, Row[]>>(structuredClone(siteContent.c
 export const logo = assetMap.logo as string
 export const banners = assetMap.banners as string[]
 export const homeBands = assetMap.homeImages as string[]
-export const bossImage = assetMap.boss as string
+const bossImage = assetMap.boss as string
 
 const images = reactive<Record<string, string>>({ ...assetMap.assets })
 
@@ -60,7 +61,7 @@ export function asset(key: string) {
 
 export const imageLibrary = images
 
-export const defaultBuilderLayout = siteFocus.enabled ? siteFocus.home : [
+const defaultBuilderLayout = siteFocus.enabled ? siteFocus.home : [
   'hero',
   'search',
   'solutions',
@@ -83,7 +84,7 @@ function applyBuilderLayout(value: string[]) {
   builderLayout.splice(0, builderLayout.length, ...unique, ...missing)
 }
 
-export const nav = siteFocus.enabled ? siteFocus.menu : [
+const nav = siteFocus.enabled ? siteFocus.menu : [
   { label: 'Home', to: '/' },
   { label: 'Products', to: '/products' },
   { label: 'Solutions by Crop', to: '/#solutions-by-crop' },
@@ -98,6 +99,7 @@ export const nav = siteFocus.enabled ? siteFocus.menu : [
 
 export interface CardItem {
   title: string
+  homeTitle?: string
   text: string
   to: string
   homeTo?: string
@@ -202,7 +204,7 @@ export const slides = reactive<Slide[]>(header
     }
   }))
 
-export interface SearchHit {
+interface SearchHit {
   name: string
   description: string
   to: string
@@ -293,7 +295,7 @@ export function cropBySlug(slug: string) {
   return crops.find(item => item.to.endsWith(`/${slug}`)) || null
 }
 
-export interface StageProduct {
+interface StageProduct {
   stage: string
   summary: string
   name: string
@@ -324,8 +326,8 @@ export function stagesFor(cropName: string): StageProduct[] {
   return result
 }
 
-function normalizeCropName(name: string | null | undefined) {
-  return name?.trim().toLowerCase().replace(/vegetables$/, 'vegetable')
+export function normalizeCropName(name: string | null | undefined) {
+  return (name || '').trim().toLowerCase().replace(/vegetables\b/g, 'vegetable')
 }
 
 export interface NewsArticle {
@@ -336,7 +338,7 @@ export interface NewsArticle {
   image: string
 }
 
-export const articleOverrides = reactive<Record<string, NewsArticle>>({})
+const articleOverrides = reactive<Record<string, NewsArticle>>({})
 
 export function newsArticle(slug: string) {
   const path = `/news/${slug}`
@@ -376,7 +378,8 @@ export function productCategories() {
 export function cropNames() {
   const names = new Map(Object.keys(cropStages).map(name => [normalizeCropName(name), name]))
   for (const row of catalogProducts.flatMap(productVariants)) {
-    if (row[0] && !names.has(normalizeCropName(row[0]))) names.set(normalizeCropName(row[0]), row[0])
+    const key = normalizeCropName(row[0])
+    if (row[0] && !names.has(key)) names.set(key, row[0])
   }
   return [...names.values()]
 }
@@ -405,7 +408,7 @@ export const dealerList = reactive<Dealer[]>(dealerRows
     address: row[4] || '',
   })))
 
-export const aboutStory = header
+const aboutStory = header
   .filter(row => /about leads|30 years/i.test(`${row[1] || ''} ${row[3] || ''} ${row[8] || ''}`))
   .map(row => ({
     title: row[3] || row[4] || 'About LEADS',
@@ -483,7 +486,7 @@ export interface StudioHeader {
   ctaTo: string
 }
 
-export interface StudioFooterSettings {
+interface StudioFooterSettings {
   quickLinksLabel: string
   connectLabel: string
   subscribeLabel: string
@@ -498,6 +501,8 @@ export interface StudioBlock {
 }
 
 export interface StudioPageBlock {
+  componentName?: string
+  sourceId?: string
   id: string
   type: string
   hidden: boolean
@@ -505,6 +510,7 @@ export interface StudioPageBlock {
 }
 
 export interface StudioTextStyle {
+  color?: string
   fontFamily?: string
   fontSize?: number
   fontWeight?: number
@@ -517,8 +523,8 @@ export interface StudioOffset {
   y: number
 }
 
-export type StudioSide = 'top' | 'right' | 'bottom' | 'left'
-export type StudioMargins = Partial<Record<StudioSide, number>>
+type StudioSide = 'top' | 'right' | 'bottom' | 'left'
+type StudioMargins = Partial<Record<StudioSide, number>>
 
 export interface StudioAdvanced {
   opacity?: number
@@ -553,7 +559,14 @@ export interface StudioElementStyle extends StudioTextStyle {
   surface?: 'paper' | 'tint' | 'brand' | 'deep' | 'none'
 }
 
+export interface StudioStyleSet extends StudioElementStyle {
+  devices?: Partial<Record<import('../utils/studioDevices').StudioDevice, {
+    [K in keyof StudioElementStyle]?: StudioElementStyle[K] | null
+  }>>
+}
+
 export interface StudioPage {
+  linkOverrides?: Record<string, Record<string, string>>
   shapes: import('~/utils/studioShapes').StudioShape[]
   title: string
   summary: string
@@ -569,7 +582,7 @@ export interface StudioPage {
   custom: boolean
 }
 
-export function studioPageBlock(id: string, type: string, props: Record<string, unknown> = {}): StudioPageBlock {
+function studioPageBlock(id: string, type: string, props: Record<string, unknown> = {}): StudioPageBlock {
   return { id, type, hidden: false, props }
 }
 
@@ -578,7 +591,7 @@ export interface StudioSettings {
   header: StudioHeader
   footer: StudioFooterSettings
   pages: Record<keyof typeof builtInPageRoutes, StudioPage> & Record<string, StudioPage>
-  textStyles: Record<string, StudioElementStyle>
+  textStyles: Record<string, StudioStyleSet>
 }
 
 function studioPage(page: Partial<StudioPage> = {}): StudioPage {
@@ -957,6 +970,7 @@ function applyStudioSettings(value: StudioSettings) {
       const currentFields = { ...target.fields }
       const visible = siteFocus.enabled ? focusedPage(key, page) : page
       Object.assign(target, visible)
+      if (!visible.linkOverrides) delete target.linkOverrides
       target.shapes = Array.isArray(visible.shapes) ? visible.shapes : []
       target.fields = { ...currentFields, ...(page.fields || {}) }
       if (Array.isArray(page.blocks)) replaceArray(target.blocks, page.blocks)
@@ -964,7 +978,7 @@ function applyStudioSettings(value: StudioSettings) {
   }
 }
 
-const baseContent = JSON.parse(JSON.stringify({
+const baseContent = clone({
   farmerVideos,
   slides,
   solutions,
@@ -985,14 +999,14 @@ const baseContent = JSON.parse(JSON.stringify({
   dealerList,
   builderLayout,
   studio,
-}))
+})
 
 /**
  * Restore the bundled content before applying a fresh API response. This keeps
  * SSR state request-safe and makes deleted overrides revert correctly.
  */
 export function resetContentOverrides() {
-  const base = JSON.parse(JSON.stringify(baseContent)) as typeof baseContent
+  const base = clone(baseContent)
 
   replaceRecord(cropNotes, defaultNotes())
   replaceRecord(cropStages, structuredClone(siteContent.crops))
@@ -1032,6 +1046,7 @@ export function resetContentOverrides() {
 
   for (const [key, page] of Object.entries(base.studio.pages) as [string, StudioPage][]) {
     if (!studio.pages[key]) continue
+    delete studio.pages[key].linkOverrides
     Object.assign(studio.pages[key], {
       ...page,
       fields: { ...page.fields },
@@ -1055,23 +1070,23 @@ export interface HomepageSettings {
   searchPlaceholder: string
 }
 
-export interface NewsSettings {
+interface NewsSettings {
   cards: CardItem[]
   articles: NewsArticle[]
 }
 
-export interface FooterSettings {
+interface FooterSettings {
   about: string
   subscribe: string
   quickLinks: FooterLink[]
   socials: SocialLink[]
 }
 
-export interface BuilderSettings {
+interface BuilderSettings {
   layout: string[]
 }
 
-export interface ContentOverrides {
+interface ContentOverrides {
   builder?: BuilderSettings
   studio?: StudioSettings
   hero?: { slides: Slide[] }
