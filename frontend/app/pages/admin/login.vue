@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '~/assets/css/admin.css'
 import { logo } from '~/data/content'
 import type { AdminUser } from '~/types/admin'
 

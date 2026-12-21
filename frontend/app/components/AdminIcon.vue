@@ -1,11 +1,4 @@
-<script setup lang="ts">
-const props = withDefaults(defineProps<{
-  name: string
-  size?: number
-}>(), {
-  size: 20,
-})
-
+<script lang="ts">
 const icons: Record<string, string> = {
   flow: '<rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 12h4m4-7h-2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
   component: '<path d="m12 2 4 4-4 4-4-4Zm6 6 4 4-4 4-4-4Zm-12 0 4 4-4 4-4-4Zm6 6 4 4-4 4-4-4Z"/>',
@@ -22,11 +15,8 @@ const icons: Record<string, string> = {
   compare: '<rect x="2" y="4" width="14" height="12" rx="2"/><path d="M6 20h6m-3-4v4"/><rect x="18" y="9" width="4" height="11" rx="1"/>',
   tablet: '<rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 19h2"/>',
   mobile: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 19h2"/>',
-  palette: '<path d="M12 22a10 10 0 1 1 10-10c0 3-2 5-5 5h-2a1.5 1.5 0 0 0-1.3 2.3A1.8 1.8 0 0 1 12 22Z"/><circle cx="7" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16.5" cy="9" r="1"/>',
   grip: '<g fill="currentColor" stroke="none"><circle cx="8.5" cy="5" r="1.8"/><circle cx="15.5" cy="5" r="1.8"/><circle cx="8.5" cy="12" r="1.8"/><circle cx="15.5" cy="12" r="1.8"/><circle cx="8.5" cy="19" r="1.8"/><circle cx="15.5" cy="19" r="1.8"/></g>',
   edit: '<path d="M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4"/>',
-  pageAdd: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v7h7m-8 3v6m-3-3h6"/>',
-  help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.1"/>',
   moveVertical: '<path d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5"/>',
   move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4m-8 12 4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
@@ -58,7 +48,6 @@ const icons: Record<string, string> = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
   eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A10.4 10.4 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.8M6.1 6.6A17.3 17.3 0 0 0 2.5 12S6 18 12 18c1 0 1.9-.2 2.8-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
-  arrowLeft: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   refresh: '<path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 1-2.3-5.6L20 8"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',
@@ -73,6 +62,15 @@ const icons: Record<string, string> = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
 }
+</script>
+
+<script setup lang="ts">
+const props = withDefaults(defineProps<{
+  name: string
+  size?: number
+}>(), {
+  size: 20,
+})
 
 const content = computed(() => icons[props.name] || icons.grid)
 </script>

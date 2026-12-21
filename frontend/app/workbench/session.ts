@@ -11,15 +11,23 @@ interface Entry { changes: Change[], page: string, label: string }
 function changes(before: unknown, after: unknown, path: string[], out: Change[]) {
   if (before === after) return
   if (before && after && typeof before === 'object' && typeof after === 'object') {
-    if (JSON.stringify(before) === JSON.stringify(after)) return
     const a = before as Record<string, unknown>
     const b = after as Record<string, unknown>
     if (Array.isArray(a) === Array.isArray(b) && (!Array.isArray(a) || a.length === b.length)) {
-      for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) changes(a[key], b[key], [...path, key], out)
+      // Both inputs are plain JSON. Reuse the traversal path and copy it only
+      // for actual edits, instead of serializing every subtree to compare it.
+      for (const key of Object.keys(a)) {
+        path.push(key)
+        changes(a[key], Object.hasOwn(b, key) ? b[key] : undefined, path, out)
+        path.pop()
+      }
+      for (const key of Object.keys(b)) {
+        if (!Object.hasOwn(a, key)) out.push({ path: [...path, key], before: undefined, after: b[key] })
+      }
       return
     }
   }
-  out.push({ path, before, after })
+  out.push({ path: path.slice(), before, after })
 }
 function replay(site: Site, entry: Entry, reverse: boolean) {
   for (const change of entry.changes) {
@@ -37,6 +45,9 @@ export function useSession() {
   const site = ref(readSite())
   const pageId = ref('home')
   const snapshot = computed(() => JSON.stringify(site.value))
+  // One immutable copy per revision for history, preview frames and publishing.
+  const parsed = computed<Site>(() => JSON.parse(snapshot.value))
+  const previewPayload = computed(() => markRaw(records(parsed.value)))
   const baseline = ref(snapshot.value)
   const dirty = computed(() => snapshot.value !== baseline.value)
   const { checking, recovery, flushDraft, saveDraft, savedInTab, discardCopy } = useStudioDraft(snapshot, baseline, pageId)
@@ -47,7 +58,7 @@ export function useSession() {
   const published = ref(false)
   let lastField: Element | null = null
   let lastTime = 0
-  let previous = snapshot.value
+  let previous = parsed.value
   let description = ''
   function command(label: string, mutate: () => void) {
     commit()
@@ -56,11 +67,11 @@ export function useSession() {
     commit()
   }
   function commit() {
-    if (snapshot.value !== previous) resolveInstances(site.value.studio)
-    const current = snapshot.value
+    if (parsed.value !== previous) resolveInstances(site.value.studio)
+    const current = parsed.value
     if (current === previous) { description = ''; return }
     const edits: Change[] = []
-    changes(JSON.parse(previous), JSON.parse(current), [], edits)
+    changes(previous, current, [], edits)
     previous = current
     const field = import.meta.client && document.activeElement?.matches('input,textarea') ? document.activeElement : null
     const now = Date.now()
@@ -87,7 +98,7 @@ export function useSession() {
     if (!entry) return
     replay(site.value, entry, step < 0)
     cursor.value += step
-    previous = snapshot.value
+    previous = parsed.value
     lastField = null
     if (!site.value.studio.pages[pageId.value]) pageId.value = 'home'
     else if (site.value.studio.pages[entry.page]) pageId.value = entry.page
@@ -107,7 +118,7 @@ export function useSession() {
     const problem = validate(site.value)
     if (problem) return push(problem, 'error')
     const submitted = snapshot.value
-    const payload = records(JSON.parse(submitted))
+    const payload = previewPayload.value
     const original: Record<string, unknown> = records(JSON.parse(baseline.value))
     const entries = Object.entries(payload).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(original[key]))
     try {
@@ -130,6 +141,6 @@ export function useSession() {
   }
   onMounted(() => window.addEventListener('beforeunload', guard))
   onUnmounted(() => window.removeEventListener('beforeunload', guard))
-  return { site, pageId, snapshot, baseline, dirty, checking, recovery, flushDraft, restore, saveDraft, discardCopy, savedInTab,
+  return { site, pageId, snapshot, previewPayload, baseline, dirty, checking, recovery, flushDraft, restore, saveDraft, discardCopy, savedInTab,
     journal, cursor, travel, command, saving, publish, published }
 }

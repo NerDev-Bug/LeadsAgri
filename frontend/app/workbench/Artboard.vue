@@ -121,7 +121,7 @@ function receive(event: MessageEvent) {
   if (data.type === 'leads:redo') e.undo(1)
   if (data.type === 'leads:inspect' && data.payload) {
     e.devices = props.screen
-    e.select(data.payload.global || data.payload.blockId, data.payload, data.edit)
+    e.select(data.payload.blockId, data.payload, data.edit)
   }
   if (data.type === 'leads:shape-select' && data.id) {
     e.devices = props.screen
@@ -188,7 +188,6 @@ onBeforeUnmount(() => {
         :settings="e.style" :movable="!!e.layer && e.layer.index >= 0"
         @resize="e.change" @move="e.change({ offset: $event })" @reorder="shift" @track="trackPointer"
         @cancel="line = undefined" @drop="finishMove" />
-      <div v-if="e.guides && !e.preview && !target" class="overlay" :style="{ '--cols': screen === 'mobile' ? 4 : screen === 'tablet' ? 8 : 12 }" />
       <div v-if="e.drag && !target" class="receiver" @dragover.prevent="track" @dragleave="line = undefined" @drop.prevent="drop" />
       <div v-if="e.mask && active" class="receiver" @dragover.prevent @drop.prevent="e.change({ advanced: { ...e.style.advanced, shape:e.mask } }); e.mask = undefined" />
       <div v-if="line != null" class="placement" :style="{ top: line + 'px' }" />
@@ -209,8 +208,7 @@ onBeforeUnmount(() => {
 .paper { overflow: hidden; transform-origin: 0 0; position: relative; }
 iframe { width: 100%; height: 100%; border: 0; display: block; }
 iframe[inert] { pointer-events: none; }
-.overlay,.receiver,.loading { position: absolute; inset: 0; z-index: 10; }
-.overlay { pointer-events: none; margin: 0 5%; background: linear-gradient(to right,#228b6b1c 88%,transparent 88%) 0 0 / calc(100% / var(--cols)) 100%; }
+.receiver,.loading { position: absolute; inset: 0; z-index: 10; }
 .placement { position: absolute; left: 0; right: 0; border-top: 5px solid #04925c; pointer-events: none; z-index: 22; }
 .loading { display: grid; place-content: center; font-size: 12px; color: #4c695d; background: #fcfefd; }
 </style>

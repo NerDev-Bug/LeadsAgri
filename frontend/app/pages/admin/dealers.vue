@@ -29,16 +29,16 @@ const provinces = computed(() => [...new Set(items.value
   .filter(Boolean))].sort())
 const cities = computed(() => [...new Set(items.value.map(item => item.city).filter(Boolean))].sort())
 
+const searchText = computed(() => items.value.map(dealer =>
+  [dealer.name, dealer.address, dealer.city, dealer.province, dealer.region].join(' ').toLowerCase()))
+
 const filtered = computed(() => {
   const needle = query.value.trim().toLowerCase()
 
-  return items.value.filter((dealer) => {
+  return items.value.filter((dealer, index) => {
     if (regionFilter.value && dealer.region !== regionFilter.value) return false
     if (provinceFilter.value && dealer.province !== provinceFilter.value) return false
-    if (!needle) return true
-    return `${dealer.name} ${dealer.address} ${dealer.city} ${dealer.province} ${dealer.region}`
-      .toLowerCase()
-      .includes(needle)
+    return !needle || searchText.value[index]!.includes(needle)
   })
 })
 
@@ -137,7 +137,6 @@ async function publish() {
     :saving="saving"
     title="Dealers"
     description="Maintain the dealer directory behind Where to Buy. Search, edit, add, or archive entries, then publish."
-    icon="pin"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/where-to-buy" target="_blank">

@@ -20,8 +20,7 @@ const words = computed(() => query.value.trim().toLowerCase())
 function matches(label: string) { return label.toLowerCase().includes(words.value) }
 const pages = computed(() => e.graph.pages.filter(p => matches(p.name + ' ' + p.route)))
 const layers = computed(() => e.graph.layers.flatMap(node => {
-  const children = [...node.children.map(id => ({ key: id, name: e.graph.nodes.get(id)!.name, icon: 'frames' })),
-    ...(e.rendered.get(node.id)?.children || [])]
+  const children = [...node.children, ...(e.rendered.get(node.id)?.children || [])]
   const all = matches(node.name + ' ' + (node.block?.props.title || ''))
   const found = all ? children : children.filter(item => matches(item.name))
   return all || found.length ? [{ node, children: found }] : []
@@ -58,7 +57,7 @@ function jump(position: number) {
         <button v-if="!siteFocus.enabled" title="New page" aria-label="New page" @click="e.creating = true"><AdminIcon name="plus" :size="16" /></button>
       </div>
       <div v-if="pageList" class="pages scroll">
-        <button v-for="page in pages" :key="page.id" class="tree-row" :aria-current="e.pageId === page.key ? 'page' : undefined" :class="{ connectable: flow.drag }" @click="flow.startPage(page.key)"
+        <button v-for="page in pages" :key="page.key" class="tree-row" :aria-current="e.pageId === page.key ? 'page' : undefined" :class="{ connectable: flow.drag }" @click="flow.startPage(page.key)"
           @dragover="flow.drag && $event.preventDefault()" @drop="flow.drag && flow.apply(page.route)">
           <AdminIcon :name="page.icon" :size="14" /><span>{{ page.name }}</span>
           <AdminIcon v-if="e.pageId === page.key" name="check" :size="13" />
@@ -113,7 +112,7 @@ function jump(position: number) {
         </select>
       </label>
       <button v-for="block in e.palette.filter(b => matches(b.label))" :key="block.type" class="tree-row" draggable="true"
-        :title="block.description" @dragstart="start($event, block.type)" @click="e.insert(block.type, at)">
+        :title="block.description" @dragstart="start($event, block.type)" @click="e.requestInsert(block.type, at)">
         <AdminIcon :name="block.icon" :size="16" /><span>{{ block.label }}</span><AdminIcon name="plus" :size="14" />
       </button>
       <button v-if="e.clipboard" class="tree-row" @click="e.paste"><AdminIcon name="copy" :size="14" />Paste block</button>
@@ -125,7 +124,7 @@ function jump(position: number) {
       </div>
       <div class="wb-label separated">Layouts</div>
       <button v-for="layout in studioLayouts.filter(l => matches(l.title))" :key="layout.id" class="tree-row layout" draggable="true"
-        @dragstart="start($event, 'layout-' + layout.id)" @click="e.insert('layout-' + layout.id, at)">
+        @dragstart="start($event, 'layout-' + layout.id)" @click="e.requestInsert('layout-' + layout.id, at)">
         <img :src="layout.cover" alt=""><span>{{ layout.title }}</span><AdminIcon name="plus" :size="14" />
       </button>
     </div>

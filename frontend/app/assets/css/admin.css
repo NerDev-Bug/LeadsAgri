@@ -5,9 +5,7 @@
   --ag-green: #08733e;
   --ag-green-hover: #066139;
   --ag-lime: #79a52e;
-  --ag-gold: #ffd24c;
   --ag-soft: #e7f3e2;
-  --ag-mint: #dcefdd;
   --ag-cream: #f5f8f1;
   --ag-ink: #17271e;
   --ag-body: #3f5448;
@@ -181,12 +179,6 @@
   color: var(--ag-amber);
 }
 
-.admin-pill.danger {
-  border-color: #f3d2ce;
-  background: var(--ag-danger-bg);
-  color: var(--ag-danger);
-}
-
 .admin-field {
   display: flex;
   flex-direction: column;
@@ -323,10 +315,6 @@
 
 .admin-panel-body {
   padding: 20px;
-}
-
-.admin-panel-body.tight {
-  padding: 14px;
 }
 
 .admin-empty {
@@ -607,7 +595,7 @@
   cursor: pointer;
 }
 
-.admin-image-gallery-backdrop, .studio-page-dialog {
+.admin-image-gallery-backdrop {
   width: 100%;
   height: 100%;
   max-width: none;
@@ -616,12 +604,6 @@
   margin: 0;
   border: 0;
   color: inherit;
-}
-.admin-image-gallery-backdrop::backdrop, .studio-page-dialog::backdrop { background: transparent; }
-.studio-page-dialog .admin-help { margin: 0; overflow-wrap: anywhere; }
-.studio-page-samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-
-.admin-image-gallery-backdrop {
   position: fixed;
   inset: 0;
   place-items: center;
@@ -629,6 +611,7 @@
   background: rgba(4, 40, 26, 0.58);
   backdrop-filter: blur(5px);
 }
+.admin-image-gallery-backdrop::backdrop { background: transparent; }
 .admin-image-gallery-backdrop[open] { display: grid; }
 
 .admin-image-gallery {
@@ -1012,8 +995,6 @@
   gap: 5px;
 }
 
-.studio-menu-check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: #173f2b; font-weight: 600; }
-.studio-menu-check input { accent-color: var(--ag-green); width: 18px; height: 18px; }
 .admin-link-editor, .admin-link-fields, .admin-link-list { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .admin-link-editor { padding-block: 9px; border-block: 1px solid var(--ag-line); }
 .admin-link-editor-head, .admin-link-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { studioDevices, type StudioDevice } from '~/utils/studioDevices'
-import { useEditor } from './editor'
+import { insertTools, useEditor } from './editor'
 import { lineColors, usePageFlow } from './flow'
 import FlowWires from './FlowWires.vue'
 import Artboard from './Artboard.vue'
 
+const InsertDialog = defineAsyncComponent(() => import('./InsertDialog.vue'))
 const e = useEditor()
+const tip = ref<string>()
 const flow = usePageFlow()
 const stage = useTemplateRef('stage')
 const width = ref(0)
@@ -188,6 +190,7 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="panning" class="pan-pad" />
     </div>
+    <InsertDialog v-if="e.insertion" :request="e.insertion" />
     <div v-if="!e.preview" class="dock">
       <button title="Select (V)" aria-label="Select" :aria-pressed="e.tool === 'select'" @click="e.tool = 'select'">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m4 2 16 11-8 1-4 7z" /></svg>
@@ -196,12 +199,17 @@ onBeforeUnmount(() => {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"><path d="M8 12V5a1.5 1.5 0 1 1 3 0v5-7a1.5 1.5 0 1 1 3 0v7-5a1.5 1.5 0 1 1 3 0v6-3a1.5 1.5 0 1 1 3 0v7a7 7 0 0 1-7 7c-3 0-5-1-7-4l-3-6q-1-4 3-2l2 3z"/></svg>
       </button>
       <i />
-      <button title="Insert layers" aria-label="Insert layers" @click="e.pane = 'Assets'; e.drawer = 'left'; e.tool = 'select'"><AdminIcon name="plus" :size="19" /></button>
-      <button title="Text and image" aria-label="Add text and image" @click="e.insert('richText')"><AdminIcon name="text" :size="17" /></button>
-      <button title="Image" aria-label="Add image" @click="e.insert('imageBanner')"><AdminIcon name="image" :size="18" /></button>
-      <button title="Button" aria-label="Add button" @click="e.insert('button')"><AdminIcon name="link" :size="17" /></button>
-      <i />
-      <button title="Layout guides" aria-label="Layout guides" :aria-pressed="e.guides" @click="e.guides = !e.guides"><AdminIcon name="guides" :size="17" /></button>
+      <button v-for="item in insertTools" :key="item.icon" class="insert-tool"
+        :aria-label="item.label" :aria-keyshortcuts="item.key" aria-haspopup="dialog"
+        :aria-describedby="tip === item.icon ? 'tool-' + item.icon : undefined"
+        @pointerenter="$event.pointerType === 'mouse' && (tip = item.icon)" @pointerleave="tip = undefined"
+        @focus="tip = item.icon" @blur="tip = undefined" @keydown.esc.stop="tip = undefined"
+        @click="tip = undefined; e.requestInsert(item.type)">
+        <AdminIcon :name="item.icon" :size="item.icon === 'plus' ? 19 : 17" />
+        <span v-if="tip === item.icon && !e.insertion" :id="'tool-' + item.icon" role="tooltip">
+          {{ item.label }} <kbd>{{ item.key }}</kbd>
+        </span>
+      </button>
     </div>
   </div>
 </template>
@@ -222,6 +230,10 @@ onBeforeUnmount(() => {
 .dock { position: absolute; z-index: 35; bottom: 15px; left: 50%; transform: translateX(-50%); border-radius: 14px; padding: 6px; background: #fff; border: 1px solid #132e241f; box-shadow: 0 5px 15px #1b46231a,0 2px 3px #18332512; }
 .dock i { height: 22px; margin: 0 4px; border-left: 1px solid var(--hair); }
 .dock button { display: grid; place-content: center; width: 34px; height: 34px; border-radius: 8px; }
+.insert-tool { position:relative }
+.insert-tool [role=tooltip] { position:absolute; bottom:calc(100% + 13px); left:50%; transform:translateX(-50%); background:#182820; color:white; white-space:nowrap; padding:7px 10px; border-radius:7px; font-size:12px; pointer-events:none; box-shadow:0 3px 9px #0002 }
+.insert-tool:last-child [role=tooltip] { left:auto; right:-4px; transform:none }
+.insert-tool kbd { margin-left:7px; color:#bce7ce; font:inherit }
 .dock button:hover { background: #eff3ef; }
 .dock button[aria-pressed=true] { color: white; background: #007745; }
 .flow-glyph { margin: 0 9px 0 5px; color: var(--active); flex-shrink: 0; }

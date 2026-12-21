@@ -9,11 +9,8 @@ interface StudioFieldDef {
 }
 
 interface StudioPageSchema {
-  key: string
   label: string
   route: string
-  icon: string
-  description: string
   fields: StudioFieldDef[]
   blocks?: boolean
   advancedTo?: string
@@ -32,11 +29,8 @@ const specFields = Object.entries(productSpecLabels).map(([key, label]) => ({ ke
 
 const pageSchemas: Record<string, StudioPageSchema> = {
   products: {
-    key: 'products',
     label: 'Products page',
     route: '/products',
-    icon: 'package',
-    description: 'Catalog heading, filter labels, and card text.',
     advancedTo: '/admin/products',
     advancedLabel: 'Manage product records',
     fields: [
@@ -52,11 +46,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   productDetail: {
-    key: 'productDetail',
     label: 'Product detail',
     get route() { return catalogProducts.find(row => row[16]?.startsWith('/products/'))?.[16] || '/products' },
-    icon: 'package',
-    description: 'Labels shown on every product detail page.',
     advancedTo: '/admin/products',
     advancedLabel: 'Manage product records',
     fields: [
@@ -71,11 +62,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   cropJourney: {
-    key: 'cropJourney',
     label: 'Crop journey',
     get route() { return crops[0]?.to || '/products' },
-    icon: 'sprout',
-    description: 'Copy shown on every crop solutions page.',
     fields: [
       pageBackground,
       { key: 'journeyTitle', label: 'Journey heading' },
@@ -84,11 +72,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   hybrid: {
-    key: 'hybrid',
     label: 'Hybrid Rice Seeds',
     route: '/hybrid-rice-seeds',
-    icon: 'sprout',
-    description: 'Seed variety landing page.',
     advancedTo: '/admin/homepage',
     advancedLabel: 'Edit seed cards',
     fields: [
@@ -103,11 +88,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   hybridDetail: {
-    key: 'hybridDetail',
     label: 'Seed variety detail',
     get route() { return catalogProducts.find(row => row[16]?.startsWith('/hybrid-rice-seeds/'))?.[16] || '/hybrid-rice-seeds' },
-    icon: 'sprout',
-    description: 'Labels shown on every seed variety detail page.',
     advancedTo: '/admin/products',
     advancedLabel: 'Manage seed records',
     fields: [
@@ -123,11 +105,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   boss: {
-    key: 'boss',
     label: 'Boss ng Bukid',
     route: '/boss-ng-bukid',
-    icon: 'users',
-    description: 'Campaign artwork and registration link.',
     fields: [
       pageTitle,
       pageSummary,
@@ -140,21 +119,15 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   tips: {
-    key: 'tips',
     label: 'Kaagapay Tips page',
     route: '/kaagapay-tips',
-    icon: 'bulb',
-    description: 'Knowledge center heading and intro.',
     advancedTo: '/admin/tips',
     advancedLabel: 'Edit tip cards',
     fields: [pageTitle, pageSummary, pageBackground],
   },
   tipDetail: {
-    key: 'tipDetail',
     label: 'Tip detail',
     get route() { return tips[0]?.to || '/kaagapay-tips' },
-    icon: 'bulb',
-    description: 'Labels used on every tip article page.',
     fields: [
       pageBackground,
       { key: 'findTips', label: 'Related products heading' },
@@ -167,11 +140,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   news: {
-    key: 'news',
     label: 'News page',
     route: '/news',
-    icon: 'news',
-    description: 'News listing heading and intro.',
     advancedTo: '/admin/news',
     advancedLabel: 'Edit news cards & articles',
     fields: [
@@ -183,11 +153,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   newsDetail: {
-    key: 'newsDetail',
     label: 'News article',
     get route() { return newsCards.find(card => card.to?.startsWith('/news/'))?.to || '/news' },
-    icon: 'news',
-    description: 'Labels shared by news article pages.',
     fields: [
       pageBackground,
       { key: 'back', label: 'Back link label' },
@@ -195,11 +162,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   about: {
-    key: 'about',
     label: 'About LEADS',
     route: '/about-us',
-    icon: 'users',
-    description: 'Company story, image, and story blocks.',
     blocks: true,
     fields: [
       pageTitle,
@@ -210,11 +174,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   contact: {
-    key: 'contact',
     label: 'Contact Us',
     route: '/contact-us',
-    icon: 'mail',
-    description: 'Contact form labels and confirmation copy.',
     fields: [
       pageTitle,
       pageSummary,
@@ -233,11 +194,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   whereToBuy: {
-    key: 'whereToBuy',
     label: 'Where to Buy',
     route: '/where-to-buy',
-    icon: 'pin',
-    description: 'Dealer finder labels and empty states.',
     advancedTo: '/admin/dealers',
     advancedLabel: 'Manage dealer records',
     fields: [
@@ -256,11 +214,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   search: {
-    key: 'search',
     label: 'Search page',
     route: '/search?q=rice',
-    icon: 'search',
-    description: 'Search results page labels.',
     fields: [
       pageTitle,
       pageSummary,
@@ -278,11 +233,8 @@ const pageSchemas: Record<string, StudioPageSchema> = {
     ],
   },
   careers: {
-    key: 'careers',
     label: 'Careers',
     route: '/careers',
-    icon: 'users',
-    description: 'Careers page copy and call to action.',
     fields: [
       pageTitle,
       pageSummary,
@@ -294,7 +246,6 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   },
 }
 
-const pageSchemaList = Object.values(pageSchemas).filter(page => !siteFocus.enabled || siteFocus.pages.includes(page.key))
 interface StudioBlockDefinition {
   type: string
   label: string
@@ -408,16 +359,16 @@ const blockDefinitions: Record<string, StudioBlockDefinition> = Object.fromEntri
   [...genericBlocks, ...Object.values(functionalBlocks).flat()].map(block => [block.type, block]),
 )
 
-const homeBlockDefinitions: Record<string, { label: string, description: string, icon: string, key: string }> = {
-  homeHero: { label: siteFocus.enabled ? 'About LEADS banner' : 'Main banner', description: 'The slides on the homepage.', icon: 'slides', key: 'hero' },
-  homeSearch: { label: siteFocus.enabled ? 'Product search' : 'Search', description: 'Search help, suggestions, and popular searches.', icon: 'search', key: 'search' },
-  homeSolutions: { label: 'Crop Solutions', description: 'The crop selection block.', icon: 'sprout', key: 'solutions' },
-  homeSeeds: { label: 'Hybrid Rice Seeds', description: 'The seed variety block.', icon: 'package', key: 'seeds' },
-  homeTips: { label: 'Kaagapay Tips', description: 'The knowledge cards block.', icon: 'bulb', key: 'tips' },
-  homeDigisaka: { label: 'Digisaka banner', description: 'The full-width app image.', icon: 'sparkle', key: 'digisaka' },
-  homeFarmers: { label: 'Real Farmers', description: 'Farmer stories and the Facebook carousel.', icon: 'users', key: 'farmers' },
-  homeDealer: { label: 'Where to Buy', description: 'The dealer locator block.', icon: 'pin', key: 'dealer' },
-  homeNews: { label: 'Latest News', description: 'The latest news cards.', icon: 'news', key: 'news' },
+const homeBlockDefinitions: Record<string, { label: string, icon: string, key: string }> = {
+  homeHero: { label: siteFocus.enabled ? 'About LEADS banner' : 'Main banner', icon: 'slides', key: 'hero' },
+  homeSearch: { label: siteFocus.enabled ? 'Product search' : 'Search', icon: 'search', key: 'search' },
+  homeSolutions: { label: 'Crop Solutions', icon: 'sprout', key: 'solutions' },
+  homeSeeds: { label: 'Hybrid Rice Seeds', icon: 'package', key: 'seeds' },
+  homeTips: { label: 'Kaagapay Tips', icon: 'bulb', key: 'tips' },
+  homeDigisaka: { label: 'Digisaka banner', icon: 'sparkle', key: 'digisaka' },
+  homeFarmers: { label: 'Real Farmers', icon: 'users', key: 'farmers' },
+  homeDealer: { label: 'Where to Buy', icon: 'pin', key: 'dealer' },
+  homeNews: { label: 'Latest News', icon: 'news', key: 'news' },
 }
 
 const defaultBlockProps: Record<string, Record<string, unknown>> = {
@@ -462,5 +413,4 @@ const defaultBlockProps: Record<string, Record<string, unknown>> = {
   },
 }
 
-export { pageSchemaList, pageTitle, pageSummary, pageBackground, homeBlockDefinitions, blockDefinitions, defaultBlockProps, genericBlocks, functionalBlocks }
-export type { StudioPageSchema, StudioFieldDef }
+export { pageSchemas, pageTitle, pageSummary, pageBackground, homeBlockDefinitions, blockDefinitions, defaultBlockProps, genericBlocks, functionalBlocks }

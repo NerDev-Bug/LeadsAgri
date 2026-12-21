@@ -21,13 +21,13 @@ const counts = computed(() => {
         <div class="site-info">
           <h2>LEADS Agri website</h2>
           <p>{{ counts.pages }} pages <span>·</span> {{ counts.templates }} templates</p>
-          <NuxtLink to="/admin/builder" class="open-editor"><AdminIcon name="layout" :size="16" />Open site editor</NuxtLink>
+          <NuxtLink prefetch-on="interaction" to="/admin/builder" class="open-editor"><AdminIcon name="layout" :size="16" />Open site editor</NuxtLink>
         </div>
       </div>
 
       <h2>Content overview</h2>
       <div class="catalog-links">
-        <NuxtLink v-for="item in catalog" :key="item.to" :to="item.to" class="catalog-link">
+        <NuxtLink prefetch-on="interaction" v-for="item in catalog" :key="item.to" :to="item.to" class="catalog-link">
           <span class="tile-symbol"><AdminIcon :name="item.icon" :size="19" /></span>
           <span class="tile-data">{{ item.title }}<strong>{{ item.count }}</strong></span>
           <AdminIcon name="chevronRight" :size="16" />
@@ -36,7 +36,7 @@ const counts = computed(() => {
 
       <h2>Site management</h2>
       <div class="tool-links">
-        <NuxtLink v-for="item in tools" :key="item.to" :to="item.to" class="tool-link">
+        <NuxtLink prefetch-on="interaction" v-for="item in tools" :key="item.to" :to="item.to" class="tool-link">
           <AdminIcon :name="item.icon" :size="18" />
           <span><strong>{{ item.title }}</strong>{{ item.description }}</span>
           <AdminIcon name="chevronRight" :size="16" />

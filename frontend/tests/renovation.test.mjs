@@ -57,6 +57,7 @@ test('auto layout wraps, reorders, edits the clicked card and publishes a custom
   const { page, frame, panel } = await editor(t)
   await button(page, 'Assets').click()
   await button(page, 'Auto layout').click()
+  await button(page.getByRole('dialog'), 'Insert layer').click()
   const cards = frame.locator('[data-studio-item]')
   await cards.nth(2).waitFor()
   await button(panel, '2 columns').click()

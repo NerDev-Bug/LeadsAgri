@@ -98,7 +98,6 @@ async function publish() {
     :saving="saving"
     title="News & Articles"
     description="Edit the homepage news cards, then complete the full article that opens from each card."
-    icon="news"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/news" target="_blank">

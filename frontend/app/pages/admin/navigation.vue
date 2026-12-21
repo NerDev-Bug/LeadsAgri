@@ -65,7 +65,7 @@ async function publish() {
 </script>
 
 <template>
-  <AdminModuleShell title="Navigation" description="Manage shared links and review the destinations used by page blocks." icon="link" :saving="saving">
+  <AdminModuleShell title="Navigation" description="Manage shared links and review the destinations used by page blocks." :saving="saving">
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/admin/pages">All pages <AdminIcon name="layers" :size="16" /></NuxtLink>
     </template>

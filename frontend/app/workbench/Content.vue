@@ -91,7 +91,7 @@ watch(slideIndex, index => e.post('slide', { index }))
       <AdminStudioFields :fields="fields" :values="values" :destinations="e.destinations" @change="change" />
       <template v-if="!block || blockDefinitions[block.type]?.functional">
         <AdminStudioStories v-if="schema?.blocks" v-model="e.page.blocks" />
-        <NuxtLink v-if="schema?.advancedTo" :to="schema.advancedTo" class="wb-action">{{ schema.advancedLabel }}</NuxtLink>
+        <NuxtLink prefetch-on="interaction" v-if="schema?.advancedTo" :to="schema.advancedTo" class="wb-action">{{ schema.advancedLabel }}</NuxtLink>
       </template>
     </template>
   </div>

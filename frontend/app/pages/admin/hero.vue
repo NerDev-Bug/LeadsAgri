@@ -68,7 +68,6 @@ async function publish() {
     :saving="saving"
     title="Homepage Banner"
     description="Change the images and text in the top banner. Keep titles short. Select the page for each button."
-    icon="slides"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/" target="_blank">

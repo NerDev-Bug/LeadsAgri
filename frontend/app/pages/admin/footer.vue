@@ -45,7 +45,6 @@ async function publish() {
     :saving="saving"
     title="Footer"
     description="Update the shared footer copy, quick links, and social channels that appear at the bottom of every page."
-    icon="footer"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/#foot" target="_blank">

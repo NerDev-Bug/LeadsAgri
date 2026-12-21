@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import type { AdminUser } from '~/types/admin'
 
-defineProps<{ sidebar?: boolean }>()
 const emit = defineEmits<{ logout: [], profile: [] }>()
 const { user } = useSanctumAuth<AdminUser>()
 const { navigation } = useAdminModules()
 const route = useRoute()
-const dialog = shallowRef<HTMLDialogElement | null>(null)
-function setDialog(element: unknown) { dialog.value = element as HTMLDialogElement | null }
-defineExpose({ open: () => dialog.value?.showModal() })
+const sidebar = ref(true)
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+onMounted(() => {
+  const wide = window.matchMedia('(min-width: 1250px)')
+  function update() {
+    if (wide.matches) dialog.value?.close()
+    sidebar.value = wide.matches
+  }
+  update()
+  wide.addEventListener('change', update)
+  onUnmounted(() => wide.removeEventListener('change', update))
+})
+defineExpose({ open: () => { if (!sidebar.value) dialog.value?.showModal() } })
 </script>
 
 <template>
-  <component :is="sidebar ? 'div' : 'dialog'" :ref="sidebar ? undefined : setDialog"
+  <component :is="sidebar ? 'div' : 'dialog'" :ref="sidebar ? undefined : 'dialog'"
     :class="sidebar ? 'module-rail' : 'module-dialog'" :aria-label="sidebar ? undefined : 'Module shortcuts'"
     @click.self="dialog?.close()">
     <div class="module-menu" role="navigation" aria-label="Admin modules">
@@ -27,7 +36,7 @@ defineExpose({ open: () => dialog.value?.showModal() })
       <div class="scroll-links">
         <div v-for="group in navigation" :key="group.title" class="group" :class="{ 'content-links': group.title === 'Content' }">
           <h2>{{ group.title }}</h2>
-          <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to"
+          <NuxtLink prefetch-on="interaction" v-for="item in group.items" :key="item.to" :to="item.to"
             :class="{ chosen: route.fullPath === item.to }" :aria-current-value="route.fullPath === item.to ? 'page' : 'false'" @click="dialog?.close()">
             <AdminIcon :name="item.icon" :size="16" />{{ item.title }}
           </NuxtLink>

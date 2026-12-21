@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { createEditor, editorKey } from '~/workbench/editor'
+import { createEditor, editorKey, insertTools } from '~/workbench/editor'
 import { createPageFlow, flowKey } from '~/workbench/flow'
 import Canvas from '~/workbench/Canvas.vue'
 import Navigator from '~/workbench/Navigator.vue'
 import Inspector from '~/workbench/Inspector.vue'
-import CreatePage from '~/workbench/CreatePage.vue'
 import { logo } from '~/data/content'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
+const CreatePage = defineAsyncComponent(() => import('~/workbench/CreatePage.vue'))
 const e = createEditor()
 provide(editorKey, e)
 const flow = createPageFlow(e)
@@ -34,6 +34,14 @@ function shortcut(event: KeyboardEvent) {
     return
   }
   if (e.preview) return
+  if (!mod && !event.altKey && !event.shiftKey && !event.isComposing) {
+    const tool = insertTools.find(item => item.key.toLowerCase() === key)
+    if (tool) {
+      event.preventDefault()
+      if (!event.repeat) e.requestInsert(tool.type)
+      return
+    }
+  }
   if (mod && (key === 'z' || key === 'y')) e.undo(key === 'y' || event.shiftKey ? 1 : -1)
   else if (e.shapes.selected) return e.shapes.keydown(event)
   else if (mod && key === 'd' && e.canCopy) { e.capture(); e.paste() }
@@ -58,7 +66,7 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
   <div class="workbench" :inert="signingOut" :class="{ presenting: e.preview, connecting: flow.drag }"
     @dragover="trackLink" @dragend="pointer = undefined; flow.drag = undefined">
     <div class="wb-top">
-      <NuxtLink class="wb-brand" to="/admin" aria-label="Go to dashboard" title="Dashboard">
+      <NuxtLink prefetch-on="interaction" class="wb-brand" to="/admin" aria-label="Go to dashboard" title="Dashboard">
         <img :src="logo" alt="LEADS Agri" />
       </NuxtLink>
       <button v-if="!e.preview" aria-label="Open navigator" class="mobile-only wb-icon" @click="e.drawer = 'left'"><AdminIcon name="layers" :size="17"/></button>
@@ -96,7 +104,7 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
           ? 'Link the selected shape.' : 'Add a button to this section. You can move and resize it on the canvas.'"
       :add-label="!flow.pending.edit" @choose="flow.choose" @close="flow.pending = undefined" />
     <CreatePage v-if="e.creating && !e.checking && !e.recovery" />
-    <AdminStudioRecovery v-if="e.recovery" :saved-at="e.recovery.savedAt" :changed="e.recovery.baseline !== e.baseline" @restore="e.restore" @discard="e.discardCopy" />
+    <LazyAdminStudioRecovery v-if="e.recovery" :saved-at="e.recovery.savedAt" :changed="e.recovery.baseline !== e.baseline" @restore="e.restore" @discard="e.discardCopy" />
   </div>
 </template>
 

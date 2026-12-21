@@ -7,20 +7,25 @@ import { studioLayouts } from '~/utils/studioLayouts'
 import { moveItem } from '~/utils/adminList'
 import { clone } from '~/utils/clone'
 import { genericBlocks, functionalBlocks, defaultBlockProps } from './catalog'
-import { project, createBlock, records, type Hit } from './document'
+import { project, createBlock, documentPages, type Hit } from './document'
 import { useRenderedSections } from './rendered'
 import { publicAddress, routeIndex } from './preview'
 import { useSession } from './session'
+
+export const insertTools = [
+  { type: '', icon: 'plus', label: 'Insert layers', key: 'F' },
+  { type: 'richText', icon: 'text', label: 'Add text', key: 'T' },
+  { type: 'imageBanner', icon: 'image', label: 'Add image', key: 'I' },
+  { type: 'button', icon: 'link', label: 'Add button', key: 'B' },
+] as const
 
 export function createEditor() {
   const session = useSession()
   const { site, pageId, command } = session
   const route = useRoute()
-  const graph = computed(() => project(site.value, pageId.value))
-  const routes = computed(() => routeIndex(graph.value.pages, site.value.cards))
-  // Share a plain, structured-cloneable draft across all mounted artboards.
-  const previewPayload = computed(() => markRaw(clone(records(site.value))))
-  // A detail template can be opened on any of its records.
+  const pages = computed(() => documentPages(site.value.studio))
+  const graph = computed(() => project(site.value, pageId.value, pages.value))
+  const routes = computed(() => routeIndex(pages.value, site.value.cards))
   const linkedRoute = ref<{ page: string, route: string }>()
   const address = computed(() => linkedRoute.value?.page === pageId.value ? linkedRoute.value.route : graph.value.current.route)
   const page = computed(() => graph.value.page)
@@ -38,7 +43,6 @@ export function createEditor() {
   const compare = ref(false)
   const preview = ref(false)
   const tool = ref<'select' | 'hand'>('select')
-  const guides = ref(false)
   const mask = ref<StudioAdvanced['shape']>()
   const frame = shallowRef<HTMLIFrameElement | null>(null)
   const ready = ref(false)
@@ -184,13 +188,25 @@ export function createEditor() {
   const drag = ref<{ type: string, from?: number }>()
   const length = computed(() => graph.value.layers.length - 2)
   const slot = computed(() => layer.value && layer.value.index >= 0 ? layer.value.index + 1 : length.value)
-  function insert(type: string, at = slot.value, source?: BlockCopy) {
+  const insertion = ref<{ type: string, at: number }>()
+  function requestInsert(type = '', at = slot.value) {
+    if (insertion.value || preview.value || session.recovery.value) return
+    insertion.value = { type, at }
+  }
+  function insert(type: string, at = slot.value, options: {
+    source?: BlockCopy
+    props?: Record<string, string>
+    size?: StudioElementStyle
+    device?: StudioDevice
+  } = {}) {
+    const { source, props, size, device } = options
     const bundle = studioLayouts.find(item => 'layout-' + item.id === type)
     if (!source && !bundle && !palette.value.some(item => item.type === type)) return
     command('Insert ' + (bundle?.title || type), () => {
       const items = bundle?.blocks || [{ type, props: {} }]
       const blocks = items.map(item => {
-        const b = createBlock(item.type, { ...defaultBlockProps[item.type], ...item.props })
+        const b = createBlock(item.type, { ...defaultBlockProps[item.type], ...item.props, ...props })
+        if (size) site.value.studio.textStyles['block::' + b.id + '::'] = size
         return source ? applyBlockCopy(source, b.id, page.value, site.value.studio.textStyles) : b
       })
       if (pageId.value === 'home') {
@@ -202,7 +218,7 @@ export function createEditor() {
       if (!siteFocus.enabled) {
         for (const block of [...blocks].reverse()) {
           const path = address.value.split('#')[0] + '#section-' + block.id
-          addScreen(pageId.value, path, insertDevice.value || devices.value, block.id)
+          addScreen(pageId.value, path, device || insertDevice.value || devices.value, block.id)
         }
       }
       focusNew(blocks[0]!.id)
@@ -220,7 +236,7 @@ export function createEditor() {
     const item = drag.value
     drag.value = undefined
     if (!item) return
-    if (item.from == null) insert(item.type, at)
+    if (item.from == null) requestInsert(item.type, at)
     else move(item.from, at > item.from ? at - 1 : at)
   }
   const canCopy = computed(() => genericBlocks.some(item => item.type === layer.value?.block?.type && item.type !== 'pageHeading'))
@@ -241,7 +257,7 @@ export function createEditor() {
     const data = captureBlock(item.block, site.value.studio.pages[item.page]!, site.value.studio.textStyles)
     delete data.block.componentName
     data.block.sourceId = id
-    insert(data.block.type, slot.value, data)
+    insert(data.block.type, slot.value, { source: data })
   }
   function openSource() {
     const target = main.value
@@ -257,7 +273,7 @@ export function createEditor() {
     clipboard.value = data
   }
   function paste() {
-    if (clipboard.value) insert(clipboard.value.block.type, slot.value, clipboard.value)
+    if (clipboard.value) insert(clipboard.value.block.type, slot.value, { source: clipboard.value })
   }
   function remove() {
     const block = layer.value?.block
@@ -299,10 +315,10 @@ export function createEditor() {
     clear()
   }
   const find = ref<() => void>()
-  return reactive({ ...session, restore, graph, routes, rendered, previewPayload, address, page, layer, frame, ready, devices, tool, compare, preview, tab, pane, drawer, creating,
+  return reactive({ ...session, restore, graph, routes, rendered, address, page, layer, frame, ready, devices, tool, compare, preview, tab, pane, drawer, creating,
     mask, screens, screenSizes, insertDevice, components, main, makeComponent, instantiate, openSource,
-    selected, guides, shapes, destinations, hit, palette, key, part, style, change, saved, brush, brushKind, kind, copyStyle, post, select,
-    clear, openPage, createPage, archivePage, focusAfterRender, insert, drag, drop, length, move, canCopy, capture,
+    selected, shapes, destinations, hit, palette, key, part, style, change, saved, brush, brushKind, kind, copyStyle, post, select,
+    clear, openPage, createPage, archivePage, focusAfterRender, insertion, requestInsert, insert, drag, drop, length, move, canCopy, capture,
     clipboard, paste, remove, undo, present, chooseDevice, find })
 }
 export type Editor = ReturnType<typeof createEditor>

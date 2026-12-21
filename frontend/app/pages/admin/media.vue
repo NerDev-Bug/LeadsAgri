@@ -40,7 +40,7 @@ async function copyUrl() {
 </script>
 
 <template>
-  <AdminModuleShell title="Media library" icon="image" description="Upload JPG, PNG or WebP files up to 5 MB each. Choose these images from any image field.">
+  <AdminModuleShell title="Media library" description="Upload JPG, PNG or WebP files up to 5 MB each. Choose these images from any image field.">
     <template #actions>
       <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden @change="upload(fileInput?.files)">
       <button class="admin-btn admin-btn-primary" type="button" :disabled="uploading || loading" @click="fileInput?.click()">

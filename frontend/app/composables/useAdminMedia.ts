@@ -11,11 +11,11 @@ interface MediaItem {
 export function useAdminMedia() {
   const client = useSanctumClient()
   const records = useState<MediaItem[]>('admin-media', () => [])
-  const loading = ref(false)
-  const loadError = ref(false)
+  const loading = useState('admin-media-loading', () => false)
+  const loadError = useState('admin-media-error', () => false)
   const query = ref('')
   const filter = ref('All images')
-  const library = computed(() => {
+  const imagesBySource = computed(() => {
     const images = new Map<string, MediaItem>()
     function add(url: string, name: string) {
       if (url && !images.has(url)) images.set(url, { url, name, uploaded: false })
@@ -26,9 +26,15 @@ export function useAdminMedia() {
     homeBands.forEach((url, i) => add(url, 'Homepage image ' + (i + 1)))
     add(logo, 'LEADS logo')
     for (const item of records.value) if (!images.has(item.url)) images.set(item.url, item)
-    return [...images.values()].filter(item =>
-      (filter.value === 'All images' || item.uploaded === (filter.value === 'Uploads'))
-      && (item.name + ' ' + item.url).toLowerCase().includes(query.value.trim().toLowerCase()))
+    return [...images.values()]
+  })
+  const library = computed(() => {
+    const term = query.value.trim().toLowerCase()
+    const source = filter.value
+    if (!term && source === 'All images') return imagesBySource.value
+    return imagesBySource.value.filter(item =>
+      (source === 'All images' || item.uploaded === (source === 'Uploads'))
+      && (!term || (item.name + ' ' + item.url).toLowerCase().includes(term)))
   })
   async function refresh() {
     if (siteFocus.enabled || loading.value) return

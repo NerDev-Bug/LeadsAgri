@@ -36,7 +36,7 @@ onMounted(() => load(tab.value))
 </script>
 
 <template>
-  <AdminModuleShell title="Inbox" icon="mail" description="Review website inquiries and newsletter subscriptions.">
+  <AdminModuleShell title="Inbox" description="Review website inquiries and newsletter subscriptions.">
     <template #actions>
       <button v-for="type in ['inquiries', 'subscriptions']" :key="type" class="admin-btn"
         :class="type === tab ? 'admin-btn-primary' : 'admin-btn-soft'" :disabled="busy" @click="load(type)">

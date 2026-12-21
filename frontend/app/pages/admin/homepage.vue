@@ -52,7 +52,6 @@ async function publish() {
     :saving="saving"
     title="Homepage Sections"
     description="Update the headings, supporting copy, search prompt, and calls to action across the homepage."
-    icon="layout"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/" target="_blank">

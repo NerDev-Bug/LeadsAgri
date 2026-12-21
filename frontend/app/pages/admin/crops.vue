@@ -32,7 +32,6 @@ async function publish() {
     :saving="saving"
     title="Crop Solutions"
     description="Edit the homepage cards and their links. Each crop keeps its own page with stage-by-stage guidance."
-    icon="sprout"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/#solutions-by-crop" target="_blank">

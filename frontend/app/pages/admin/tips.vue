@@ -56,7 +56,6 @@ async function publish() {
     :saving="saving"
     title="Kaagapay Tips"
     description="Manage the practical knowledge cards on the homepage and knowledge center. Each card links to its own tip page."
-    icon="bulb"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/kaagapay-tips" target="_blank">

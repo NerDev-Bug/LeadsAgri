@@ -4,32 +4,37 @@ const emit = defineEmits<{ openPage: [key: string] }>()
 const route = useRoute()
 const { destinations } = useAdminModules()
 const dialog = useTemplateRef('dialog')
-const input = useTemplateRef('input')
 const query = ref('')
+const active = ref(false)
 const index = ref(0)
 const uid = useId()
 
-const results = computed(() => {
+const items = computed(() => {
   const pages = (props.pages || []).map(p => ({
     title: p.name, icon: p.icon, group: 'Page', address: p.route, run: () => emit('openPage', p.key),
   }))
   const links = destinations.value
     .filter(item => item.to !== route.path.replace(/\/$/, ''))
     .map(item => ({ ...item, address: item.to, group: 'Module', run: () => navigateTo(item.to) }))
-  const words = query.value.toLowerCase().trim().split(/\s+/)
-  return [...pages, ...links].filter(item =>
-    words.every(word => (item.title + ' ' + item.group + ' ' + item.address).toLowerCase().includes(word)),
-  )
+  return [...pages, ...links].map(item => ({
+    ...item, search: (item.title + ' ' + item.group + ' ' + item.address).toLowerCase(),
+  }))
 })
-watch(results, () => { index.value = 0 })
+const results = computed(() => {
+  const term = query.value.toLowerCase().trim()
+  if (!term) return items.value
+  const words = term.split(/\s+/)
+  return items.value.filter(item => words.every(word => item.search.includes(word)))
+})
+watch(query, () => { index.value = 0 })
 
-function open() {
-  if (!dialog.value || document.querySelector('dialog[open], .admin-modal-backdrop, .admin-image-gallery-backdrop')) return
+async function open() {
+  if (active.value || document.querySelector('dialog[open], .admin-modal-backdrop, .admin-image-gallery-backdrop')) return
   query.value = ''
   index.value = 0
-  dialog.value.showModal()
-  input.value?.focus()
-  dialog.value.querySelector('.find-list')?.scrollTo(0, 0)
+  active.value = true
+  await nextTick()
+  dialog.value?.showModal()
 }
 function move(delta: number) {
   const count = results.value.length
@@ -59,11 +64,11 @@ defineExpose({ open })
     <AdminIcon name="search" :size="17" />
     <template v-if="!pages"><span>Find a module</span><kbd>Ctrl K</kbd></template>
   </button>
-  <dialog ref="dialog" class="quick-dialog" aria-label="Quick find" @click.self="dialog?.close()" @keydown.stop>
+  <dialog v-if="active" ref="dialog" class="quick-dialog" aria-label="Quick find" @close="active = false" @click.self="dialog?.close()" @keydown.stop>
     <div class="quick-box">
       <div class="find-head">
         <AdminIcon name="search" :size="19" />
-        <input ref="input" v-model="query" type="text" autofocus role="combobox" aria-label="Search workspace"
+        <input v-model="query" type="text" autofocus role="combobox" aria-label="Search workspace"
           :aria-controls="uid" :aria-activedescendant="results.length ? uid + '-' + index : undefined"
           aria-expanded="true" aria-autocomplete="list" :placeholder="pages ? 'Find a page or module' : 'Find a module'"
           @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="choose(index)">

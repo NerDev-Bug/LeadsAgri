@@ -167,7 +167,7 @@ export default defineNuxtPlugin(() => {
         const clickTarget = rawTarget.closest('.bannerhit') ? selectedElement
           : semanticTarget && selectedElement.contains(semanticTarget) ? semanticTarget : rawTarget
         clickTarget.classList.add('studio-click-target')
-        const pageElement = rawTarget.closest('[data-studio-page]')
+        const link = rawTarget.closest('a[href]')
         const isImage = clickTarget instanceof HTMLImageElement
         const cardSelector = '.card, [data-studio-item]'
         const card = clickTarget.closest(cardSelector)
@@ -196,23 +196,13 @@ export default defineNuxtPlugin(() => {
           type: 'leads:inspect', edit,
           nonce: previewNonce,
           payload: {
-            kind: blockElement ? 'block' : 'global',
-            global: globalElement?.getAttribute('data-studio-global') || '',
-            pageKey: blockElement?.getAttribute('data-studio-block-page')
-              || pageElement?.getAttribute('data-studio-page')
-              || '',
-            blockId: blockElement?.getAttribute('data-studio-block') || '',
-            blockType: blockElement?.getAttribute('data-studio-block-type') || '',
-            href: rawTarget.closest('a[href]')?.getAttribute('href') || '',
-            originalRoute: rawTarget.closest('a[href]')?.getAttribute('data-studio-route') || '',
+            blockId: scopeName,
+            href: link?.getAttribute('href') || '',
+            originalRoute: link?.getAttribute('data-studio-route') || '',
             text,
             isImage,
             cardIndex,
-            isButton: clickTarget.matches('.btn, .header-cta'),
             field: clickTarget.getAttribute('data-studio-field') || '',
-            canFrameText: !!text && clickTarget.matches('h1,h2,h3,h4,h5,h6,p,a,button,label,strong,b,small,span,blockquote')
-              && !clickTarget.querySelector('img,video,picture,input,select,textarea'),
-            tag: clickTarget.tagName.toLowerCase(),
             textKey,
             textStyle,
             slide: Number(selectedElement.querySelector('[data-carousel-index]')?.getAttribute('data-carousel-index')

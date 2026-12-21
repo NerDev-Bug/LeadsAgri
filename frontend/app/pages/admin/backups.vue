@@ -75,7 +75,7 @@ onMounted(load)
 </script>
 
 <template>
-  <AdminModuleShell title="Backups" icon="database" description="Save an encrypted copy of the entire database, including the archive, images, accounts and inbox.">
+  <AdminModuleShell title="Backups" description="Save an encrypted copy of the entire database, including the archive, images, accounts and inbox.">
     <template #actions>
       <button class="admin-btn admin-btn-primary" :disabled="!!pending" @click="create">
         <AdminIcon name="database" :size="16" /> {{ pending === 'create' ? 'Creating backup…' : 'Create backup' }}

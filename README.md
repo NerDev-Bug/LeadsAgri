@@ -227,8 +227,12 @@ Open [Site editor](http://localhost:3000/admin/builder) or select a page on the 
 | --- | --- |
 | Layers | Choose a page, filter the document, or expand a row to select visible text, links, images and shapes. Drag a section to reorder it. The arrows in Properties also move it. Use the eye to hide a block where available. |
 | Assets | Click a block or layout to insert it after the selected section, or choose the start or end of the page. On desktop, drag a block or layout onto the green line in a frame. A layout inserts multiple blocks in a single undo step. |
-| Canvas | Click an element to inspect it. Double-click to open its content. Drag the move grip or use its arrow keys. Use the eight handles to resize. The floating toolbar adds text with an image, a banner or a button. |
-| Camera | Choose the hand and drag to pan. Switch back with the arrow tool. Use the zoom controls, click the percentage for actual size, or select **Fit to canvas**. The guide icon toggles columns. Camera settings stay local. |
+| Canvas | Click an element to inspect it. Double-click to open its content. Drag the move grip or use its arrow keys. Use the eight handles to resize. |
+| Insert layers (F) | Pick a layer or layout, placement and preview screen. Choose a size or drag in **Custom** to set the width and height. A sized text layer can start empty. |
+| Add text (T) | Choose **Paragraph** or **Heading**, enter the copy and confirm. |
+| Add image (I) | Search the media library or upload a JPG, PNG or WebP up to 5 MB. Review the alternative text. Uploading saves the file to the library even if you cancel insertion. |
+| Add button (B) | Choose a preset and edit the label and destination before inserting. Selecting a saved button component inserts a linked instance immediately. |
+| Camera | Choose the hand and drag to pan. Switch back with the arrow tool. Use the zoom controls, click the percentage for actual size, or select **Fit to canvas**. Camera settings stay local. |
 | Design | Adjust dimensions, position, margins, spacing, font, line height, background and corners. **Effects and motion** includes frames and a validated subset of CSS. **Copy style** and **Paste style** transfer appearance between compatible selections. |
 | Content | Change text, images, destinations or page settings. Choose **Header** and **Footer** under Layers to edit shared content. Individual products, articles and dealers have dedicated forms. |
 | Theme | Apply a color set, edit individual colors and set site typography. |

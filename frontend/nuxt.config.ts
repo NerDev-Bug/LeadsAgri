@@ -12,6 +12,12 @@ export default defineNuxtConfig({
   watch: ['../site-focus.json'],
   devtools: { enabled: false },
   hooks: {
+    'build:manifest'(manifest) {
+      // Don't prefetch closed editor panels in the server-rendered page.
+      // Their client-side imports still load them on first use.
+      const editor = manifest['pages/admin/builder.vue']
+      if (editor) editor.dynamicImports = []
+    },
     'vite:extendConfig'(config, { isClient }) {
       // Nuxt 4 sets the old CSS option. Carry it forward to Vite 8 without
       // overriding an explicit dev sourcemap preference.
@@ -45,7 +51,7 @@ export default defineNuxtConfig({
       : [],
   },
   modules: ['nuxt-auth-sanctum'],
-  css: ['~/assets/css/main.css', '~/assets/css/admin.css'],
+  css: ['~/assets/css/main.css'],
   app: {
     head: {
       htmlAttrs: {

@@ -211,6 +211,8 @@ test('live editor limits routes and blocks and retains a new block through recov
   assert.equal(await button(page, 'New page').count(), 0)
   await button(drawer, 'Assets').click()
   await button(drawer, 'Text and image').click()
+  await page.getByRole('dialog').locator('textarea').fill('Local updates')
+  await button(page.getByRole('dialog'), 'Insert layer').click()
   const title = panel.getByLabel('Title', { exact: true })
   await title.fill('Dealer announcements')
   await title.press('Control+s')

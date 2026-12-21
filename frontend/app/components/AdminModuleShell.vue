@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ saving?: boolean, title: string, description: string, icon: string }>()
+defineProps<{ saving?: boolean, title: string, description: string }>()
 const { current } = useAdminModules()
 </script>
 
@@ -9,7 +9,7 @@ const { current } = useAdminModules()
       <div class="module-title">
         <div class="copy"><h1>{{ title }}</h1><p>{{ description }}</p></div>
         <div class="tools">
-          <NuxtLink v-if="current?.page" :to="{ path: '/admin/builder', query: { page: current.page } }" class="admin-btn admin-btn-soft">
+          <NuxtLink prefetch-on="interaction" v-if="current?.page" :to="{ path: '/admin/builder', query: { page: current.page } }" class="admin-btn admin-btn-soft">
             <AdminIcon name="layout" :size="15"/>Edit layout
           </NuxtLink>
           <slot name="actions" />

@@ -12,11 +12,12 @@ const initials = computed(() => {
   const first = parts[0]?.[0] || user.value?.email?.[0] || '?'
   return (first + (parts.length > 1 ? parts.at(-1)?.[0] || '' : '')).toUpperCase()
 })
-function open() {
+async function open() {
   if (!dialog.value || dialog.value.open) return
   trigger.value?.focus({ preventScroll: true })
-  dialog.value.showModal()
   expanded.value = true
+  await nextTick()
+  dialog.value?.showModal()
 }
 function signOut() {
   dialog.value?.close()
@@ -32,7 +33,7 @@ defineExpose({ open })
   </button>
   <dialog :id="id" ref="dialog" class="account-panel" :aria-labelledby="id + '-title'"
     @click.self="dialog?.close()" @close="expanded = false" @keydown.stop>
-    <div class="account-content">
+    <div v-if="expanded" class="account-content">
       <div class="account-heading">
         <h2 :id="id + '-title'">My profile</h2>
         <button type="button" aria-label="Close profile" autofocus @click="dialog?.close()"><AdminIcon name="close" :size="17" /></button>

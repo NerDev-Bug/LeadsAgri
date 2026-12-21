@@ -91,7 +91,7 @@ onMounted(load)
 </script>
 
 <template>
-  <AdminModuleShell title="Archive" icon="archive" description="Restore published items to the live website. Only a superadmin can permanently delete an archived item.">
+  <AdminModuleShell title="Archive" description="Restore published items to the live website. Only a superadmin can permanently delete an archived item.">
     <template #actions>
       <NuxtLink v-if="user?.is_superadmin" to="/admin/backups" class="admin-btn admin-btn-soft">
         <AdminIcon name="database" :size="15" /> Backups

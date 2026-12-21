@@ -16,7 +16,7 @@ Sign-in opens the site editor at `/admin/builder`. Select the upper-left LEADS A
 - [x] Separate the document, canvas and editor controls
   - [x] Project the CMS into a document with addressable pages, sections and shapes in [document.ts](frontend/app/workbench/document.ts). The navigator reads individual visible elements from each rendered frame.
   - [x] Keep selection, tools and clipboard state in [editor.ts](frontend/app/workbench/editor.ts). Store reversible property changes in [session.ts](frontend/app/workbench/session.ts). Keep the existing private draft format.
-  - [x] Render independently scrollable, editable desktop, laptop, tablet and mobile frames with one shared draft. Add pan, zoom, fit, resize grips and guides.
+  - [x] Render independently scrollable, editable desktop, laptop, tablet and mobile frames with one shared draft. Add pan, zoom, fit and resize grips.
   - [x] Separate the navigator, asset list, history, inspector and content fields from the routing component.
 - [x] Integrate [page flow](frontend/app/workbench/flow.ts) into the site editor
   - [x] Map the active section to live destination previews on the same canvas. Keep Layers, the inspector, editing tools and responsive devices available.
@@ -26,7 +26,7 @@ Sign-in opens the site editor at `/admin/builder`. Select the upper-left LEADS A
   - [x] Add and redirect [links](frontend/app/workbench/connections.ts) with the picker or by dragging to a page, section or screen. Show external links in the inspector.
   - [x] Keep the original product and article URLs available when changing a catalog link. Include link edits in undo, redo, draft recovery and publishing.
 - [x] Simplify editing and keep previews in sync
-  - [x] Remove the unused editor components, drag helpers and styles. Keep one Content tab, one guides control and one action to open each destination in Page flow.
+  - [x] Remove the unused editor components, drag helpers and styles. Keep one Content tab and one action to open each destination in Page flow.
   - [x] Read layers and links together in [rendered.ts](frontend/app/workbench/rendered.ts). Share the same draft across artboards and replay edits made during the first render.
   - [x] Keep the source frame steady when zooming. Use the [page and record index](frontend/app/workbench/preview.ts) when switching preview devices and returning to the editor.
   - [x] Keep contact and newsletter submissions disabled throughout preview navigation.
@@ -92,7 +92,7 @@ The [workspace guide](README.md#pages-navigation-and-media) covers the new modul
 - [x] Build the visual editor
   - [x] Navigate nested layers and open contextual controls from the layer list or the live page.
   - [x] Insert editable, illustrated layouts with a click or a drag. Keep Undo, Redo and draft recovery working.
-  - [x] Add zoom, fit and layout guides without changing published styles or pointer coordinates.
+  - [x] Add zoom and fit without changing published styles or pointer coordinates.
   - [x] Copy styles between compatible layers, preserve dimensions and undo edits from the preview.
 - [x] Connect the admin modules
   - [x] Share navigation and keyboard search across the dashboard, editor and modules. Respect the active site mode and role.

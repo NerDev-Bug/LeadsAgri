@@ -2,7 +2,8 @@
 import { useEditor } from './editor'
 import FlowPanel from './FlowPanel.vue'
 import { deviceFrame } from '~/utils/studioDevices'
-import Content from './Content.vue'
+
+const Content = defineAsyncComponent(() => import('./Content.vue'))
 
 const e = useEditor()
 const tabs = ['Design','Content','Theme'] as const
@@ -45,7 +46,7 @@ const type = computed(() => shape.value ? 'Shape' : !e.layer ? 'Page' : e.part ?
     </div>
     <div ref="inspector" class="property-scroll">
       <div v-if="e.tab === 'Theme'" class="wb-group">
-        <AdminStudioTheme v-model="e.site.studio.theme" />
+        <LazyAdminStudioTheme v-model="e.site.studio.theme" />
       </div>
       <template v-else>
         <div class="wb-group identity">
@@ -147,7 +148,7 @@ const type = computed(() => shape.value ? 'Shape' : !e.layer ? 'Page' : e.part ?
               <div class="actions"><button v-for="kind in (['square','soft','round'] as const)" :key="kind" :aria-pressed="e.style.corners === kind" @click="e.change({ corners: kind })">{{ kind }}</button></div>
               <div v-if="e.hit?.isImage" class="actions"><button v-for="crop in (['wide','square','tall'] as const)" :key="crop" :aria-pressed="e.style.crop === crop" @click="e.change({ crop })">{{ crop }}</button></div>
               <button class="wb-action" @click="effects = !effects">Effects and motion<AdminIcon name="chevronDown" :size="15" /></button>
-              <AdminStudioAdvance v-if="effects && e.frame" :settings="e.style.advanced" :theme="e.site.studio.theme" :label="title" :frame="e.frame" :target-key="e.key" :image="!!e.hit?.isImage" :text="e.part && !e.hit?.isImage"
+              <LazyAdminStudioAdvance v-if="effects && e.frame" :settings="e.style.advanced" :theme="e.site.studio.theme" :label="title" :frame="e.frame" :target-key="e.key" :image="!!e.hit?.isImage" :text="e.part && !e.hit?.isImage"
                 @change="e.change({ advanced: { ...e.style.advanced, ...$event } })" @drag="e.mask = $event" @reset="e.change({ advanced: undefined })" @close="effects = false" @add-shape="e.pane = 'Assets'; e.drawer = 'left'" />
               <div class="actions"><button @click="e.copyStyle">Copy style</button><button :disabled="!e.brush || e.kind !== e.brushKind" @click="e.change(e.brush)">Paste style</button></div>
             </div>

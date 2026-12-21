@@ -44,22 +44,20 @@ const query = ref('')
 const cropFilter = ref('')
 const categoryFilter = ref('')
 
-function itemCrops(item: ProductDraft) {
-  return [item.row[0], ...item.notes.map(notes => notes[0])].filter(Boolean)
-}
-const crops = computed(() => [...new Set(items.value.flatMap(itemCrops))].sort())
+const productList = computed(() => items.value.map(({ uid, row, notes }) => {
+  const crops = [row[0], ...notes.map(note => note[0])].filter(Boolean)
+  const search = [crops.join(' '), row[1], row[2], row[10]].join(' ').toLowerCase()
+  return { uid, row, crops, search }
+}))
+const crops = computed(() => [...new Set(productList.value.flatMap(item => item.crops))].sort())
 const categories = computed(() => [...new Set(items.value.map(item => item.row[2]).filter(Boolean))].sort())
 
 const filtered = computed(() => {
   const needle = query.value.trim().toLowerCase()
-
-  return items.value.filter((item) => {
-    const row = item.row
-    if (cropFilter.value && !itemCrops(item).includes(cropFilter.value)) return false
-    if (categoryFilter.value && row[2] !== categoryFilter.value) return false
-    if (!needle) return true
-    return `${itemCrops(item).join(' ')} ${row[1]} ${row[2]} ${row[10]}`.toLowerCase().includes(needle)
-  })
+  return productList.value.filter(item =>
+    (!cropFilter.value || item.crops.includes(cropFilter.value))
+    && (!categoryFilter.value || item.row[2] === categoryFilter.value)
+    && (!needle || item.search.includes(needle)))
 })
 
 watch(items, () => {
@@ -151,7 +149,6 @@ async function publish() {
     :saving="saving"
     title="Products"
     description="Manage the product catalog. Changes appear across search, crop-stage recommendations, and product pages."
-    icon="package"
   >
     <template #actions>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/products" target="_blank">
@@ -201,7 +198,7 @@ async function publish() {
             <span class="admin-master-thumb">{{ (item.row[1] || '?').slice(0, 1).toUpperCase() }}</span>
             <span class="admin-master-copy">
               <strong>{{ item.row[1] || 'Untitled product' }}</strong>
-              <small>{{ itemCrops(item).join(', ') }} · {{ item.row[2] }}</small>
+              <small>{{ item.crops.join(', ') }} · {{ item.row[2] }}</small>
             </span>
             <AdminIcon name="chevronRight" :size="13" style="color: #9aab9f;" />
           </button>
