@@ -108,6 +108,11 @@ onUnmounted(stop)
         >
           No video/Photo for now
         </div>
+        <div
+          v-if="item.image && !item.image.endsWith('banner-1.webp')"
+          class="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_90%_130%_at_0%_46%,rgb(255_255_255_/_96%)_0%,rgb(255_255_255_/_78%)_32%,rgb(255_255_255_/_34%)_56%,transparent_78%)] max-[640px]:bg-[linear-gradient(180deg,rgb(255_255_255_/_22%)_0%,rgb(255_255_255_/_48%)_40%,rgb(255_255_255_/_92%)_100%)]"
+          aria-hidden="true"
+        />
         <div class="absolute top-[44%] left-[8%] z-[2] w-[min(42%,520px)] -translate-y-1/2 max-[900px]:top-auto max-[900px]:bottom-16 max-[900px]:left-[8%] max-[900px]:w-[min(74%,460px)] max-[900px]:translate-y-0 max-[640px]:left-[48px] max-[640px]:w-[calc(100%-96px)]">
           <h1 class="m-0 mb-2 text-[clamp(32px,3.8vw,56px)] leading-[0.98] font-extrabold tracking-[-0.03em] whitespace-pre-line text-[#0d4f32] max-[640px]:text-[30px]">
             {{ item.title }}
@@ -119,23 +124,23 @@ onUnmounted(stop)
       </div>
 
       <button
-        class="absolute top-[46%] left-[1.4%] z-[3] grid size-[42px] -translate-y-1/2 place-items-center rounded-full bg-white/95 p-0 text-[#1d6b3c] shadow-[0_4px_14px_rgb(0_40_20_/_12%)]"
+        class="absolute top-[46%] left-[1.4%] z-[3] m-0 flex size-[42px] -translate-y-1/2 items-center justify-center rounded-full bg-white/95 p-0 text-[#1d6b3c] shadow-[0_4px_14px_rgb(0_40_20_/_12%)]"
         type="button"
         aria-label="Previous Boss ng Bukid banner"
         @click="go(active - 1)"
       >
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-          <path d="M14.5 5.5 8 12l6.5 6.5" stroke-linecap="round" stroke-linejoin="round" />
+        <svg class="block size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M14.75 6.5 9.25 12 14.75 17.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
       <button
-        class="absolute top-[46%] right-[1.4%] z-[3] grid size-[42px] -translate-y-1/2 place-items-center rounded-full bg-white/95 p-0 text-[#1d6b3c] shadow-[0_4px_14px_rgb(0_40_20_/_12%)]"
+        class="absolute top-[46%] right-[1.4%] z-[3] m-0 flex size-[42px] -translate-y-1/2 items-center justify-center rounded-full bg-white/95 p-0 text-[#1d6b3c] shadow-[0_4px_14px_rgb(0_40_20_/_12%)]"
         type="button"
         aria-label="Next Boss ng Bukid banner"
         @click="go(active + 1)"
       >
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-          <path d="M9.5 5.5 16 12l-6.5 6.5" stroke-linecap="round" stroke-linejoin="round" />
+        <svg class="block size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M9.25 6.5 14.75 12 9.25 17.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
       <div class="absolute bottom-[74px] left-1/2 z-[3] flex -translate-x-1/2 gap-2 max-[640px]:bottom-[88px]" role="tablist" aria-label="Boss ng Bukid banners">
@@ -173,8 +178,8 @@ onUnmounted(stop)
             @focus="open = true"
             @input="open = true"
           >
-          <button class="m-0 grid size-[36px] shrink-0 place-items-center rounded-full bg-[#128046] p-0 text-white hover:bg-[#0d6a39]" type="submit" aria-label="Search">
-            <svg class="size-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+          <button class="m-0 flex size-[36px] shrink-0 items-center justify-center rounded-full bg-[#128046] p-0 text-white hover:bg-[#0d6a39]" type="submit" aria-label="Search">
+            <svg class="block size-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path stroke-linecap="round" d="M15.5 15.5 20 20" />
             </svg>

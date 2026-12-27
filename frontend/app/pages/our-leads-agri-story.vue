@@ -71,6 +71,11 @@ onUnmounted(stop)
         >
           No video/Photo for now
         </div>
+        <div
+          v-if="!item.image.endsWith('banner-1.webp')"
+          class="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_90%_130%_at_0%_46%,rgb(255_255_255_/_96%)_0%,rgb(255_255_255_/_78%)_32%,rgb(255_255_255_/_34%)_56%,transparent_78%)] max-[640px]:bg-[linear-gradient(180deg,rgb(255_255_255_/_22%)_0%,rgb(255_255_255_/_48%)_40%,rgb(255_255_255_/_92%)_100%)]"
+          aria-hidden="true"
+        />
         <div class="absolute top-[46%] left-[8%] z-[2] w-[min(38%,460px)] -translate-y-1/2 max-[900px]:top-auto max-[900px]:bottom-16 max-[900px]:left-[7%] max-[900px]:w-[min(70%,420px)] max-[900px]:translate-y-0 max-[640px]:left-[52px] max-[640px]:w-[calc(100%-88px)]">
           <h1 class="m-0 mb-2 text-[clamp(32px,3.6vw,58px)] leading-[0.98] font-extrabold tracking-[-0.03em] whitespace-pre-line text-[#0d4f32] max-[640px]:text-[32px]">
             {{ item.title }}
