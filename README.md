@@ -1,6 +1,6 @@
 # Leads Agri
 
-Monorepo for the Leads Agri site: a Laravel API in `backend` and a Nuxt app in `frontend`.
+The Leads Agri site uses a Laravel API in `backend` and a Nuxt app in `frontend`.
 
 | App | Stack | URL |
 | --- | --- | --- |
@@ -17,31 +17,19 @@ Laravel 13 is the newest major release, and it requires PHP 8.3 or newer. This m
 
 PHP, Composer, and Node need to be on your `PATH`. XAMPP’s PHP is typically `C:\xampp\php`.
 
-## 1. Start MySQL in XAMPP
+## 1. Start MySQL and create leads
 
-1. Open the **XAMPP Control Panel**.
-2. Start **MySQL**.
-3. Leave Apache stopped. Laravel uses `php artisan serve`, not Apache.
+**This workstation** uses a project-local XAMPP MariaDB instance on `127.0.0.1:3307`. The original XAMPP service on port 3306 was failing during connection setup. Its `app_db` and the earlier damaged `leads-mysql` directory are preserved separately. The active instance uses `backend/storage/app/private/leads-db`. Never clear this directory with test or cache files.
 
-The API expects this database:
+On this Windows workstation, `php artisan serve` starts the configured local database if it is stopped. Run `.\backend\start-leads.cmd` from the repository root to start it independently or verify the current connection. After stopping both apps, use `.\backend\start-leads.cmd stop` for a clean shutdown. Avoid forcibly terminating the database process. See [Database backups](#database-backups) for recovery.
 
-| Setting | Value |
-| --- | --- |
-| Host | `127.0.0.1` |
-| Port | `3306` |
-| Database | `app_db` |
-| Username | `root` |
-| Password | empty |
-
-`app_db` is already created on this machine, and the default migrations have been applied. On a new machine, create it and migrate:
+**On another workstation**, start MySQL in XAMPP and use the usual port 3306. Create the database once, using the appropriate port and credentials.
 
 ```powershell
-& "C:\xampp\mysql\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS app_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-cd backend
-php artisan migrate
+& "C:\xampp\mysql\bin\mysql.exe" -h 127.0.0.1 -P 3306 -u root -e "CREATE DATABASE IF NOT EXISTS leads CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 ```
 
-If MySQL is stopped, `php artisan migrate` fails with a connection error. Start MySQL in the XAMPP Control Panel, then run `php artisan migrate` again.
+For a migration from another installation, back up the source database and import its tables into an empty `leads` before migrating and seeding. Keep its application key and legacy upload files. The seeder preserves existing users and published modules.
 
 ## 2. Environment variables
 
@@ -63,7 +51,7 @@ APP_URL=http://localhost:8000
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=app_db
+DB_DATABASE=leads
 DB_USERNAME=root
 DB_PASSWORD=
 
@@ -71,7 +59,7 @@ SESSION_DOMAIN=localhost
 SANCTUM_STATEFUL_DOMAINS=localhost:3000
 ```
 
-`DB_PASSWORD` is intentionally blank for XAMPP’s default `root` account. If you set a MySQL password, put it here.
+Use `DB_PORT=3307` for the project-local instance. `DB_PASSWORD` is intentionally blank for XAMPP’s default `root` account. If you set a MySQL password, put it here.
 
 ### Frontend — `frontend/.env`
 
@@ -95,7 +83,22 @@ cd ..\frontend
 npm install
 ```
 
-## 4. Run both servers
+## 4. Set up the database
+
+Set `ADMIN_EMAIL`, `ADMIN_NAME` and a private `ADMIN_PASSWORD` in `backend/.env`. To provision a superadmin, also set `SUPERADMIN_EMAIL` to a separate address and choose a unique `SUPERADMIN_PASSWORD` of at least 16 characters. Reseeding preserves account passwords and refuses to promote an existing administrator. Keep credentials out of Git.
+
+After installing dependencies in both apps, run these commands from the repository root.
+
+```powershell
+cd backend
+php artisan migrate --seed
+```
+
+The seed step uses Node and Vue to read the same starter content as the editor. It imports missing modules, dealer records, farmer stories, crop guides and artwork references. It combines the 95 source rows into 46 products and retains the 49 additional crop-specific descriptions and notes. Reseeding leaves archived and permanently removed items out of the live catalog.
+
+The media seeder indexes the artwork in `frontend/public/leads` and existing uploads in `backend/public/uploads/content` by SHA-256. MySQL stores one copy per distinct image in `media` and keeps the original paths in the `site_contents` row with key `media_paths`. Allow at least 16 MB for MySQL's `max_allowed_packet` during import. Existing URLs still serve the local files. New editor uploads use `/api/media/{filename}` directly.
+
+## 5. Run both servers
 
 Use two terminals.
 
@@ -113,22 +116,209 @@ cd frontend
 npm run dev
 ```
 
-The homepage requests `GET /api/health` and shows whether the API responded with `{ "status": "ok" }`.
+The website loads published content from `GET /api/content`. If the API is unreachable, Nuxt shows a temporary error to prevent previously archived content from reappearing.
+
+## Website workspace
+
+[Sign in](http://localhost:3000/admin/login) to open the [site editor](http://localhost:3000/admin/builder). Select the LEADS Agri logo at the upper left of the editor to open the [dashboard](http://localhost:3000/admin). On narrow phones the logo appears as the grain emblem. If you have a saved draft, choose whether to restore it before editing. Changes remain private until you publish.
+
+Select your initials at the upper right to see your name, email address and access level. Choose **Sign out** in the profile to end your session. If you have unpublished edits, you can cancel and return to your work. The editor saves a private draft. Confirming sign-out from a record form discards its unpublished changes.
+
+The dashboard shows counts for published pages, templates, products, news and dealers. Select **Open site editor** to return to the canvas. On a phone, use the menu at the upper left of the dashboard to reach the other admin tools. From a module, select **Site editor** or the LEADS logo to return to the canvas. Use the editor’s **Theme** tab to adjust site colors and typography.
+
+Use **Layers** to search pages and sections, **Assets** to add layouts or components, and **History** to review changes. Press **Ctrl K** or **⌘ K** to search for a page, tool or module. Use the screen controls to check the current page at desktop, laptop, tablet and mobile widths.
+
+### Follow and change links on the canvas
+
+The [site editor](http://localhost:3000/admin/builder) shows the editable page on the left and its linked screens alongside it. Pick a section in **Layers**, click an element on the page, or choose the section above the canvas. Click a linked screen or its row under **Design → Page flow** to edit that destination. Use the arrows to see more screens and the back arrow to return to the previous section. **Zoom to page** enlarges the editable page and **Fit to canvas** shows the full row.
+
+- Select **+ Link** to add a movable button to the current section. Enter a label and choose a page, record or section, or paste an HTTPS address. You can also drag **+ Link** to a page or section in **Layers**. In the header and footer this adds a shared navigation item. Selecting an unlinked shape lets you link the shape itself.
+- To change a destination, select the link icon beside its screen name or in **Page flow**. You can also drag its connection point onto a page, a section or another screen. When several links share one screen, use the individual rows in the inspector.
+- External links stay in the inspector. Built-in actions such as search submissions have no editable destination. Changing a catalog card link preserves the original record URL. Changes to a shared template apply wherever that template is used.
+- To edit shared navigation or social links, select **Header** or **Footer** in **Layers**, then open **Content**. **Quick find** lists other pages and modules available in the sidebar.
+- In **Assets**, choose a size under **New screen** and insert a layer. The canvas adds a screen at that section. Use the device icon under any destination to change its width. Desktop, laptop, tablet and mobile use 1440, 1280, 834 and 390 pixels.
+- A dashed border marks a screen with no link from the current section. Click **+** under it to choose where the link starts. Use **×** to dismiss that screen without deleting the layer. The screen list and device choices last for the editing session. Pages, layers and links are saved with the draft.
+- When creating a page, choose its screen size. Check **Link from** to add a link from the selected section, or **Add to main menu** to make it available throughout the site.
+- Use **Undo** to reverse a change and **Play site** to try the links. **Publish** makes your draft visible to visitors.
+
+### Pages, navigation and media
+
+The full site includes three workspace modules. The [task tree and design references](SITE-EDITOR-TASKS.md) explain the scope and verification.
+
+| Workspace | Workflow |
+| --- | --- |
+| [Page settings](http://localhost:3000/admin/pages) | Filter by page name, address or type. **Design** opens the canvas. **Fields** opens the form. **New page** starts a draft. Detail templates apply to all records of their type. Open the relevant catalog module for individual products or articles. |
+| [Navigation](http://localhost:3000/admin/navigation) | Add, rename and reorder menu and footer links. **Page links** searches saved page, card, shape and block destinations. Review any address flagged for checking. **Publish navigation** saves changed modules together. |
+| [Media library](http://localhost:3000/admin/media) | Search by name or filter by source. Upload or drop multiple JPG, PNG or WebP files up to 5 MB each. Reuse them with **Choose image** in any image field. Uploads become accessible by URL immediately. Publishing a page is a separate step. |
+
+In a destination list, choose **Search or enter a URL…**. Search for a page, section or directory item, or paste a complete HTTPS address. Press Enter to choose the first result. New draft pages and their sections appear in Site Studio before publication. Use **Play site** to test links. Navigation flags internal destinations missing from the directory and does not request external URLs.
+
+The media inventory reads file metadata without the image bodies. Display names for new full-site uploads are kept in the private `media_names` record. Identical files share a URL and keep the first recorded name. Older files may appear under a short identifier. No schema migration is required. Use a writable PHP upload temporary directory to keep startup notices out of API responses.
+
+### Find a module and edit records
+
+- Use the sidebar on wide screens or **Browse modules** on smaller screens. Press **Ctrl+K** or **Cmd+K** anywhere in the workspace to open **Quick find**. Type a name, use the arrow keys and press Enter. Escape closes the search.
+- **Edit layout** takes you from a module to its page in the visual editor. Products, Dealers and News open their own pages. Banners, Homepage, Crop solutions, Tips and Footer open the homepage. For shared content, open **Layers** and select Header or Footer.
+- Use **Jump to** in Banners, Crop solutions, News and Tips to focus a record. The picker follows changes to the order and titles.
+- Navigation and the eight content forms keep up to 30 edits in memory. Use the Undo and Redo buttons beside Publish. Outside a text field, use **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z**. Inside fields, normal text editing shortcuts apply.
+- Publishing a module clears its undo history. Leaving with unpublished changes prompts you to stay or discard them. Only Site Studio has automatic draft recovery. Publish module changes before switching if you want to keep them.
+
+### Archive and permissions
+
+Choose **Archive** beside a record, then **Publish**. Until publishing, the live item is unchanged. A never-published draft can be discarded. Open the [Archive](http://localhost:3000/admin/archive) to search by name or content type.
+
+| Action | Admin | Superadmin |
+| --- | --- | --- |
+| Edit, publish, archive and restore | Yes | Yes |
+| Read the [Inbox](http://localhost:3000/admin/inbox) | Yes | Yes |
+| Create and download encrypted database backups | No | Yes |
+| Permanently delete an archived record after typing `DELETE` | No | Yes |
+
+Restoring an item publishes it immediately. Restore a parent page or block before restoring a child item. Menu and footer links appear separately. An archived product reserves its name and URL. A product's crop records follow it into the archive. A news article keeps its card and body together. Block restores include their shapes and styles. Unpublished text edits can be reversed with Undo.
+
+### Database backups
+
+A superadmin can open [Backups](http://localhost:3000/admin/backups) from **Modules** or Archive, choose **Create backup**, then **Download ZIP**. The server also offers `php artisan leads:backup` in `backend` for a local operator. Backups run on demand. The app keeps completed copies in `backend/storage/backups` outside the public website and Git.
+
+Each ZIP contains a consistent MySQL dump named `leads.sql`. It includes published content, archive records, drafts, uploaded images, users, session data and inbox records. The server reads the encrypted file back and verifies its SHA-256 digest before listing it. Keep the ZIP private, download an off-device copy, and store the password separately. The source code and `.env` need their own secure copies.
+
+- Set `LEADS_BACKUP_PASSWORD` in `backend/.env` to a random password of at least 20 characters. This workstation already has one. Keep previous passwords for older backups.
+- Enable PHP ZIP with AES-256 support. Set `MYSQL_DUMP_PATH` if the dump utility is outside `C:\xampp\mysql\bin` on Windows or outside the system search path on other platforms.
+- Use the Archive for single-item recovery. For a full restore, extract `leads.sql` privately with an AES-compatible ZIP tool. The dump can replace tables. Always import it into an empty, separate database first.
+
+For example, on this workstation use the MySQL client to create a new database. Replace the sample path with the extracted file's location. Stop if the database name already exists.
+
+```powershell
+$mysql = 'C:\xampp\mysql\bin\mysql.exe'
+& $mysql -h 127.0.0.1 -P 3307 -u root -e "CREATE DATABASE leads_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+if ($LASTEXITCODE) { throw 'Choose a new empty database for recovery.' }
+& $mysql -h 127.0.0.1 -P 3307 -u root --max-allowed-packet=64M --default-character-set=utf8mb4 leads_restore -e "SOURCE C:/private/leads.sql"
+if ($LASTEXITCODE) { throw 'Restore failed. Check the import error before continuing.' }
+& $mysql -h 127.0.0.1 -P 3307 -u root leads_restore -e "SHOW TABLES; SELECT COUNT(*) FROM products; SELECT COUNT(*) FROM media"
+```
+
+Verify the contents using an isolated copy of the application. Review restored sessions and tokens before any switch to a recovered database. Preserve the current database and clean up extracted SQL files once verification is complete.
+
+### Full website
+
+All sections are enabled. The dashboard sidebar’s **Content** group contains Products, News and Dealers. Edit homepage sections, navigation and footer links in the editor’s **Layers** and **Content** panels. Use **Quick find** to open another page or a sidebar module.
+
+| Module | Edits |
+| --- | --- |
+| [Products](http://localhost:3000/admin/products) | Product names, crops, categories, labels and details. The first occurrence keeps the original URL. Other crops sharing that URL get a crop suffix. |
+| [News](http://localhost:3000/admin/news) | Story cards, images and full articles. |
+| [Dealers / Where to Buy](http://localhost:3000/admin/dealers) | Dealer names, locations and addresses. |
+| [About LEADS](http://localhost:3000/admin/builder?view=about) | Page heading, company story and image. |
+| [Real Farmers](http://localhost:3000/admin/builder?view=home&section=farmers) | Homepage introduction, button, story thumbnails, titles and video links. Open each story to edit it. |
+
+The full site includes the catalog and its crop-specific details, hybrid rice varieties, crop guides, tips, news, About, Boss ng Bukid, contact, careers, standalone search, dealer finder, Real Farmers and custom pages. Contact and newsletter submissions are saved to the inbox. Sending newsletters or email notifications requires a separate delivery service.
+
+#### Activate or restore the full site
+
+The repository's [site-focus.json](site-focus.json) controls both applications. Keep this file one level above the Laravel and Nuxt directories. Set `enabled` to `true` for the five areas or `false` for the full site. Rebuild the frontend with `npm run build` and refresh Laravel configuration with `php artisan config:clear` or rebuild its configuration cache. Restart both applications together. For deployments replace the previous static output and purge any cached pages, API responses and removed assets. A development server is intended for local use only.
+
+The restricted version inherits filtered published content until each module is saved. Site Studio, homepage, layout, banner, footer and products save to separate `focus:` records. Restoring the full site uses the original versions of these modules. The focused edits remain available when re-enabled. News and dealer updates are shared. Neither switch deletes database records or revokes existing direct URLs to separately uploaded files under `backend/public/uploads`. Review uploaded files separately when restricting access to previously published media.
+
+### Design with layers and layouts
+
+Open [Site editor](http://localhost:3000/admin/builder) or select a page on the workspace. The page tiles are illustrated covers. The editor renders the website at its actual layout widths. Use the buttons above the canvas to switch frames. On narrow screens the layer and slider icons open the navigator and properties.
+
+| Area | How to use it |
+| --- | --- |
+| Layers | Choose a page, filter the document, or expand a row to select visible text, links, images and shapes. Drag a section to reorder it. The arrows in Properties also move it. Use the eye to hide a block where available. |
+| Assets | Click a block or layout to insert it after the selected section, or choose the start or end of the page. On desktop, drag a block or layout onto the green line in a frame. A layout inserts multiple blocks in a single undo step. |
+| Canvas | Click an element to inspect it. Double-click to open its content. Drag the move grip or use its arrow keys. Use the eight handles to resize. |
+| Insert layers (F) | Pick a layer or layout, placement and preview screen. Choose a size or drag in **Custom** to set the width and height. A sized text layer can start empty. |
+| Add text (T) | Choose **Paragraph** or **Heading**, enter the copy and confirm. |
+| Add image (I) | Search the media library or upload a JPG, PNG or WebP up to 5 MB. Review the alternative text. Uploading saves the file to the library even if you cancel insertion. |
+| Add button (B) | Choose a preset and edit the label and destination before inserting. Selecting a saved button component inserts a linked instance immediately. |
+| Camera | Choose the hand and drag to pan. Switch back with the arrow tool. Use the zoom controls, click the percentage for actual size, or select **Fit to canvas**. Camera settings stay local. |
+| Design | Adjust dimensions, position, margins, spacing, font, line height, background and corners. **Effects and motion** includes frames and a validated subset of CSS. **Copy style** and **Paste style** transfer appearance between compatible selections. |
+| Content | Change text, images, destinations or page settings. Choose **Header** and **Footer** under Layers to edit shared content. Individual products, articles and dealers have dedicated forms. |
+| Theme | Apply a color set, edit individual colors and set site typography. |
+| History | Jump to a saved step in the current session. Up to 100 changes are retained. Editing an earlier step replaces the redo branch. |
+| Play site | Follow links and switch screen sizes while staying on the same page. **Exit preview** keeps the last record, search or section you visited. Contact and newsletter forms show a reminder instead of sending data. |
+
+#### Responsive editing
+
+| Screen | Canvas width | Visitor viewport | Style behavior |
+| --- | ---: | --- | --- |
+| Desktop | 1440 px | 1366 px or wider | Supplies the shared styles |
+| Laptop | 1280 px | 1024 px to below 1366 px | Overrides the shared styles for laptops |
+| Tablet | 834 px | 768 px to below 1024 px | Overrides the shared styles for tablets |
+| Mobile | 390 px | Below 768 px | Overrides the shared styles for phones |
+
+Select a layer and open **Design**. Desktop supplies shared defaults. **Reset style** clears changes for the selected screen. Resetting desktop preserves the other screens’ overrides. Effects, margins and offsets each inherit as a group.
+
+**Preview** opens all four artboards side by side. Click an element in any artboard to select it there. The same content is visible in all frames. Text, images, links, theme, block order, card layout and shapes are shared. The visitor's screen width determines which styles apply.
+
+### Edit a page in Site Studio
+
+1. Select **New page** in the workspace or the plus beside Pages. Choose a title, address and first block. Optionally include the page in the main menu.
+2. Add blocks under **Assets**. The **Auto layout** block offers up to four columns, gaps, padding and reorderable cards. Cards wrap when the available space narrows.
+3. Select **Content** to add a heading, image and destination. Use **Search or enter a URL…** to find a page or section, or paste an HTTPS address. **Play site** follows the link.
+4. To add a shape, select the section first, then choose the shape under **Assets**. Use Design for its dimensions, rotation, fill and outline. Open Content for text, image, link and accessible name.
+5. **Publish** writes all changed website records in the draft. Module forms publish separately. Archiving a custom page removes its menu and footer links. Check links inside other blocks after removing a destination.
+
+#### Reuse content with components
+
+Select a reusable block, choose **Create component** and give it a name. Open another page in the same document. Choose the component under **Assets** to insert an instance. **Edit main component** takes you to the shared content. Each instance starts with a copy of the original styles and shapes. You can customize that appearance locally. **Detach instance** keeps the current content and makes future edits independent. Removing the main component also leaves independent copies. **Copy** and **Paste block** create independent copies directly.
+
+#### Save and recover a draft
+
+The editor stores a recovery copy in this tab and syncs a draft per account and site mode to Laravel. **Ctrl+S** or **Cmd+S** saves immediately. Use **Ctrl/Cmd+Z** for undo and **Ctrl/Cmd+Shift+Z** for redo outside text fields. Choose **Restore draft** when reopening to continue. **Discard draft** clears the copy. A restored draft can be undone in one step.
+
+Review a recovered draft if the site has changed since the last save. Publishing checks record revisions. A conflict leaves the draft available for review. The editor does not merge simultaneous edits. Edits made during a publish stay in the draft.
+
+#### Change the menu
+
+Select **Header** in Layers and open **Content**. Choose **Add link**, select a destination and enter a label. Drag the handle to change the order or select a position. To review destinations across the site, open the separate **Navigation** module.
+
+MySQL stores published modules in `site_contents`, unique products and crop notes in `products`, archived items in `content_archives`, and private recovery copies in `studio_drafts`. Contact messages and newsletter signups use `inquiries` and `subscriptions`. New image uploads are stored in `media` and served from `/api/media/{filename}`. Shipped artwork remains under `frontend/public/leads` with references in the database. Removing an image from a page leaves the upload intact.
 
 ## API routes
 
 | Method | Path | Auth |
 | --- | --- | --- |
 | `GET` | `/api/health` | Public. Returns `{ "status": "ok" }`. |
+| `POST` | `/api/login` | Session login for the admin app. |
+| `POST` | `/api/logout` | `auth:sanctum`. Ends the admin session. |
 | `GET` | `/api/user` | `auth:sanctum`. Returns the authenticated user. |
+| `GET` | `/api/content` | Public. Returns published content overrides. |
+| `GET` | `/api/admin/content` | `auth:sanctum` + admin. Lists modules with revision timestamps. |
+| `PUT` | `/api/admin/content/{key}` | `auth:sanctum` + admin. Publishes one content module. |
+| `PUT` | `/api/admin/content` | Admin. Publishes multiple modules atomically. Both publish endpoints require the current revision of existing modules. A stale revision returns 409. |
+| `GET`, `POST` | `/api/admin/backups` | Superadmin. Lists or creates encrypted backups. |
+| `GET` | `/api/admin/backups/{name}` | Superadmin. Downloads a completed ZIP file. |
+| `GET` | `/api/admin/archives` | Admin. Lists archived items. |
+| `POST` | `/api/admin/archives/{id}/restore` | Admin. Restores the archived record. |
+| `DELETE` | `/api/admin/archives/{id}` | Superadmin. Requires `{"confirmation":"DELETE"}`. |
+| `GET`, `PUT` | `/api/admin/draft` | Admin. Reads or saves the current editor's private recovery copy. |
+| `POST` | `/api/inquiries`, `/api/subscriptions` | Public. Validated and rate limited. |
+| `GET` | `/api/admin/inbox/{type}` | Admin. Paginated inquiries or subscriptions. |
+| `GET` | `/api/admin/media` | Full-site admins. Lists names, image URLs, MIME types and upload status. |
+| `POST` | `/api/admin/media` | `auth:sanctum` + admin. Uploads an admin image. |
 | `GET` | `/sanctum/csrf-cookie` | Sets the CSRF cookie used by the Nuxt Sanctum client. |
 
 CORS allows `http://localhost:3000` with credentials. `bootstrap/app.php` calls `statefulApi()` so first-party requests from that origin use session cookies.
 
 ## Useful checks
 
+Run the Site Studio toolkit tests from the repository root. The command builds the active configuration and runs its Chromium suite using an in-memory API. The five-area suite tests navigation, blocked routes, catalog details, editor recovery and publishing. The full-site suite runs the workbench, workspace and responsive publishing tests when `enabled` is false. The earlier `studio-toolkit.test.mjs` targets the retired popup editor and is retained for reference outside the current suite. Install Chromium once per Playwright version.
+
+```powershell
+cd frontend
+npx playwright install chromium
+npm run typecheck
+npm run test:toolkit
+# Full-site build only. Uses real Laravel, Sanctum and a disposable SQLite file.
+npm run test:website
+cd ..
+```
+
 ```powershell
 cd backend
+php artisan test
 php artisan migrate:status
 php artisan route:list --path=api
 ```

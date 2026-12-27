@@ -26,7 +26,8 @@ backend/storage/*.key
 backend/storage/logs/
 backend/storage/framework/cache/data/
 backend/storage/framework/sessions/
-backend/storage/framework/views/
+backend/storage/framework/views/*
+!backend/storage/framework/views/.gitignore
 backend/storage/pail/
 backend/bootstrap/cache/*.php
 backend/database/*.sqlite
