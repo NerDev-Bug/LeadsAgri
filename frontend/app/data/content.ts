@@ -92,7 +92,7 @@ const nav = siteFocus.enabled ? siteFocus.menu : [
   { label: 'Boss ng Bukid', to: '/boss-ng-bukid' },
   { label: 'Kaagapay Tips', to: '/#kaagapay-tips' },
   { label: 'News', to: '/news' },
-  { label: 'About LEADS', to: '/about-us' },
+  { label: 'About LEADS', to: '/our-leads-agri-story' },
   { label: 'Contact Us', to: '/contact-us' },
   { label: 'Where to Buy', to: '/where-to-buy' },
 ]
@@ -189,6 +189,32 @@ export interface Slide {
   external: boolean
 }
 
+function pointStorySlide() {
+  for (const slide of slides) {
+    const haystack = `${slide.cta} ${slide.title} ${slide.label}`
+    if (/our leads agri story/i.test(haystack)) {
+      slide.to = '/our-leads-agri-story'
+      slide.external = false
+    }
+    if (/30 years of growing together/i.test(`${slide.title} ${slide.label}`)) {
+      slide.to = '/30-years-of-growing-together'
+      slide.external = false
+    }
+    if (/watch their stories/i.test(haystack)) {
+      slide.to = '/watch-their-stories-boss-ng-bukid'
+      slide.external = false
+    }
+    if (/open digisaka/i.test(slide.cta) || /^digisaka$/i.test(slide.title.trim()) || /^digisaka$/i.test(slide.label.trim())) {
+      slide.to = '/digisaka'
+      slide.external = false
+    }
+    if (/explore solutions/i.test(slide.cta) || /^solutions by crop$/i.test(slide.title.trim()) || /^solutions by crop$/i.test(slide.label.trim())) {
+      slide.to = '/solutions-by-crop'
+      slide.external = false
+    }
+  }
+}
+
 export const slides = reactive<Slide[]>(header
   .filter(row => /^Banner [1-5] —/.test(row[1] || ''))
   .map((row, index) => {
@@ -199,12 +225,14 @@ export const slides = reactive<Slide[]>(header
       title: index === 0 ? row[4] || '' : row[3] || '',
       description: [0, 2, 4].includes(index) ? row[5] || '' : row[4] || '',
       cta: index === 2 ? 'Watch Their Stories' : row[6] || 'Learn More',
-      to: path,
-      external: path.startsWith('http'),
+      to: index === 0 ? '/our-leads-agri-story' : index === 1 ? '/30-years-of-growing-together' : index === 2 ? '/watch-their-stories-boss-ng-bukid' : index === 3 ? '/digisaka' : index === 4 ? '/solutions-by-crop' : path,
+      external: index <= 4 ? false : path.startsWith('http'),
     }
   }))
 
-interface SearchHit {
+pointStorySlide()
+
+export interface SearchHit {
   name: string
   description: string
   to: string
@@ -242,6 +270,62 @@ export function searchIndex(): SearchHit[] {
       type: 'News',
       keywords: '',
     })),
+    {
+      name: 'Our LEADS Agri Story',
+      description: 'Kaagapay para sa Masaganang Ani at Maunlad na Buhay',
+      to: '/our-leads-agri-story',
+      type: 'About LEADS',
+      keywords: 'story partnership farmers',
+    },
+    {
+      name: '30 Years of Growing Together',
+      description: 'Celebrating three decades of partnership with Filipino farmers.',
+      to: '/30-years-of-growing-together',
+      type: 'About LEADS',
+      keywords: 'anniversary partnership farmers',
+    },
+    {
+      name: 'Boss ng Bukid',
+      description: 'Ang magsasaka ang Boss ng kanyang bukid. LEADS kaagapay.',
+      to: '/boss-ng-bukid',
+      type: 'Boss ng Bukid',
+      keywords: 'register seed distribution',
+    },
+    {
+      name: 'Watch Their Stories',
+      description: 'Stories, tips, and inspiration from Filipino farmers like you.',
+      to: '/watch-their-stories-boss-ng-bukid',
+      type: 'Boss ng Bukid',
+      keywords: 'farmer stories field tips success stories',
+    },
+    {
+      name: 'Digisaka',
+      description: 'Real-time farm updates, smart advisories, and practical guides — all in one place.',
+      to: '/digisaka',
+      type: 'Digisaka',
+      keywords: 'weather advisories crop guides farm management download',
+    },
+    {
+      name: 'Solutions by Crop',
+      description: 'Practical solutions for healthier crops and higher yields.',
+      to: '/solutions-by-crop',
+      type: 'Crop Solutions',
+      keywords: 'rice corn vegetables mango sugarcane farm solutions',
+    },
+    {
+      name: 'News & Updates',
+      description: 'Stories from the field. Connections that move agriculture forward.',
+      to: '/news',
+      type: 'News',
+      keywords: 'news updates stories events farmers',
+    },
+    {
+      name: 'Contact Us',
+      description: 'We\'re here to help. Reach out to LEADS Agri for inquiries, product information, or partnerships.',
+      to: '/contact-us',
+      type: 'Contact Us',
+      keywords: 'contact email phone office hours message',
+    },
     ...products
       .filter(row => String(row[16] || '').startsWith('/products/'))
       .map(row => ({
@@ -1129,6 +1213,7 @@ export function applyContentOverrides(overrides: Record<string, unknown>) {
       ...slide, image: slide.image ?? banners[index] ?? banners[0] ?? '',
     })))
   }
+  pointStorySlide()
 
   const homepage = overrides.homepage as ContentOverrides['homepage']
   if (homepage) {

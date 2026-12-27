@@ -18,6 +18,18 @@
   html.studio-inspect-on [data-studio-moving] { cursor: grabbing !important; }
 }
 
+@source "../../**/*.{vue,ts}";
+@source "../../app/pages/digisaka.vue";
+@source "../../app/data/digisaka-page.ts";
+@source "../../app/pages/solutions-by-crop/index.vue";
+@source "../../app/data/solutions-page.ts";
+@source "../../app/pages/news/index.vue";
+@source "../../app/data/news-page.ts";
+@source "../../app/pages/contact-us.vue";
+@source "../../app/data/contact-page.ts";
+@source "../../app/pages/where-to-buy.vue";
+@source "../../app/data/where-to-buy-page.ts";
+
 @theme {
   --animate-rise: rise 0.7s ease both;
 
