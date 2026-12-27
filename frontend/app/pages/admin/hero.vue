@@ -1,0 +1,145 @@
+<script setup lang="ts">
+import { slides, type Slide } from '~/data/content'
+import { clone } from '~/utils/clone'
+
+definePageMeta({
+  layout: 'admin',
+  middleware: 'admin',
+})
+
+useHead({ title: 'Homepage Banner | LEADS Agri Content Studio' })
+
+const { save, saving } = useAdminContent()
+const { push } = useAdminToast()
+
+const items = ref<Slide[]>(clone(slides))
+const destinations = useAdminDestinations()
+const { dirty, savedAt, history, markPublished } = useModuleEdits(items, saving)
+const runPublish = useAdminPublish(markPublished)
+
+function addSlide() {
+  items.value.push({
+    id: crypto.randomUUID(),
+    image: '/leads/banner-1.webp',
+    label: 'New homepage banner',
+    title: 'A new story for Filipino farmers',
+    description: 'Add a short, farmer-friendly supporting line here.',
+    cta: 'Learn more',
+    to: '/',
+    external: false,
+  })
+}
+
+function remove(index: number) {
+  const item = items.value[index]
+  if (!item) return
+  if (!window.confirm(`Archive “${item.title || item.label || 'this banner'}” when you publish?`)) return
+  items.value.splice(index, 1)
+}
+
+function syncExternal(item: Slide) {
+  item.external = /^https?:\/\//i.test(item.to)
+}
+
+function setDestination(item: Slide, value: string) {
+  item.to = value
+  syncExternal(item)
+}
+
+async function publish() {
+  if (!items.value.length) {
+    push('Keep at least one banner.', 'error')
+    return
+  }
+
+  for (const item of items.value) {
+    syncExternal(item)
+  }
+
+  await runPublish(() => save('hero', { slides: items.value }), {
+    success: 'Homepage banner published to the website.',
+    failure: 'Could not publish the homepage banner. Check your connection and try again.',
+  })
+}
+</script>
+
+<template>
+  <AdminModuleShell
+    :saving="saving"
+    title="Homepage Banner"
+    description="Change the images and text in the top banner. Keep titles short. Select the page for each button."
+  >
+    <template #actions>
+      <NuxtLink class="admin-btn admin-btn-ghost" to="/" target="_blank">
+        View homepage
+        <AdminIcon name="external" :size="14" />
+      </NuxtLink>
+      <button class="admin-btn admin-btn-soft" type="button" @click="addSlide">
+        <AdminIcon name="plus" :size="15" />
+        Add banner
+      </button>
+    </template>
+
+    <AdminRecordList noun="banner" :labels="items.map(item => item.title)">
+      <article v-for="(item, index) in items" :key="index" class="admin-repeat-card">
+        <header class="admin-repeat-head">
+          <div class="admin-repeat-title">
+            <span class="admin-order-badge">{{ index + 1 }}</span>
+            <strong>{{ item.title || item.label || 'Untitled banner' }}</strong>
+            <span class="admin-pill" :class="item.external ? 'warn' : ''">
+              {{ item.external ? 'Outside site' : 'This site' }}
+            </span>
+          </div>
+          <div class="admin-repeat-actions">
+            <AdminListActions v-model="items" :index="index" label="banner" removable @remove="remove(index)" />
+          </div>
+        </header>
+
+        <div class="admin-repeat-grid">
+          <div class="admin-repeat-copy">
+            <label class="admin-field">
+              <span class="admin-label">Title</span>
+              <input v-model="item.title" class="admin-input" type="text" placeholder="Main banner title">
+            </label>
+
+            <label class="admin-field">
+              <span class="admin-label">Text</span>
+              <textarea v-model="item.description" class="admin-textarea" placeholder="One or two short sentences." />
+            </label>
+
+            <div class="admin-grid-2">
+              <label class="admin-field">
+                <span class="admin-label">Button text</span>
+                <input v-model="item.cta" class="admin-input" type="text" placeholder="Learn more">
+              </label>
+
+              <label class="admin-field">
+                <span class="admin-label">Button link</span>
+                <AdminDestinationSelect :model-value="item.to" :destinations="destinations" @update:model-value="setDestination(item, $event)" />
+              </label>
+            </div>
+
+            <label class="admin-field">
+              <span class="admin-label">Short description</span>
+              <input v-model="item.label" class="admin-input" type="text" placeholder="Short description of the banner">
+              <span class="admin-help">This text helps people who use screen readers. It defaults to the button text.</span>
+            </label>
+          </div>
+
+          <AdminImageField v-model="item.image" label="Banner image" />
+        </div>
+      </article>
+
+      <div v-if="!items.length" class="admin-empty">
+        No banners yet. Add a banner to start building the homepage.
+      </div>
+    </AdminRecordList>
+
+    <button class="admin-btn admin-btn-ghost" type="button" style="margin-top: 14px;" @click="addSlide">
+      <AdminIcon name="plus" :size="15" />
+      Add another banner
+    </button>
+
+    <AdminSaveBar :history="history" :dirty="dirty" :saving="saving" :saved-at="savedAt" label="Publish homepage banner" @save="publish" />
+  </AdminModuleShell>
+</template>

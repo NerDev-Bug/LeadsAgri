@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { searchContent, searchPlaceholder } from '~/data/content'
+import { searchContent, searchPlaceholder, studio } from '~/data/content'
+import { siteFocus } from '~/utils/siteFocus'
 
+const page = studio.pages.home
 const query = ref('')
 const open = ref(false)
 
-const suggestions = computed(() => searchContent(query.value).slice(0, 6))
-const popular = ['Rice', 'Corn', 'Upland Vegetables']
+const suggestions = computed(() => searchContent(query.value)
+  .filter(item => !siteFocus.enabled || item.type === 'Products').slice(0, 6))
+const popular = computed(() => (page.fields.popular || '').split(',').map(item => item.trim()).filter(Boolean))
 const lift = 'transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0'
 
 function submit(value = query.value) {
   const term = value.trim()
   if (!term) return
   open.value = false
-  navigateTo({ path: '/search', query: { q: term } })
+  navigateTo({ path: siteFocus.enabled ? '/products' : '/search', query: { q: term } })
 }
 </script>
 
@@ -26,6 +29,7 @@ function submit(value = query.value) {
       <input
         v-model="query"
         name="q"
+        :aria-label="siteFocus.enabled ? 'Search products' : 'Search the site'"
         autocomplete="off"
         :placeholder="searchPlaceholder"
         @focus="open = true"
@@ -34,9 +38,10 @@ function submit(value = query.value) {
       >
     </form>
     <div class="popular flex flex-wrap items-center gap-x-2 gap-y-2 max-[640px]:mx-1 max-[640px]:mt-3 max-[640px]:text-[12px]">
-      <span class="max-[640px]:basis-full">Search crops, products, farming tips, or solutions...</span>
+      <NuxtLink v-if="siteFocus.enabled" class="font-semibold text-[#07562f]" to="/products">{{ page.fields.searchHelper }} →</NuxtLink>
+      <span v-else class="max-[640px]:basis-full">{{ page.fields.searchHelper }}</span>
       <span class="text-[#a8b2aa] max-[640px]:hidden" aria-hidden="true">|</span>
-      <span class="font-medium">Popular searches:</span>
+      <span class="font-medium">{{ page.fields.popularLabel }}</span>
       <button v-for="item in popular" :key="item" class="chip rounded-full hover:bg-[#07552e] hover:text-white" :class="lift" type="button" @click="submit(item)">
         {{ item }}
       </button>
@@ -45,7 +50,8 @@ function submit(value = query.value) {
       <NuxtLink v-for="item in suggestions" :key="item.to + item.name" :to="item.to" @click="open = false">
         {{ item.name }} · {{ item.type }}
       </NuxtLink>
-      <p v-if="!suggestions.length">No matching results. Try another keyword.</p>
+      <p v-if="!suggestions.length">{{ page.fields.noSuggestions }}</p>
     </div>
+    <StudioShapes page-key="home" block-id="home-search" />
   </div>
 </template>
