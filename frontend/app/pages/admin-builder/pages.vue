@@ -20,8 +20,8 @@ const shown = computed(() => pages.value.filter(page =>
 <template>
   <AdminModuleShell title="Pages" description="Open a page on the canvas or edit its fields. Templates apply to every record of that type.">
     <template #actions>
-      <NuxtLink prefetch-on="interaction" class="admin-btn admin-btn-ghost" to="/admin/navigation"><AdminIcon name="link" :size="16" /> Navigation</NuxtLink>
-      <NuxtLink prefetch-on="interaction" class="admin-btn admin-btn-primary" to="/admin/builder?new=1"><AdminIcon name="plus" :size="16" /> New page</NuxtLink>
+      <NuxtLink prefetch-on="interaction" class="admin-btn admin-btn-ghost" to="/admin-builder/navigation"><AdminIcon name="link" :size="16" /> Navigation</NuxtLink>
+      <NuxtLink prefetch-on="interaction" class="admin-btn admin-btn-primary" to="/admin-builder?new=1"><AdminIcon name="plus" :size="16" /> New page</NuxtLink>
     </template>
     <div class="admin-panel">
       <div class="directory-head">
@@ -40,8 +40,8 @@ const shown = computed(() => pages.value.filter(page =>
         </div>
         <span class="summary">{{ page.blocks }} {{ page.blocks === 1 ? 'block' : 'blocks' }} {{ page.menu ? ' · In menu' : '' }}</span>
         <div class="row-tools">
-          <NuxtLink prefetch-on="interaction" :to="{ path: '/admin/builder', query: { view: page.key } }" class="admin-btn admin-btn-ghost admin-btn-sm" :aria-label="'Edit fields for ' + page.title">Fields</NuxtLink>
-          <NuxtLink prefetch-on="interaction" :to="{ path: '/admin/builder', query: { page: page.key } }" class="admin-btn admin-btn-soft admin-btn-sm" :aria-label="'Design ' + page.title">Design <AdminIcon name="chevronRight" :size="15" /></NuxtLink>
+          <NuxtLink prefetch-on="interaction" :to="{ path: '/admin-builder', query: { view: page.key } }" class="admin-btn admin-btn-ghost admin-btn-sm" :aria-label="'Edit fields for ' + page.title">Fields</NuxtLink>
+          <NuxtLink prefetch-on="interaction" :to="{ path: '/admin-builder', query: { page: page.key } }" class="admin-btn admin-btn-soft admin-btn-sm" :aria-label="'Design ' + page.title">Design <AdminIcon name="chevronRight" :size="15" /></NuxtLink>
         </div>
       </div>
       <p v-if="!shown.length" class="admin-panel-body">No matching pages. Try a different name or page type.</p>

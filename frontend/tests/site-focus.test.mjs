@@ -66,8 +66,8 @@ test('old public, admin, custom preview and bundled asset URLs are unavailable e
   for (const path of [
     '/kaagapay-tips', '/kaagapay-tips/el-nino', '/solutions-by-crop/rice', '/contact-us', '/careers',
     '/hybrid-rice-seeds', '/hybrid-rice-seeds/jackpot-102', '/boss-ng-bukid', '/search?q=rice',
-    '/old-campaign?studioPreview=1&previewPage=products', '/admin/crops', '/admin/tips', '/admin/homepage',
-    '/admin/navigation', '/admin/media', '/admin/pages',
+    '/old-campaign?studioPreview=1&previewPage=products', '/admin-builder/crops', '/admin-builder/tips', '/admin-builder/homepage',
+    '/admin-builder/navigation', '/admin-builder/media', '/admin-builder/pages',
     '/leads/banner-3.webp', '/leads/digicomposite.webp', '/leads/LAV%20777%20(1).png', '/leads/LEADS%20143%20(2).png',
   ]) {
     const res = await fetch(baseURL + path)
@@ -89,7 +89,7 @@ test('old overrides cannot reintroduce hidden sections, pages, search results, s
   assert.deepEqual(await hrefs(page.locator('header nav a')), menu)
   await page.getByLabel('Search products').fill('OLD-CONTENT')
   await page.locator('.suggest p').waitFor()
-  await open(page, '/admin/builder?view=careers')
+  await open(page, '/admin-builder?view=careers')
   assert.equal(await page.locator('.pages [aria-current=page] span').innerText(), 'Homepage')
   assert.doesNotMatch(await page.locator('.wb-nav').innerText(), /OLD-CONTENT/)
 })
@@ -139,7 +139,7 @@ test('page flow lists only available screens and routes product searches to the 
 
 test('restricted sidebar lists catalog shortcuts and the editor still publishes farmer and About changes', async t => {
   const saved = allowPublish(t)
-  const page = await visit(t, '/admin/builder')
+  const page = await visit(t, '/admin-builder')
   await page.getByRole('link', {name:'Go to dashboard'}).click()
   await page.getByRole('heading', {name:'Dashboard'}).waitFor()
   assert.doesNotMatch(await page.locator('body').innerText(), hidden)
@@ -148,7 +148,7 @@ test('restricted sidebar lists catalog shortcuts and the editor still publishes 
   assert.equal(await page.getByRole('heading', {name:'Homepage', exact:true}).count(), 0)
   assert.equal(await page.getByRole('link', {name:'Colors and text'}).count(), 0)
   assert.equal(await page.locator('.desk-bar img').count(), 0)
-  await open(page, '/admin/builder?view=home&section=farmers')
+  await open(page, '/admin-builder?view=home&section=farmers')
   const stories = page.locator('.inspector .wb-fields details')
   await stories.first().locator('summary').click()
   assert.equal(await stories.count(), 5)
@@ -159,13 +159,14 @@ test('restricted sidebar lists catalog shortcuts and the editor still publishes 
   await page.getByText(/Use a complete HTTPS link/).waitFor()
   assert.deepEqual(saved, {})
   await video.fill('https://www.facebook.com/leadsagri/videos/123/')
+  await stories.first().getByText('HD · 720 × 1280').waitFor()
   await publish(page, 'Publish')
   assert.deepEqual(Object.keys(saved.studio.pages).sort(), [...routes].sort())
   // Only the farmer video settings in studio changed.
   assert.equal(saved.homepage, undefined)
   assert.equal(saved.tips, undefined)
   assert.equal(saved.crops, undefined)
-  await open(page, '/admin/builder?view=about')
+  await open(page, '/admin-builder?view=about')
   await page.getByLabel('Page title', { exact: true }).fill('About our company')
   await publish(page, 'Publish')
   const visitor = await visit(t, '/')

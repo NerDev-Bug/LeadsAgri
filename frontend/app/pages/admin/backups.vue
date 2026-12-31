@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useHead({ title: 'Backups | LEADS Agri Content Studio' })
+useHead({ title: 'Backups | LEADS Agri Admin' })
 
 interface Backup {
   name: string

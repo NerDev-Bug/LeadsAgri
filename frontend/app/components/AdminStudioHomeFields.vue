@@ -88,17 +88,7 @@ const band = computed(() => {
       <AdminDestinationSelect v-model="fields.dealerChooseTo" :destinations="destinations" />
     </label>
   </template>
-  <template v-else-if="story">
-    <AdminImageField :model-value="fields[story.imageKey] || story.image" label="Story thumbnail" @update:model-value="fields[story.imageKey] = $event" />
-    <label class="admin-field">
-      <span class="admin-label">Story title</span>
-      <input v-model="fields[story.imageKey + 'Title']" class="admin-input" :placeholder="story.title">
-    </label>
-    <label class="admin-field">
-      <span class="admin-label">Story video link</span>
-      <input v-model="fields[story.imageKey + 'Url']" class="admin-input" type="url" :placeholder="story.href">
-    </label>
-  </template>
+  <AdminReelFields v-else-if="story" :key="story.imageKey" v-model="fields" :video="story" />
   <template v-else-if="action && section === 'farmers'">
     <label class="admin-field">
       <span class="admin-label">Farmers button text</span>
@@ -112,15 +102,7 @@ const band = computed(() => {
     <template v-if="!part">
       <details v-for="(video, index) in farmerVideos" :key="video.imageKey" class="admin-form-section">
         <summary class="cursor-pointer text-sm font-semibold">Story {{ index + 1 }} · {{ fields[video.imageKey + 'Title'] || video.title }}</summary>
-        <AdminImageField :model-value="fields[video.imageKey] || video.image" label="Story thumbnail" @update:model-value="fields[video.imageKey] = $event" />
-        <label class="admin-field">
-          <span class="admin-label">Story title</span>
-          <input v-model="fields[video.imageKey + 'Title']" class="admin-input" :placeholder="video.title">
-        </label>
-        <label class="admin-field">
-          <span class="admin-label">Story video link</span>
-          <input v-model="fields[video.imageKey + 'Url']" class="admin-input" type="url" :placeholder="video.href">
-        </label>
+        <AdminReelFields v-model="fields" :video="video" />
       </details>
     </template>
   </template>

@@ -15,7 +15,7 @@ export default defineNuxtConfig({
     'build:manifest'(manifest) {
       // Don't prefetch closed editor panels in the server-rendered page.
       // Their client-side imports still load them on first use.
-      const editor = manifest['pages/admin/builder.vue']
+      const editor = manifest['pages/admin-builder/index.vue']
       if (editor) editor.dynamicImports = []
     },
     'vite:extendConfig'(config, { isClient }) {
@@ -36,7 +36,7 @@ export default defineNuxtConfig({
     },
     'pages:extend'(pages) {
       if (!focus.enabled) return
-      const allowed = /^(?:index|about-us|where-to-buy|(?:products|news)\/(?:index|\[slug\])|admin\/(?:index|builder|login|products|news|dealers|hero|footer|archive|backups))\.vue$/
+      const allowed = /^(?:index|about-us|where-to-buy|(?:products|news)\/(?:index|\[slug\])|admin-builder\/(?:index|hero|footer)|admin\/(?:index|login|products|news\/(?:index|reels)|dealers|inbox|archive|backups))\.vue$/
       for (const page of [...pages]) {
         const file = page.file?.replaceAll('\\', '/').split('/app/pages/').pop() || ''
         if (!allowed.test(file)) pages.splice(pages.indexOf(page), 1)
@@ -75,11 +75,11 @@ export default defineNuxtConfig({
       user: '/api/user',
     },
     redirect: {
-      onLogin: '/admin/builder',
+      onLogin: false,
       keepRequestedRoute: false,
       onLogout: '/admin/login',
       onAuthOnly: '/admin/login',
-      onGuestOnly: '/admin/builder',
+      onGuestOnly: '/admin',
     },
   },
   vite: {

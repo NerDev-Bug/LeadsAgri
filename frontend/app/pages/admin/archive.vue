@@ -3,8 +3,8 @@ import type { AdminUser } from '~/types/admin'
 import { applyContentOverrides, resetContentOverrides } from '~/data/content'
 import { errorMessage } from '~/utils/errors'
 
-definePageMeta({ layout: 'admin', middleware: 'admin' })
-useHead({ title: 'Archive | LEADS Agri Content Studio' })
+definePageMeta({ layout: 'admin', middleware: 'admin', alias: '/admin-builder/archive' })
+useHead({ title: 'Archive | LEADS Agri Admin' })
 
 interface ArchiveItem {
   id: number
@@ -14,6 +14,7 @@ interface ArchiveItem {
   created_at: string
 }
 
+const { inBuilder } = useAdminModules()
 const { user } = useSanctumAuth<AdminUser>()
 const client = useSanctumClient()
 const { push } = useAdminToast()
@@ -36,7 +37,8 @@ async function load() {
   busy.value = true
   error.value = ''
   try {
-    items.value = await client<ArchiveItem[]>('/api/admin/archives')
+    const all = await client<ArchiveItem[]>('/api/admin/archives')
+    items.value = inBuilder.value ? all : all.filter(item => ['products', 'focus:products', 'news', 'dealers'].includes(item.module))
   }
   catch {
     error.value = 'Could not load archived items.'
@@ -93,9 +95,6 @@ onMounted(load)
 <template>
   <AdminModuleShell title="Archive" description="Restore published items to the live website. Only a superadmin can permanently delete an archived item.">
     <template #actions>
-      <NuxtLink v-if="user?.is_superadmin" to="/admin/backups" class="admin-btn admin-btn-soft">
-        <AdminIcon name="database" :size="15" /> Backups
-      </NuxtLink>
       <button class="admin-btn admin-btn-ghost" :disabled="busy" @click="load"><AdminIcon name="refresh" :size="15" /> Refresh</button>
     </template>
     <div class="admin-panel">

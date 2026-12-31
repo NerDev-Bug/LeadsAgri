@@ -1,6 +1,30 @@
 # Admin workspace task tree
 
-## Current build · Site editor
+## Content administration and Real Farmers
+
+- [x] Trace sign-in, module links, archive permissions and homepage data.
+  - [x] Confirm the five existing stories use Facebook `/share/r/` links.
+- [x] Separate the content dashboard from the site builder.
+  - [x] Open `/admin` after sign-in. Keep Products, News, Dealers, Inbox and Archive in the menu, search and dashboard.
+  - [x] Move the protected editor and its tools to `/admin-builder`. Preserve existing drafts, role checks and published content.
+- [x] Put Real Farmers reels under News.
+  - [x] Edit video links and titles, preview the cover and publish only the reel fields.
+  - [x] Retrieve the best available public cover, store it locally and show its actual resolution.
+  - [x] Handle missing covers, manual images, rapid edits and stale revisions.
+- [x] Connect public news cards, dealer records and contact inquiries to the admin data.
+- [x] Bundle the five Facebook covers returned for the supplied share links. Each JPEG measured 1076 × 1920.
+- [x] Add a Laravel job for [Facebook Page reels](https://developers.facebook.com/docs/video-api/guides/reels-publishing/), newest first, with local covers and a separate feed.
+  - [x] Verify the 15-minute Laravel schedule and its credential check. Exercise pagination, a new upload, duplicate IDs, media reuse and a Page API error with simulated responses.
+  - [ ] Activate with the LEADS Agri Page ID, Page access token and Laravel scheduler on the host. Verify a real new upload. See [setup](README.md#automatic-facebook-uploads).
+- [ ] Verify the changes.
+  - [x] Test the Laravel API with isolated data and controlled provider responses.
+  - [x] Check the production build, types and published carousel on desktop and mobile.
+  - [ ] Complete the separate builder regression suite after the previous local server interruption.
+  - [x] Record live provider results separately from automated checks and update the operator guide.
+
+The production build, typecheck, seven Laravel reel tests (51 assertions) and a Chromium carousel test at 1366 and 390 pixels passed after the sync change. The running local homepage loaded all five 1076 × 1920 images. Its API returned five handpicked references and no imported Page reels. The active Laravel configuration lacked both Facebook settings, so the scheduler skipped the import by design. A simulated feed verified carousel updates. Live Page access remains unverified.
+
+## Previous build · Site editor
 
 Sign-in opens the site editor at `/admin/builder`. Select the upper-left LEADS Agri logo to visit the dashboard at `/admin`. The [operator guide](README.md#design-with-layers-and-layouts) covers selection, components, publishing and recovery. The entries below this build describe earlier versions.
 
@@ -41,7 +65,7 @@ Sign-in opens the site editor at `/admin/builder`. Select the upper-left LEADS A
 
 The design draws on Figma's [engineering description of document objects and properties](https://www.figma.com/blog/how-figmas-multiplayer-technology-works/), [frames](https://help.figma.com/hc/en-us/articles/360041539473-Frames-in-Figma-Design) and [auto layout](https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout-in-Figma). The implementation uses Vue, browser frames and Laravel record revisions. It has no Figma account dependency, native file importer or real-time multiplayer service.
 
-### Current verification
+### Previous verification
 
 | Check | Result |
 | --- | --- |

@@ -5,6 +5,10 @@ const emit = defineEmits<{ logout: [], profile: [] }>()
 const { user } = useSanctumAuth<AdminUser>()
 const { navigation } = useAdminModules()
 const route = useRoute()
+function active(to: string) {
+  const path = route.path.replace(/\/$/, '')
+  return path === to || (to === '/admin/news' && path.startsWith('/admin/news/'))
+}
 const sidebar = ref(true)
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 onMounted(() => {
@@ -37,7 +41,7 @@ defineExpose({ open: () => { if (!sidebar.value) dialog.value?.showModal() } })
         <div v-for="group in navigation" :key="group.title" class="group" :class="{ 'content-links': group.title === 'Content' }">
           <h2>{{ group.title }}</h2>
           <NuxtLink prefetch-on="interaction" v-for="item in group.items" :key="item.to" :to="item.to"
-            :class="{ chosen: route.fullPath === item.to }" :aria-current-value="route.fullPath === item.to ? 'page' : 'false'" @click="dialog?.close()">
+            :class="{ chosen: active(item.to) }" :aria-current-value="active(item.to) ? 'page' : 'false'" @click="dialog?.close()">
             <AdminIcon :name="item.icon" :size="16" />{{ item.title }}
           </NuxtLink>
         </div>

@@ -99,6 +99,7 @@ const nav = siteFocus.enabled ? siteFocus.menu : [
 
 export interface CardItem {
   title: string
+  event?: string
   homeTitle?: string
   text: string
   to: string
@@ -162,6 +163,22 @@ export const farmerVideos = reactive(videos.slice(0, 5).map((row, index) => ({
   imageKey: `farmerStory${index + 1}`,
   image: asset(`farmerStory${index + 1}`),
 })))
+
+export const facebookReels = reactive<Pick<typeof farmerVideos[number], 'title' | 'imageKey' | 'image' | 'href'>[]>([])
+
+// Canonical IDs returned by the five original Facebook share links.
+const originalReels: Record<string, string> = {
+  '1A5QRQTXAH': '1770580197570979',
+  '1PcBCRmyXc': '2324965638342967',
+  '1SB4KEVZnF': '2926404391063124',
+  '1JpqDQbbw1': '1588497065901686',
+  '1F9S5fHtJA': '1847738286367363',
+}
+
+export function reelId(href: string) {
+  const share = href.match(/facebook\.com\/share\/r\/([\w-]+)/i)?.[1]
+  return (share && originalReels[share]) || href.match(/facebook\.com\/(?:reels?|(?:[\w.]+\/)?videos)\/(\d+)/i)?.[1] || href
+}
 
 export const dealerIntro = reactive({
   title: home[43]?.[2] || 'Where to Buy',
@@ -475,6 +492,8 @@ export function stageNames() {
 
 export interface Dealer {
   id?: string
+  phone?: string
+  type?: import('./where-to-buy-page').WhereToBuyDealer['type']
   region: string
   province: string
   city: string
@@ -1096,6 +1115,7 @@ export function resetContentOverrides() {
   replaceRecord(cropStages, structuredClone(siteContent.crops))
   replaceRecord(images, assetMap.assets)
   replaceArray(farmerVideos, base.farmerVideos)
+  facebookReels.splice(0)
   replaceArray(builderLayout, base.builderLayout)
   replaceArray(slides, base.slides)
   Object.assign(solutions, base.solutions)
@@ -1193,10 +1213,15 @@ function replaceRecord<T>(target: Record<string, T>, source: Record<string, T>) 
 }
 
 export function applyContentOverrides(overrides: Record<string, unknown>) {
+  if (Array.isArray(overrides.facebookReels)) replaceArray(facebookReels, overrides.facebookReels)
   const refs = overrides.references as { assets?: Record<string, string>, stages?: Record<string, Row[]>, videos?: typeof farmerVideos } | undefined
   if (refs?.assets) replaceRecord(images, refs.assets)
   if (refs?.stages) replaceRecord(cropStages, refs.stages)
-  if (refs?.videos) replaceArray(farmerVideos, refs.videos)
+  // Existing seeds still point at screenshots. Upgrade only the original reels.
+  if (refs?.videos) replaceArray(farmerVideos, refs.videos.map(video => {
+    const original = baseContent.farmerVideos.find(item => item.href === video.href && item.imageKey === video.imageKey)
+    return original && video.image.startsWith('/leads/Screenshot') ? { ...video, image: original.image } : video
+  }))
   if (overrides.cropNotes) replaceRecord(cropNotes, overrides.cropNotes as CropNotes)
   const studioOverride = overrides.studio as ContentOverrides['studio']
   if (studioOverride) applyStudioSettings(studioOverride)

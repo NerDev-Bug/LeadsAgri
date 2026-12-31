@@ -28,8 +28,8 @@ export interface WhereToBuyDealer {
   barangay: string
   name: string
   address: string
-  phone: string
-  type: 'Authorized Dealer' | 'LEADS Agri Partner Dealer' | 'Retailer'
+  phone?: string
+  type?: 'Authorized Dealer' | 'LEADS Agri Partner Dealer' | 'Retailer'
   lat: number
   lng: number
 }
@@ -207,48 +207,3 @@ export const whereToBuyHelp = {
   cta: 'Contact Us',
   to: '/contact-us',
 }
-
-export const whereToBuyDefaults = {
-  region: 'Region IV-A - CALABARZON',
-  province: 'Laguna',
-  city: 'San Pedro',
-}
-
-export const whereToBuyShowcaseDealers: WhereToBuyDealer[] = [
-  {
-    region: 'Region IV-A - CALABARZON',
-    province: 'Laguna',
-    city: 'San Pedro',
-    barangay: 'Lanang',
-    name: 'Sunrise Farm Supply',
-    address: 'Km. 4, Lanang, San Pedro, Laguna',
-    phone: '(02) 8123-4567',
-    type: 'Authorized Dealer',
-    lat: 14.3418,
-    lng: 121.0364,
-  },
-  {
-    region: 'Region IV-A - CALABARZON',
-    province: 'Laguna',
-    city: 'San Pedro',
-    barangay: 'Cuyab',
-    name: 'Advanced Sunny Agri',
-    address: 'Brgy. Cuyab, San Pedro, Laguna',
-    phone: '(02) 8765-4321',
-    type: 'LEADS Agri Partner Dealer',
-    lat: 14.3486,
-    lng: 121.0588,
-  },
-  {
-    region: 'Region IV-A - CALABARZON',
-    province: 'Laguna',
-    city: 'San Pedro',
-    barangay: 'San Vicente',
-    name: 'New Super Farmers Store',
-    address: 'Brgy. San Vicente, San Pedro, Laguna',
-    phone: '(02) 8987-6543',
-    type: 'Authorized Dealer',
-    lat: 14.3649,
-    lng: 121.0471,
-  },
-]

@@ -74,7 +74,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   hybrid: {
     label: 'Hybrid Rice Seeds',
     route: '/hybrid-rice-seeds',
-    advancedTo: '/admin/homepage',
+    advancedTo: '/admin-builder/homepage',
     advancedLabel: 'Edit seed cards',
     fields: [
       pageTitle,
@@ -121,7 +121,7 @@ const pageSchemas: Record<string, StudioPageSchema> = {
   tips: {
     label: 'Kaagapay Tips page',
     route: '/kaagapay-tips',
-    advancedTo: '/admin/tips',
+    advancedTo: '/admin-builder/tips',
     advancedLabel: 'Edit tip cards',
     fields: [pageTitle, pageSummary, pageBackground],
   },

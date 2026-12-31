@@ -22,10 +22,9 @@ const blocks = computed(() => (page.value?.structure || []).filter(block => !blo
       :data-studio-block-type="block.type"
       :data-studio-block-page="pageKey"
     >
-      <StudioBlockRenderer
-        :block="block"
-        :page-key="pageKey"
-      />
+      <slot :name="block.id" :block="block">
+        <StudioBlockRenderer :block="block" :page-key="pageKey" />
+      </slot>
       <StudioShapes :page-key="pageKey" :block-id="block.id" />
     </div>
     <p v-if="!blocks.length" class="studio-empty-page">

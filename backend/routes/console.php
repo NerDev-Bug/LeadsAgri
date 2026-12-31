@@ -1,9 +1,20 @@
 <?php
 
 use App\Support\DatabaseBackups;
+use App\Support\FacebookReels;
 use App\Support\LocalDatabase;
+use App\Support\ReelThumbnail;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('leads:sync-reels', function (FacebookReels $reels, ReelThumbnail $covers) {
+    $count = $reels->sync($covers);
+    $this->info("Facebook reels available on the homepage: {$count}");
+})->purpose('Sync published LEADS Agri Facebook reels and local covers');
+
+Schedule::command('leads:sync-reels')->everyFifteenMinutes()
+    ->when(fn () => FacebookReels::configured())->withoutOverlapping(30);
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

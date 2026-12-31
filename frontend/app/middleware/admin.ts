@@ -13,11 +13,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!user.value) {
-    return navigateTo('/admin/login', { replace: true })
+    const query = to.path.startsWith('/admin-builder') ? { redirect: to.fullPath } : {}
+    return navigateTo({ path: '/admin/login', query }, { replace: true })
   }
 
   if (to.path.replace(/\/$/, '') === '/admin/backups' && !user.value.is_superadmin) {
-    return navigateTo('/admin/builder', { replace: true })
+    return navigateTo('/admin', { replace: true })
   }
 
   if (!user.value.is_admin) {

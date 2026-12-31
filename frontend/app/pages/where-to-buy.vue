@@ -2,12 +2,10 @@
 import { dealerList } from '~/data/content'
 import {
   dummyDealerPoint,
-  whereToBuyDefaults,
   whereToBuyFilters,
   whereToBuyHelp,
   whereToBuyHero,
   whereToBuyResults,
-  whereToBuyShowcaseDealers,
   type WhereToBuyDealer,
 } from '~/data/where-to-buy-page'
 
@@ -16,9 +14,9 @@ useHead({ title: 'Where to Buy | LEADS Agri' })
 const wrap = 'mx-auto w-[min(1120px,calc(100%-3rem))] max-[640px]:w-[min(1120px,calc(100%-1.75rem))]'
 const fieldButton = 'flex h-[42px] w-full items-center justify-between rounded-[8px] border border-[#d5ddd6] bg-white px-3 text-left text-[13px] font-normal text-[#2c3330] hover:bg-white'
 
-const region = ref(whereToBuyDefaults.region)
-const province = ref(whereToBuyDefaults.province)
-const city = ref(whereToBuyDefaults.city)
+const region = ref('')
+const province = ref('')
+const city = ref('')
 const barangay = ref('')
 const dealerType = ref<(typeof whereToBuyFilters.types)[number] | ''>('')
 const view = ref<'list' | 'map'>('list')
@@ -28,28 +26,11 @@ const openMenu = ref<'region' | 'province' | 'city' | ''>('')
 const filterBox = ref<HTMLElement | null>(null)
 const pageSize = 3
 
-const directory = computed<WhereToBuyDealer[]>(() => {
-  const showcaseNames = new Set(whereToBuyShowcaseDealers.map(item => `${item.name}|${item.city}`))
-  const extras = dealerList
-    .filter(item => !showcaseNames.has(`${item.name}|${item.city}`))
-    .map((item) => {
-      const point = dummyDealerPoint(item.city, item.province, item.name)
-      return {
-        region: item.region,
-        province: item.province,
-        city: item.city,
-        barangay: '',
-        name: item.name,
-        address: item.address,
-        phone: '',
-        type: 'Authorized Dealer' as const,
-        lat: point.lat,
-        lng: point.lng,
-      }
-    })
-
-  return [...whereToBuyShowcaseDealers, ...extras]
-})
+const directory = computed<WhereToBuyDealer[]>(() => dealerList.map(item => ({
+  ...item,
+  barangay: '',
+  ...dummyDealerPoint(item.city, item.province, item.name),
+})))
 
 const regions = computed(() => [...new Set(directory.value.map(item => item.region).filter(Boolean))].sort())
 const provinces = computed(() => [...new Set(directory.value.filter(item => !region.value || item.region === region.value).map(item => item.province).filter(Boolean))].sort())
@@ -64,20 +45,8 @@ const matches = computed(() => directory.value.filter((item) => {
     && (!dealerType.value || item.type === dealerType.value)
 }))
 
-const pageCount = computed(() => {
-  const pages = Math.max(1, Math.ceil(matches.value.length / pageSize))
-  const defaultLocation = region.value === whereToBuyDefaults.region
-    && province.value === whereToBuyDefaults.province
-    && city.value === whereToBuyDefaults.city
-    && !barangay.value.trim()
-    && !dealerType.value
-  return defaultLocation ? Math.max(3, pages) : pages
-})
-const pagedDealers = computed(() => {
-  const start = (page.value - 1) * pageSize
-  const slice = matches.value.slice(start, start + pageSize)
-  return slice.length ? slice : matches.value.slice(0, pageSize)
-})
+const pageCount = computed(() => Math.max(1, Math.ceil(matches.value.length / pageSize)))
+const pagedDealers = computed(() => matches.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 const paginationItems = computed(() => {
   const total = pageCount.value
   const current = page.value
@@ -408,6 +377,7 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <p class="mb-2 text-xs text-[#42584c]">Map pins are approximate. Check the listed address before visiting.</p>
           <div
             id="dealer-map"
             class="relative mb-4 overflow-hidden rounded-[14px] border border-[#e4eee6] bg-[#eef3ea]"
@@ -415,7 +385,7 @@ onUnmounted(() => {
           >
             <ClientOnly>
               <DealerMap
-                :dealers="matches"
+                :dealers="view === 'map' ? matches : pagedDealers"
                 :selected="selectedDealer"
                 :expanded="view === 'map'"
                 @select="selectedDealer = $event"
@@ -462,7 +432,7 @@ onUnmounted(() => {
                   </p>
                 </div>
                 <div class="flex shrink-0 flex-col items-end gap-2 max-[640px]:items-start">
-                  <span class="inline-flex items-center gap-1 rounded-full bg-[#e7f3e2] px-2.5 py-1 text-[11px] font-bold text-[#1f8a45]">
+                  <span v-if="dealer.type" class="inline-flex items-center gap-1 rounded-full bg-[#e7f3e2] px-2.5 py-1 text-[11px] font-bold text-[#1f8a45]">
                     <svg class="size-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                       <path d="m4.5 10.2 3.2 3.2 7.8-7.6" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>

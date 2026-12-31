@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { dealerList, type Dealer } from '~/data/content'
+import { whereToBuyFilters } from '~/data/where-to-buy-page'
 import { clone } from '~/utils/clone'
 
 definePageMeta({
@@ -7,7 +8,7 @@ definePageMeta({
   middleware: 'admin',
 })
 
-useHead({ title: 'Dealers | LEADS Agri Content Studio' })
+useHead({ title: 'Dealers | LEADS Agri Admin' })
 
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()
@@ -271,6 +272,17 @@ async function publish() {
             <label class="admin-field">
               <span class="admin-label">Address</span>
               <input v-model="draft.address" class="admin-input" type="text" placeholder="Complete branch address">
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Phone (optional)</span>
+              <input v-model="draft.phone" type="tel" class="admin-input" maxlength="64">
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Dealer type (optional)</span>
+              <select v-model="draft.type" class="admin-select">
+                <option :value="undefined">Unspecified</option>
+                <option v-for="type in whereToBuyFilters.types" :key="type">{{ type }}</option>
+              </select>
             </label>
           </div>
 

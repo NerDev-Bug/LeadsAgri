@@ -7,10 +7,12 @@ import {
   dealerIntro,
   farmers,
   farmerVideos,
+  facebookReels,
   findProduct,
   homeBands,
   newsCards,
   newsIntro,
+  reelId,
   seedsIntro,
   solutions,
   studio,
@@ -25,14 +27,29 @@ const picture = 'transition duration-500 group-hover:scale-[1.06]'
 const action = 'btn transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0 max-[1100px]:px-3.5 max-[1100px]:py-2.5 max-[1100px]:text-[15px]'
 const section = 'animate-rise max-[560px]:px-[5%] max-[560px]:py-7'
 const farmerVideoOffset = ref(0)
-const displayedFarmerVideos = computed(() => [
-  ...farmerVideos.slice(farmerVideoOffset.value),
-  ...farmerVideos.slice(0, farmerVideoOffset.value),
-])
+const stories = computed(() => {
+  const fields = studio.pages.home.fields
+  const manual = farmerVideos.map(video => ({
+    ...video, href: websiteDestination(fields[video.imageKey + 'Url']) || video.href,
+  }))
+  const selected = new Map(manual.map(video => [reelId(video.href), video]))
+  const feed = facebookReels.map(video => selected.get(reelId(video.href)) || video)
+  const synced = new Set(feed.map(video => reelId(video.href)))
+  return [...feed, ...manual.filter(video => !synced.has(reelId(video.href)))]
+})
+const displayedFarmerVideos = computed(() => {
+  const videos = stories.value
+  return [...videos.slice(farmerVideoOffset.value), ...videos.slice(0, farmerVideoOffset.value)].slice(0, 5)
+})
+
+function fallbackCover(event: Event, fallback: string) {
+  const image = event.currentTarget as HTMLImageElement
+  if (image.getAttribute('src') !== fallback) image.src = fallback
+}
 
 function rotateFarmerVideos(direction: number) {
-  if (!farmerVideos.length) return
-  farmerVideoOffset.value = (farmerVideoOffset.value + direction + farmerVideos.length) % farmerVideos.length
+  const count = stories.value.length
+  if (count) farmerVideoOffset.value = (farmerVideoOffset.value + direction + count) % count
 }
 
 // Render in the saved order so keyboard navigation follows the visible page.
@@ -172,6 +189,7 @@ const visibleSections = computed(() => {
               class="absolute top-1/2 left-[-1.5vw] z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#e2f0e5] p-0 text-[#08733e] transition-colors hover:bg-[#cfe7d4] max-[860px]:hidden"
               type="button"
               aria-label="Previous farmer stories"
+              :class="{ 'max-[860px]:flex!': stories.length > 5 }"
               @click="rotateFarmerVideos(-1)"
             >
               <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -184,10 +202,10 @@ const visibleSections = computed(() => {
             >
             <a
               v-for="video in displayedFarmerVideos"
-              :key="video.href"
+              :key="video.imageKey"
               :data-studio-field="video.imageKey"
               :class="[card, 'relative group max-[860px]:snap-start']"
-              :href="websiteDestination(studio.pages.home.fields[video.imageKey + 'Url']) || video.href"
+              :href="video.href"
               target="_blank"
               rel="noopener noreferrer"
               :aria-label="studio.pages.home.fields[video.imageKey + 'Title'] || video.title"
@@ -195,6 +213,7 @@ const visibleSections = computed(() => {
               <img
                 class="videothumb block! w-full! h-auto! aspect-[9/16]! object-cover! transition duration-300 group-hover:brightness-105"
                 :data-studio-field="video.imageKey" :src="studio.pages.home.fields[video.imageKey] || video.image"
+                @error="fallbackCover($event, video.image)"
                 alt=""
                 aria-hidden="true"
               >
@@ -208,6 +227,7 @@ const visibleSections = computed(() => {
               class="absolute top-1/2 right-[-2.5vw] z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#e2f0e5] p-0 text-[#08733e] transition-colors hover:bg-[#cfe7d4] max-[860px]:hidden"
               type="button"
               aria-label="Next farmer stories"
+              :class="{ 'max-[860px]:flex!': stories.length > 5 }"
               @click="rotateFarmerVideos(1)"
             >
               <svg class="size-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">

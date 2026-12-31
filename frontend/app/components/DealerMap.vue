@@ -65,7 +65,11 @@ function renderMarkers() {
       title: dealer.name,
       keyboard: true,
     })
-    marker.bindPopup(`<strong>${dealer.name}</strong><br>${dealer.address}`)
+    const popup = document.createElement('div')
+    const name = document.createElement('strong')
+    name.textContent = dealer.name
+    popup.append(name, document.createElement('br'), dealer.address)
+    marker.bindPopup(popup)
     marker.on('click', () => emit('select', dealer.name))
     marker.addTo(markers)
     markerByName.set(dealer.name, marker)

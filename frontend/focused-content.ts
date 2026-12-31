@@ -40,5 +40,6 @@ export function focusedContent(enabled: boolean): Plugin {
 }
 
 export function visibleAsset(path: string) {
+  if (/^farmer-reel-[1-5]\.jpg$/.test(basename(path))) return true
   return /^(?:banner-[12]|news[123]|rice|corn|logo|footer-logo|map|landscape_transparent|Layered Green Wave Banner|PH Map - Where to Buy|Screenshot .+)\.(?:webp|png)$/i.test(basename(decodeURIComponent(path)))
 }

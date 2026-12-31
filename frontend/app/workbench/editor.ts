@@ -152,7 +152,7 @@ export function createEditor() {
   function createPage(title: string, slug: string, type: string, link: boolean, device: StudioDevice, connect?: (path: string) => void) {
     if (siteFocus.enabled || !title.trim() || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return 'Enter a title and a valid address.'
     const path = '/' + slug
-    if (['admin','api','products','news','kaagapay-tips','hybrid-rice-seeds','solutions-by-crop','leads'].includes(slug)
+    if (['admin','admin-builder','api','products','news','kaagapay-tips','hybrid-rice-seeds','solutions-by-crop','leads'].includes(slug)
       || graph.value.pages.some(p => p.route.split('?')[0] === path)) return 'This address is already in use.'
     const id = 'custom-' + slug
     const section = createBlock(type, defaultBlockProps[type])

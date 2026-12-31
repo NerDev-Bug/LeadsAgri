@@ -43,6 +43,7 @@ function replay(site: Site, entry: Entry, reverse: boolean) {
 
 export function useSession() {
   const site = ref(readSite())
+  const { pending: loadingCovers, failed: failedCover } = provideReelThumbnails(() => site.value.studio.pages.home.fields)
   const pageId = ref('home')
   const snapshot = computed(() => JSON.stringify(site.value))
   // One immutable copy per revision for history, preview frames and publishing.
@@ -117,6 +118,8 @@ export function useSession() {
     commit()
     const problem = validate(site.value)
     if (problem) return push(problem, 'error')
+    if (loadingCovers.value) return push('Wait for the reel thumbnail to finish loading.', 'info')
+    if (failedCover.value >= 0) return push('Choose a thumbnail or keep the current image for Real Farmers reel ' + (failedCover.value + 1) + '.', 'error')
     const submitted = snapshot.value
     const payload = previewPayload.value
     const original: Record<string, unknown> = records(JSON.parse(baseline.value))
@@ -142,5 +145,5 @@ export function useSession() {
   onMounted(() => window.addEventListener('beforeunload', guard))
   onUnmounted(() => window.removeEventListener('beforeunload', guard))
   return { site, pageId, snapshot, previewPayload, baseline, dirty, checking, recovery, flushDraft, restore, saveDraft, discardCopy, savedInTab,
-    journal, cursor, travel, command, saving, publish, published }
+    journal, cursor, travel, command, saving, loadingCovers, publish, published }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ContentArchive;
 use App\Models\SiteContent;
 use App\Support\ContentHistory;
+use App\Support\FacebookReels;
 use App\Support\ProductCatalog;
 use App\Support\SiteFocus;
 use Illuminate\Http\Request;
@@ -57,6 +58,9 @@ class ContentController extends Controller
         $records = $this->records();
         $data = $records->pluck('value', 'key');
         $data['_revisions'] = $records->pluck('revision', 'key');
+        if ($reels = FacebookReels::published()) {
+            $data['facebookReels'] = $reels;
+        }
         $products = $records->firstWhere('key', 'products');
         if (isset($products['cropNotes'])) {
             $data['cropNotes'] = $products['cropNotes'];
@@ -101,6 +105,32 @@ class ContentController extends Controller
         $data = $request->validate(['entries' => 'required|array', 'entries.*' => 'array']);
 
         return $this->publish($request, $data['entries']);
+    }
+
+    public function reels(Request $request)
+    {
+        $rules = [];
+        foreach (range(1, 5) as $index) {
+            $key = 'farmerStory'.$index;
+            $rules[$key.'Title'] = ['string', 'max:200'];
+            $rules[$key.'Url'] = ['sometimes', 'required', 'string', 'url:https', 'max:2048'];
+            $rules[$key] = ['string', 'max:2048', 'regex:~^(?:/leads/|https?://[^/]+/api/media/)~D'];
+        }
+        $data = $request->validate([
+            'revision' => 'sometimes|integer',
+            'fields' => 'required|array:'.implode(',', array_keys($rules)),
+            ...collect($rules)->mapWithKeys(fn ($rule, $key) => ['fields.'.$key => $rule])->all(),
+        ]);
+
+        // Merge into the stored record, never a client copy of unrelated pages.
+        // The normal publish transaction checks the revision again under lock.
+        $record = $this->records()->firstWhere('key', 'studio');
+        $value = $record['value'] ?? [];
+        $value['pages']['home']['fields'] = array_replace($value['pages']['home']['fields'] ?? [], $data['fields']);
+
+        return $this->publish($request, ['studio' => [
+            'value' => $value, 'revision' => $data['revision'] ?? 0,
+        ]])->first();
     }
 
     private function publish(Request $request, array $entries)

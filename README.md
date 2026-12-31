@@ -118,19 +118,31 @@ npm run dev
 
 The website loads published content from `GET /api/content`. If the API is unreachable, Nuxt shows a temporary error to prevent previously archived content from reappearing.
 
-## Website workspace
+## Content administration
 
-[Sign in](http://localhost:3000/admin/login) to open the [site editor](http://localhost:3000/admin/builder). Select the LEADS Agri logo at the upper left of the editor to open the [dashboard](http://localhost:3000/admin). On narrow phones the logo appears as the grain emblem. If you have a saved draft, choose whether to restore it before editing. Changes remain private until you publish.
+[Sign in](http://localhost:3000/admin/login) to open the [dashboard](http://localhost:3000/admin). Products, News, Dealers, Inbox and Archive are the five module shortcuts. Use **Browse modules** on a phone or press **Ctrl K** to find a module. The LEADS logo returns to the dashboard. Select your initials to see your profile or sign out. Publish edits before leaving a form.
 
-Select your initials at the upper right to see your name, email address and access level. Choose **Sign out** in the profile to end your session. If you have unpublished edits, you can cancel and return to your work. The editor saves a private draft. Confirming sign-out from a record form discards its unpublished changes.
+### Real Farmers reels
 
-The dashboard shows counts for published pages, templates, products, news and dealers. Select **Open site editor** to return to the canvas. On a phone, use the menu at the upper left of the dashboard to reach the other admin tools. From a module, select **Site editor** or the LEADS logo to return to the canvas. Use the editor’s **Theme** tab to adjust site colors and typography.
+In [News → Real Farmers reels](http://localhost:3000/admin/news/reels), paste a public Facebook video or Instagram reel URL. Check the cover and its dimensions before choosing **Publish reels**. **Refresh thumbnail** retries an existing link. When no public cover is available, upload an image, choose one from the library or explicitly keep the current image. Laravel stores fetched covers at local media URLs. Previewing a link does not change the public carousel.
+
+### Automatic Facebook uploads
+
+Use the [Meta Page reels guide](https://developers.facebook.com/docs/video-api/guides/reels-publishing/) to obtain access for the LEADS Agri Page. In the backend's private environment set `FACEBOOK_PAGE_ID` to the numeric Page ID and `FACEBOOK_PAGE_ACCESS_TOKEN` to its Page access token. Keep the token out of Nuxt, Git, chat and logs. Refresh cached Laravel configuration after a change.
+
+Run `php artisan leads:sync-reels` in `backend` for the first import. In production, run `php artisan schedule:run` every minute via the host scheduler. For local use, keep `php artisan schedule:work` running. The sync runs every 15 minutes when both settings are present. It reads published Page reels, with up to 12 new cover lookups per run. Failed lookups are retried after one hour. A missing token or failed Page request leaves the last saved feed available. Newly uploaded reels appear once Facebook lists them and the cover is available.
+
+The carousel shows five stories at a time. Use its arrows to see more. The five handpicked stories stay editable under News. Matching canonical Facebook IDs reuse handpicked content. To remove a handpicked story from the carousel, replace the link under News as well. Facebook hosts playback.
+
+## Site builder under construction
+
+Open the protected [site editor](http://localhost:3000/admin-builder) directly. It has separate navigation and a [site archive](http://localhost:3000/admin-builder/archive) that includes page and layout records. The editor keeps private drafts. Select the LEADS logo to return to content administration.
 
 Use **Layers** to search pages and sections, **Assets** to add layouts or components, and **History** to review changes. Press **Ctrl K** or **⌘ K** to search for a page, tool or module. Use the screen controls to check the current page at desktop, laptop, tablet and mobile widths.
 
 ### Follow and change links on the canvas
 
-The [site editor](http://localhost:3000/admin/builder) shows the editable page on the left and its linked screens alongside it. Pick a section in **Layers**, click an element on the page, or choose the section above the canvas. Click a linked screen or its row under **Design → Page flow** to edit that destination. Use the arrows to see more screens and the back arrow to return to the previous section. **Zoom to page** enlarges the editable page and **Fit to canvas** shows the full row.
+The [site editor](http://localhost:3000/admin-builder) shows the editable page on the left and its linked screens alongside it. Pick a section in **Layers**, click an element on the page, or choose the section above the canvas. Click a linked screen or its row under **Design → Page flow** to edit that destination. Use the arrows to see more screens and the back arrow to return to the previous section. **Zoom to page** enlarges the editable page and **Fit to canvas** shows the full row.
 
 - Select **+ Link** to add a movable button to the current section. Enter a label and choose a page, record or section, or paste an HTTPS address. You can also drag **+ Link** to a page or section in **Layers**. In the header and footer this adds a shared navigation item. Selecting an unlinked shape lets you link the shape itself.
 - To change a destination, select the link icon beside its screen name or in **Page flow**. You can also drag its connection point onto a page, a section or another screen. When several links share one screen, use the individual rows in the inspector.
@@ -147,9 +159,9 @@ The full site includes three workspace modules. The [task tree and design refere
 
 | Workspace | Workflow |
 | --- | --- |
-| [Page settings](http://localhost:3000/admin/pages) | Filter by page name, address or type. **Design** opens the canvas. **Fields** opens the form. **New page** starts a draft. Detail templates apply to all records of their type. Open the relevant catalog module for individual products or articles. |
-| [Navigation](http://localhost:3000/admin/navigation) | Add, rename and reorder menu and footer links. **Page links** searches saved page, card, shape and block destinations. Review any address flagged for checking. **Publish navigation** saves changed modules together. |
-| [Media library](http://localhost:3000/admin/media) | Search by name or filter by source. Upload or drop multiple JPG, PNG or WebP files up to 5 MB each. Reuse them with **Choose image** in any image field. Uploads become accessible by URL immediately. Publishing a page is a separate step. |
+| [Page settings](http://localhost:3000/admin-builder/pages) | Filter by page name, address or type. **Design** opens the canvas. **Fields** opens the form. **New page** starts a draft. Detail templates apply to all records of their type. Open the relevant catalog module for individual products or articles. |
+| [Navigation](http://localhost:3000/admin-builder/navigation) | Add, rename and reorder menu and footer links. **Page links** searches saved page, card, shape and block destinations. Review any address flagged for checking. **Publish navigation** saves changed modules together. |
+| [Media library](http://localhost:3000/admin-builder/media) | Search by name or filter by source. Upload or drop multiple JPG, PNG or WebP files up to 5 MB each. Reuse them with **Choose image** in any image field. Uploads become accessible by URL immediately. Publishing a page is a separate step. |
 
 In a destination list, choose **Search or enter a URL…**. Search for a page, section or directory item, or paste a complete HTTPS address. Press Enter to choose the first result. New draft pages and their sections appear in Site Studio before publication. Use **Play site** to test links. Navigation flags internal destinations missing from the directory and does not request external URLs.
 
@@ -158,9 +170,8 @@ The media inventory reads file metadata without the image bodies. Display names 
 ### Find a module and edit records
 
 - Use the sidebar on wide screens or **Browse modules** on smaller screens. Press **Ctrl+K** or **Cmd+K** anywhere in the workspace to open **Quick find**. Type a name, use the arrow keys and press Enter. Escape closes the search.
-- **Edit layout** takes you from a module to its page in the visual editor. Products, Dealers and News open their own pages. Banners, Homepage, Crop solutions, Tips and Footer open the homepage. For shared content, open **Layers** and select Header or Footer.
 - Use **Jump to** in Banners, Crop solutions, News and Tips to focus a record. The picker follows changes to the order and titles.
-- Navigation and the eight content forms keep up to 30 edits in memory. Use the Undo and Redo buttons beside Publish. Outside a text field, use **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z**. Inside fields, normal text editing shortcuts apply.
+- Navigation and content forms keep up to 30 edits in memory. Use the Undo and Redo buttons beside Publish. Outside a text field, use **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z**. Inside fields, normal text editing shortcuts apply.
 - Publishing a module clears its undo history. Leaving with unpublished changes prompts you to stay or discard them. Only Site Studio has automatic draft recovery. Publish module changes before switching if you want to keep them.
 
 ### Archive and permissions
@@ -178,7 +189,7 @@ Restoring an item publishes it immediately. Restore a parent page or block befor
 
 ### Database backups
 
-A superadmin can open [Backups](http://localhost:3000/admin/backups) from **Modules** or Archive, choose **Create backup**, then **Download ZIP**. The server also offers `php artisan leads:backup` in `backend` for a local operator. Backups run on demand. The app keeps completed copies in `backend/storage/backups` outside the public website and Git.
+A superadmin can open [Backups](http://localhost:3000/admin/backups) directly, choose **Create backup**, then **Download ZIP**. The server also offers `php artisan leads:backup` in `backend` for a local operator. Backups run on demand. The app keeps completed copies in `backend/storage/backups` outside the public website and Git.
 
 Each ZIP contains a consistent MySQL dump named `leads.sql`. It includes published content, archive records, drafts, uploaded images, users, session data and inbox records. The server reads the encrypted file back and verifies its SHA-256 digest before listing it. Keep the ZIP private, download an off-device copy, and store the password separately. The source code and `.env` need their own secure copies.
 
@@ -201,15 +212,15 @@ Verify the contents using an isolated copy of the application. Review restored s
 
 ### Full website
 
-All sections are enabled. The dashboard sidebar’s **Content** group contains Products, News and Dealers. Edit homepage sections, navigation and footer links in the editor’s **Layers** and **Content** panels. Use **Quick find** to open another page or a sidebar module.
+All sections are enabled. The dashboard groups Products, News and Dealers under Content, and Inbox and Archive under Manage. Edit homepage sections, navigation and footer links in the editor’s **Layers** and **Content** panels. Use **Quick find** to open another page or a sidebar module.
 
 | Module | Edits |
 | --- | --- |
 | [Products](http://localhost:3000/admin/products) | Product names, crops, categories, labels and details. The first occurrence keeps the original URL. Other crops sharing that URL get a crop suffix. |
-| [News](http://localhost:3000/admin/news) | Story cards, images and full articles. |
-| [Dealers / Where to Buy](http://localhost:3000/admin/dealers) | Dealer names, locations and addresses. |
-| [About LEADS](http://localhost:3000/admin/builder?view=about) | Page heading, company story and image. |
-| [Real Farmers](http://localhost:3000/admin/builder?view=home&section=farmers) | Homepage introduction, button, story thumbnails, titles and video links. Open each story to edit it. |
+| [News](http://localhost:3000/admin/news) | Story cards, images, events, full articles and [Real Farmers reels](http://localhost:3000/admin/news/reels). |
+| [Dealers / Where to Buy](http://localhost:3000/admin/dealers) | Dealer names, locations, addresses, phone numbers and dealer types. |
+| [Inbox](http://localhost:3000/admin/inbox) | Contact inquiries and subscriptions. |
+| [Archive](http://localhost:3000/admin/archive) | Restore products, news articles and dealers. |
 
 The full site includes the catalog and its crop-specific details, hybrid rice varieties, crop guides, tips, news, About, Boss ng Bukid, contact, careers, standalone search, dealer finder, Real Farmers and custom pages. Contact and newsletter submissions are saved to the inbox. Sending newsletters or email notifications requires a separate delivery service.
 
@@ -221,7 +232,7 @@ The restricted version inherits filtered published content until each module is 
 
 ### Design with layers and layouts
 
-Open [Site editor](http://localhost:3000/admin/builder) or select a page on the workspace. The page tiles are illustrated covers. The editor renders the website at its actual layout widths. Use the buttons above the canvas to switch frames. On narrow screens the layer and slider icons open the navigator and properties.
+Open the [site editor](http://localhost:3000/admin-builder) directly. The editor renders the website at its actual layout widths. Use the buttons above the canvas to switch frames. On narrow screens the layer and slider icons open the navigator and properties.
 
 | Area | How to use it |
 | --- | --- |
@@ -285,6 +296,8 @@ MySQL stores published modules in `site_contents`, unique products and crop note
 | `POST` | `/api/logout` | `auth:sanctum`. Ends the admin session. |
 | `GET` | `/api/user` | `auth:sanctum`. Returns the authenticated user. |
 | `GET` | `/api/content` | Public. Returns published content overrides. |
+| `POST` | `/api/admin/reel-thumbnail` | Admin. Fetches a public reel cover and returns the local URL and dimensions. |
+| `PATCH` | `/api/admin/content/reels` | Admin. Merges handpicked reel fields using the current studio revision. |
 | `GET` | `/api/admin/content` | `auth:sanctum` + admin. Lists modules with revision timestamps. |
 | `PUT` | `/api/admin/content/{key}` | `auth:sanctum` + admin. Publishes one content module. |
 | `PUT` | `/api/admin/content` | Admin. Publishes multiple modules atomically. Both publish endpoints require the current revision of existing modules. A stale revision returns 409. |

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BlockContactForm from '~/components/blocks/BlockContactForm.vue'
 import {
   contactDetails,
   contactForm,
@@ -7,48 +8,7 @@ import {
 
 useHead({ title: 'Contact Us | LEADS Agri' })
 
-const sent = ref(false)
-const subjectOpen = ref(false)
-const subjectBox = ref<HTMLElement | null>(null)
-const form = reactive({
-  name: '',
-  email: '',
-  subject: '',
-  message: '',
-})
-
 const wrap = 'mx-auto w-[min(1120px,calc(100%-3rem))] max-[640px]:w-[min(1120px,calc(100%-1.75rem))]'
-const fieldClass = 'h-[44px] w-full rounded-[8px] border border-[#d5ddd6] bg-white px-3.5 text-[14px] text-[#2c3330] outline-none placeholder:text-[#8a948e] focus:border-[#1f8a45]'
-
-function toggleSubject() {
-  subjectOpen.value = !subjectOpen.value
-}
-
-function chooseSubject(subject: string) {
-  form.subject = subject
-  subjectOpen.value = false
-}
-
-function closeSubject(event: MouseEvent) {
-  if (!subjectBox.value?.contains(event.target as Node)) subjectOpen.value = false
-}
-
-function submit() {
-  if (!form.subject) {
-    subjectOpen.value = true
-    return
-  }
-
-  sent.value = true
-}
-
-onMounted(() => {
-  document.addEventListener('click', closeSubject)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', closeSubject)
-})
 </script>
 
 <template>
@@ -134,87 +94,7 @@ onUnmounted(() => {
           <p class="m-0 mb-5 max-w-[52ch] text-[15px] leading-[1.45] text-[#3d4a43]">
             {{ contactForm.text }}
           </p>
-          <form class="flex flex-col gap-3" @submit.prevent="submit">
-            <div class="flex gap-3 max-[640px]:flex-col">
-              <input
-                v-model="form.name"
-                :class="fieldClass"
-                type="text"
-                required
-                :placeholder="contactForm.name"
-                autocomplete="name"
-              >
-              <input
-                v-model="form.email"
-                :class="fieldClass"
-                type="email"
-                required
-                :placeholder="contactForm.email"
-                autocomplete="email"
-              >
-            </div>
-            <div ref="subjectBox" class="relative" @click.stop>
-              <button
-                class="flex h-[44px] w-full items-center justify-between rounded-[8px] border border-[#d5ddd6] bg-white px-3.5 text-left text-[14px] font-normal hover:bg-white"
-                :class="[
-                  form.subject ? 'text-[#2c3330]' : 'text-[#8a948e]',
-                  subjectOpen ? 'border-[#1f8a45]' : '',
-                ]"
-                type="button"
-                aria-haspopup="listbox"
-                :aria-expanded="subjectOpen"
-                @click="toggleSubject"
-              >
-                <span>{{ form.subject || contactForm.subject }}</span>
-                <svg
-                  class="size-4 shrink-0 text-[#6b776f] transition-transform duration-200"
-                  :class="subjectOpen ? 'rotate-180' : ''"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  aria-hidden="true"
-                >
-                  <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <ul
-                v-if="subjectOpen"
-                class="absolute top-[calc(100%+6px)] right-0 left-0 z-20 m-0 list-none overflow-hidden rounded-[10px] border border-[#d5ddd6] bg-white p-1.5 shadow-[0_12px_28px_rgb(16_60_32_/_12%)]"
-                role="listbox"
-              >
-                <li v-for="subject in contactForm.subjects" :key="subject" role="option" :aria-selected="form.subject === subject">
-                  <button
-                    class="flex w-full items-center rounded-[8px] bg-transparent px-3 py-2.5 text-left text-[14px] font-medium text-[#2c3330] hover:bg-[#eef6ee] hover:text-[#145c36]"
-                    :class="form.subject === subject ? 'bg-[#e7f3e2] text-[#145c36]' : ''"
-                    type="button"
-                    @click="chooseSubject(subject)"
-                  >
-                    {{ subject }}
-                  </button>
-                </li>
-              </ul>
-            </div>
-            <textarea
-              v-model="form.message"
-              class="h-[118px] w-full resize-none rounded-[8px] border border-[#d5ddd6] bg-white px-3.5 py-3 text-[14px] text-[#2c3330] outline-none placeholder:text-[#8a948e] focus:border-[#1f8a45]"
-              required
-              :placeholder="contactForm.message"
-            />
-            <button
-              class="inline-flex min-h-[44px] w-fit items-center justify-center gap-2 rounded-[8px] bg-[#128046] px-5 py-2.5 text-[15px] font-bold text-white hover:bg-[#0d6a39] max-[640px]:w-full"
-              type="submit"
-            >
-              <svg class="block size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M21 3 10.5 13.5" stroke-linecap="round" />
-                <path d="M21 3 14.2 21l-3.7-7.5L3 9.8 21 3Z" stroke-linejoin="round" />
-              </svg>
-              {{ contactForm.submit }}
-            </button>
-            <p v-if="sent" class="m-0 text-[14px] font-semibold text-[#1f8a45]">
-              {{ contactForm.success }}
-            </p>
-          </form>
+          <BlockContactForm class="inquiry" />
         </div>
       </div>
     </section>

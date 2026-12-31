@@ -14,7 +14,7 @@ const path = computed(() => route.path.replace(/\/$/, ''))
       <button class="menu-button" aria-label="Browse modules" @click="menu?.open()"><AdminIcon name="menu" :size="20" /></button>
       <h1 v-if="path === '/admin'" class="dashboard-label">Dashboard</h1>
       <template v-else>
-        <NuxtLink prefetch-on="interaction" class="brand" to="/admin/builder" aria-label="Return to site editor"><img :src="logo" alt="LEADS Agri"></NuxtLink>
+        <NuxtLink prefetch-on="interaction" class="brand" to="/admin" aria-label="Go to dashboard"><img :src="logo" alt="LEADS Agri"></NuxtLink>
         <div class="breadcrumb">
           <NuxtLink prefetch-on="interaction" to="/admin">Dashboard</NuxtLink><AdminIcon name="chevronRight" :size="13" />
           <strong>{{ current?.title }}</strong>

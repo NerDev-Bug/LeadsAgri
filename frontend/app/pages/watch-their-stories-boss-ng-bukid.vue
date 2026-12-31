@@ -28,7 +28,7 @@ const action = 'inline-flex min-h-[42px] items-center justify-center gap-2 round
 const visibleStories = computed(() => {
   const items = bossFeatured.items
   if (!items.length) return []
-  return [0, 1, 2].map(offset => items[(storyActive.value + offset) % items.length])
+  return [0, 1, 2].map(offset => items[(storyActive.value + offset) % items.length]!)
 })
 
 function go(index: number) {

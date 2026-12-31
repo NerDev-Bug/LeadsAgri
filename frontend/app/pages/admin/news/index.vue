@@ -6,6 +6,7 @@ import {
   type CardItem,
   type NewsArticle,
 } from '~/data/content'
+import { newsEvents } from '~/data/news-page'
 import { uniquePagePath } from '~/utils/adminList'
 import { clone } from '~/utils/clone'
 
@@ -14,7 +15,7 @@ definePageMeta({
   middleware: 'admin',
 })
 
-useHead({ title: 'News & Articles | LEADS Agri Content Studio' })
+useHead({ title: 'News & Articles | LEADS Agri Admin' })
 
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()
@@ -35,7 +36,7 @@ function buildItem(card: CardItem): NewsItem {
     : { to: card.to, title: card.title, summary: card.text, body: card.text, image: card.image }
 
   return {
-    card: clone(card),
+    card: { ...clone(card), event: card.event ?? newsEvents[card.to] ?? '' },
     article: clone(article),
   }
 }
@@ -100,6 +101,9 @@ async function publish() {
     description="Edit the homepage news cards, then complete the full article that opens from each card."
   >
     <template #actions>
+      <NuxtLink class="admin-btn admin-btn-soft" to="/admin/news/reels">
+        <AdminIcon name="play" :size="15" /> Real Farmers reels
+      </NuxtLink>
       <NuxtLink class="admin-btn admin-btn-ghost" to="/news" target="_blank">
         View news page
         <AdminIcon name="external" :size="14" />
@@ -135,6 +139,10 @@ async function publish() {
             <label class="admin-field">
               <span class="admin-label">Card excerpt</span>
               <textarea v-model="item.card.text" class="admin-textarea" placeholder="One or two lines shown on the homepage card." />
+            </label>
+            <label class="admin-field">
+              <span class="admin-label">Event details (optional)</span>
+              <textarea v-model="item.card.event" class="admin-textarea" placeholder="Date and venue on the news page" />
             </label>
           </div>
 

@@ -12,6 +12,37 @@ async function publish(page) {
   await page.getByText('Published', { exact: true }).waitFor()
 }
 
+test('Real Farmers shows new uploads first and merges the five handpicked reels on desktop and mobile', async t => {
+  allowPublish(t)
+  const page = await browser.newPage({ viewport: { width: 1366, height: 840 } })
+  t.after(() => page.close())
+  page.setDefaultTimeout(6000)
+  const cards = page.locator('#farmer-videos a')
+  const urls = () => cards.evaluateAll(items => items.map(item => item.href))
+  await page.goto(baseURL)
+  await page.waitForFunction(() => window.__LEADS_CONTENT_READY__)
+  const original = await urls()
+  assert.equal(original.length, 5)
+  assert.deepEqual(await cards.locator('img').evaluateAll(async images => Promise.all(images.map(async img => {
+    await img.decode()
+    return [img.naturalWidth, img.naturalHeight]
+  }))), Array(5).fill([1076, 1920]))
+  const reel = id => ({ href: 'https://www.facebook.com/reel/' + id + '/', title: 'Story ' + id,
+    imageKey: 'facebookReel' + id, image: '/leads/news1.webp' })
+  fixture.published.facebookReels = [reel('702'), reel('1770580197570979')]
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({width, height: 840})
+    await page.reload()
+    await page.waitForFunction(() => window.__LEADS_CONTENT_READY__)
+    assert.deepEqual(await urls(), [reel('702').href, ...original.slice(0, 4)])
+    assert.equal(await cards.first().locator('img').getAttribute('src'), '/leads/news1.webp')
+    await button(page, 'Next farmer stories').click()
+    assert.deepEqual(await urls(), original)
+    await button(page, 'Previous farmer stories').click()
+    assert.equal((await urls())[0], reel('702').href)
+  }
+})
+
 test('page flow shares the editable canvas, follows a specific crop and returns to the same selection', async t => {
   const { page, frame, panel } = await workbench(t,1440,900)
   const sidebar = panel.getByRole('region',{name:'Page flow'})
@@ -55,8 +86,8 @@ test('Quick find only lists other pages and active modules', async t => {
   const paths = items.map(([path]) => path)
   assert.equal(new Set(paths).size, paths.length)
   assert.ok(paths.includes('/admin/products') && paths.includes('/products'))
-  for (const path of ['/', '/admin/builder', '/admin/homepage', '/admin/hero', '/admin/navigation',
-    '/admin/footer', '/admin/crops', '/admin/tips', '/admin/backups']) assert.ok(!paths.includes(path), path)
+  for (const path of ['/', '/admin-builder', '/admin-builder/homepage', '/admin-builder/hero', '/admin-builder/navigation',
+    '/admin-builder/footer', '/admin-builder/crops', '/admin-builder/tips', '/admin/backups']) assert.ok(!paths.includes(path), path)
   await page.getByLabel('Search workspace').fill('/about-us')
   await results.filter({ hasText: 'About LEADS' }).click()
   await page.locator('.sheet.current iframe[src^="/about-us?"]').waitFor()
@@ -284,10 +315,10 @@ test('components share content across pages, survive publishing and detach with 
   const main = pages.home.structure.find(b => b.componentName === 'Campaign')
   assert.ok(main)
   assert.equal(pages.about.structure.at(-1).sourceId, main.id)
-  await page.goto(baseURL + '/admin/builder?page=home&layer=' + encodeURIComponent(main.id))
+  await page.goto(baseURL + '/admin-builder?page=home&layer=' + encodeURIComponent(main.id))
   assert.equal(await panel.getByLabel('Component name').inputValue(), 'Campaign')
   assert.equal(await title.inputValue(), 'Farm calendar')
-  await page.goto(baseURL + '/admin/builder?page=about')
+  await page.goto(baseURL + '/admin-builder?page=about')
   const heading = frame.getByRole('heading', { name: 'Farm calendar' })
   await frame.locator('html.studio-inspect-on').waitFor()
   await heading.dblclick()
@@ -308,33 +339,23 @@ test('components share content across pages, survive publishing and detach with 
   await visitor.getByRole('heading', { name:'Local event' }).waitFor()
 })
 
-test('sign-in opens the editor and its logo goes to the dashboard with desktop and phone module access', async t => {
+test('sign-in opens the dashboard with five content modules on desktop and phone', async t => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   t.after(() => page.close())
   page.setDefaultTimeout(7500)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(baseURL + '/admin/login')
-  await page.waitForURL(baseURL + '/admin/builder')
-  await page.frameLocator('.sheet.current iframe').locator('html.studio-inspect-on').waitFor()
-  const logo = page.getByRole('link', {name:'Go to dashboard'})
-  assert.equal(await logo.locator('img').getAttribute('alt'), 'LEADS Agri')
-  assert.equal(await button(page,'Browse modules').count(),0)
-  await logo.click()
   await page.waitForURL(baseURL + '/admin')
   await page.locator('.desk-bar').getByRole('heading', {name:'Dashboard', level:1}).waitFor()
   assert.equal(await page.locator('.module-menu').count(), 1)
   assert.equal(await page.locator('.find-list').count(), 0)
   assert.equal(await page.locator('h1').count(), 1)
   assert.equal(await page.locator('.desk-bar img,.library,dialog[open]').count(), 0)
-  await page.getByRole('link', {name:'Open site editor'}).click()
-  await button(page,'Play site').click()
-  await logo.click()
-  await page.waitForURL(baseURL + '/admin')
+  assert.equal(await page.locator('a[href^="/admin-builder"]').count(), 0)
   await button(page,'Browse modules').click()
   const menu = page.getByRole('dialog', { name:'Module shortcuts' })
-  const links = ['/admin', '/admin/builder', '/admin/pages', '/admin/media',
-    '/admin/products', '/admin/news', '/admin/dealers', '/admin/inbox', '/admin/archive']
+  const links = ['/admin/products', '/admin/news', '/admin/dealers', '/admin/inbox', '/admin/archive']
   const sidebarLinks = () => page.getByRole('navigation', {name:'Admin modules'}).locator('.scroll-links a')
     .evaluateAll(items => items.map(item => item.getAttribute('href')))
   assert.deepEqual(await sidebarLinks(), links)
@@ -342,24 +363,29 @@ test('sign-in opens the editor and its logo goes to the dashboard with desktop a
   assert.equal(await menu.getByRole('link', {name:'Backups'}).count(), 0)
   await button(menu, 'Sign out').waitFor()
   await menu.getByRole('link', {name:'Products'}).click()
-  await page.getByRole('link', {name:'Return to site editor'}).waitFor()
+  await page.getByRole('link', {name:'Go to dashboard'}).waitFor()
   await page.setViewportSize({width:1366, height:844})
   await page.getByRole('navigation', {name:'Admin modules'}).waitFor()
   assert.equal(await page.locator('.module-menu').count(), 1)
   assert.deepEqual(await sidebarLinks(), links)
-  await page.getByRole('link', {name:'Return to site editor'}).click()
-  await page.waitForURL(baseURL + '/admin/builder')
+  await page.getByRole('link', {name:'Go to dashboard'}).click()
+  await page.waitForURL(baseURL + '/admin')
+  await page.locator('.overview').waitFor()
+  await button(page,'Quick find').click()
+  await page.locator('.find-list').waitFor()
+  assert.deepEqual(await page.locator('.find-list [role=option]').evaluateAll(items => items.map(item => item.title)), links)
   assert.deepEqual(errors, [])
 })
 
-test('dashboard shortcuts open the canvas and leaving through the logo protects unpublished edits', async t => {
+test('the direct builder route protects unpublished edits on return to the dashboard', async t => {
   const {page, panel} = await workbench(t)
   const logo = page.getByRole('link',{name:'Go to dashboard'})
   await logo.click()
   const sidebar = page.getByRole('navigation', {name:'Admin modules'})
   assert.equal(await sidebar.getByText('Colors and text', {exact:true}).count(), 0)
-  await sidebar.getByRole('link',{name:'Site editor'}).click()
-  await page.waitForURL(baseURL + '/admin/builder')
+  assert.equal(await sidebar.getByRole('link',{name:'Site editor'}).count(),0)
+  await page.goto(baseURL + '/admin-builder')
+  await page.waitForURL(baseURL + '/admin-builder')
   await button(panel, 'Theme').click()
   assert.equal(await button(panel, 'Theme').getAttribute('aria-pressed'), 'true')
   await button(page, 'About LEADS').click()
@@ -376,7 +402,7 @@ test('dashboard shortcuts open the canvas and leaving through the logo protects 
   page.once('dialog', d => d.accept())
   await logo.click()
   await page.waitForURL(baseURL + '/admin')
-  await page.getByRole('link', {name:'Open site editor'}).click()
+  await page.goto(baseURL + '/admin-builder')
   await button(page,'Restore draft').click()
   await button(panel, 'Content').click()
   assert.equal(await title.inputValue(), 'New story')
@@ -390,7 +416,7 @@ test('a saved site is resolved before the new page form opens', async t => {
   await button(page.getByRole('dialog'), 'Insert layer').click()
   await button(page, 'Save draft').click()
   page.once('dialog', dialog => dialog.accept())
-  await page.goto(baseURL + '/admin/builder?new=1')
+  await page.goto(baseURL + '/admin-builder?new=1')
   await button(page, 'Restore draft').waitFor()
   assert.equal(await page.locator('dialog[open]').count(), 1)
   await button(page, 'Restore draft').click()

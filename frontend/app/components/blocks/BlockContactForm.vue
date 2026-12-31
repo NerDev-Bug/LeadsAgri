@@ -4,8 +4,8 @@ import { errorMessage } from '~/utils/errors'
 import { useStudioPreview } from '~/utils/previewQuery'
 
 defineProps<{
-  block: StudioPageBlock
-  pageKey: string
+  block?: StudioPageBlock
+  pageKey?: string
 }>()
 
 const page = studio.pages.contact
@@ -66,7 +66,8 @@ async function submit(event: Event) {
 </template>
 
 <style scoped>
-.contact-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 780px; margin: auto; }
+.inquiry { padding: 0; margin: 0; }
+.contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 780px; margin: auto; }
 .contact-fields label { font-size: 14px; color: var(--leads-heading); font-weight: 600; }
 .contact-fields input:not([type=checkbox]) { display: block; margin-top: 6px; font-weight: 400; }
 .contact-fields select { align-self: end; min-width: 0; }

@@ -4,12 +4,29 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteContent;
+use App\Support\ReelThumbnail;
 use App\Support\SiteMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MediaController extends Controller
 {
+    public function reelThumbnail(Request $request, ReelThumbnail $thumbnails)
+    {
+        $url = $request->validate(['url' => 'required|string|max:2048'])['url'];
+        if (! ReelThumbnail::supported($url)) {
+            throw ValidationException::withMessages(['url' => 'Use a public Facebook video or Instagram reel link.']);
+        }
+        $image = $thumbnails->fetch($url);
+        if (! $image) {
+            throw ValidationException::withMessages(['url' => 'No public thumbnail was available. Retry or choose an image.']);
+        }
+        $filename = SiteMedia::storeImage($image['bytes'], $image['mime']);
+
+        return ['url' => url('/api/media/'.$filename), 'width' => $image['width'], 'height' => $image['height']];
+    }
+
     public function index()
     {
         // The limited site must never enumerate the full site's images.

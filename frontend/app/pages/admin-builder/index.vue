@@ -84,7 +84,7 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
       <button class="wb-icon play" :aria-label="e.preview ? 'Exit preview' : 'Play site'" :title="e.preview ? 'Exit preview' : 'Play site'" @click="e.present">
         <AdminIcon :name="e.preview ? 'close' : 'play'" :size="16" /><span v-if="e.preview">Exit preview</span>
       </button>
-      <button v-if="!e.preview" class="publish" :disabled="!e.dirty || e.saving || !!e.recovery" @click="e.publish">{{ e.saving ? 'Publishing…' : 'Publish' }}</button>
+      <button v-if="!e.preview" class="publish" :disabled="!e.dirty || e.loadingCovers || e.saving || !!e.recovery" @click="e.publish">{{ e.saving ? 'Publishing…' : 'Publish' }}</button>
       <AdminProfile @logout="signOut" />
     </div>
     <div class="wb-stage">

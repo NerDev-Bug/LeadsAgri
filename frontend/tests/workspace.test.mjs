@@ -197,7 +197,8 @@ test('profile opens from the editor, preview and module menu, and returns keyboa
     assert.ok(rect.x >= 0 && rect.x + rect.width <= width)
     await page.mouse.click(3, 390)
     await profile.waitFor({state:'hidden'})
-    await page.getByRole('link', {name:'Open site editor'}).click()
+    await page.goto(baseURL + '/admin-builder')
+    await page.locator('.wb-top').waitFor()
   }
 })
 
@@ -207,7 +208,7 @@ test('cancelling sign-out from a module profile preserves both the session and u
   page.setDefaultTimeout(6500)
   const logouts = []
   page.on('request', r => { if (r.url().endsWith('/api/logout')) logouts.push(r.url()) })
-  await page.goto(baseURL + '/admin/hero')
+  await page.goto(baseURL + '/admin-builder/hero')
   const title = page.getByLabel('Title', {exact:true}).first()
   await title.fill('Still editing')
   await button(page, 'View profile').click()
@@ -234,8 +235,8 @@ test('module search, undo, redo and guarded navigation preserve unpublished chan
   await input.fill('products')
   await input.press('Enter')
   await page.waitForURL('**/admin/products')
-  // Existing bookmarks still open the full form and its edit history.
-  await page.goto(baseURL + '/admin/hero')
+  // The banner form and its edit history live in the builder.
+  await page.goto(baseURL + '/admin-builder/hero')
   await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__)
   await page.getByLabel('Jump to banner').selectOption('1')
   assert.ok(await page.getByLabel('Title', { exact: true }).nth(1).evaluate(el => el === document.activeElement))
@@ -259,7 +260,7 @@ test('module controls and mobile menu fit narrow and wide windows', async t => {
   const page = await browser.newPage()
   t.after(() => page.close())
   page.setDefaultTimeout(5000)
-  for (const route of ['', '/pages', '/media', '/navigation', '/hero', '/homepage', '/crops', '/tips', '/footer', '/products', '/news', '/dealers', '/archive', '/inbox']) {
+  for (const route of ['', '-builder/pages', '-builder/media', '-builder/navigation', '-builder/hero', '-builder/homepage', '-builder/crops', '-builder/tips', '-builder/footer', '/products', '/news', '/news/reels', '/dealers', '/archive', '/inbox']) {
     await page.goto(baseURL + '/admin' + route)
     await page.locator('.desk-shell').waitFor()
     for (const width of [1440, 820, 320]) {

@@ -29,6 +29,7 @@ Route::get('/user', function (Request $request) {
 Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/content', [ContentController::class, 'index']);
     Route::put('/content', [ContentController::class, 'batch']);
+    Route::patch('/content/reels', [ContentController::class, 'reels']);
     Route::put('/content/{key}', [ContentController::class, 'update']);
     Route::middleware('can:manage-backups')->group(function () {
         Route::get('/backups', [BackupController::class, 'index']);
@@ -42,4 +43,5 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
     Route::get('/inbox/{type}', [WebsiteController::class, 'inbox']);
     Route::get('/media', [MediaController::class, 'index']);
     Route::post('/media', [MediaController::class, 'store']);
+    Route::post('/reel-thumbnail', [MediaController::class, 'reelThumbnail'])->middleware('throttle:30,1');
 });

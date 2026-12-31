@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { siteFocus } from '~/utils/siteFocus'
+
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useHead({ title: 'Inbox | LEADS Agri Content Studio' })
+useHead({ title: 'Inbox | LEADS Agri Admin' })
 
 interface Message {
   id: number
@@ -32,18 +34,19 @@ async function load(type: string, number = 1) {
   catch { error.value = 'Could not load the inbox. Please try again.' }
   finally { busy.value = false }
 }
-onMounted(() => load(tab.value))
+onMounted(() => { if (!siteFocus.enabled) load(tab.value) })
 </script>
 
 <template>
   <AdminModuleShell title="Inbox" description="Review website inquiries and newsletter subscriptions.">
-    <template #actions>
+    <template v-if="!siteFocus.enabled" #actions>
       <button v-for="type in ['inquiries', 'subscriptions']" :key="type" class="admin-btn"
         :class="type === tab ? 'admin-btn-primary' : 'admin-btn-soft'" :disabled="busy" @click="load(type)">
         {{ type === 'inquiries' ? 'Inquiries' : 'Subscriptions' }}
       </button>
     </template>
-    <div class="admin-panel">
+    <p v-if="siteFocus.enabled" class="admin-empty">Inquiries and subscriptions are disabled for this version of the website.</p>
+    <div v-else class="admin-panel">
       <div v-if="!result?.data.length" class="admin-empty" role="status">{{ error || (busy ? 'Loading…' : 'No ' + tab + ' yet.') }}</div>
       <article v-for="item in result?.data" :key="item.id" class="admin-panel-body border-b border-[#dce8d9] text-sm [overflow-wrap:anywhere]">
         <strong v-if="item.name">{{ item.name }} · {{ item.topic }}</strong>

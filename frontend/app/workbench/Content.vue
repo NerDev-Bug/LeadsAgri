@@ -68,7 +68,7 @@ watch(slideIndex, index => e.post('slide', { index }))
       <label>Button text<input v-model="slide.cta" class="admin-input"></label>
       <label>Button link<AdminDestinationSelect :model-value="slide.to" :destinations="e.destinations" @update:model-value="slide.to = $event; slide.external = $event.startsWith('https://')" /></label>
       <label>Banner label<input v-model="slide.label" class="admin-input"></label>
-      <NuxtLink class="wb-action" to="/admin/hero">Manage banners</NuxtLink>
+      <NuxtLink class="wb-action" to="/admin-builder/hero">Manage banners</NuxtLink>
     </template>
     <template v-else-if="card">
       <AdminImageField v-model="card.image" label="Card image" />

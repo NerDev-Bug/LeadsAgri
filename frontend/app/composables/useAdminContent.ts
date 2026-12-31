@@ -49,5 +49,19 @@ export function useAdminContent() {
     return record
   }
 
-  return { save, saveMany, saving }
+  async function saveReels(fields: Record<string, string>) {
+    saving.value = true
+    try {
+      const record = await client<ContentRecord>('/api/admin/content/reels', {
+        method: 'PATCH', body: { fields, revision: revisions.value.studio },
+      })
+      applyContentOverrides({ studio: record.value })
+      revisions.value.studio = record.revision
+    }
+    finally {
+      saving.value = false
+    }
+  }
+
+  return { save, saveMany, saveReels, saving }
 }
