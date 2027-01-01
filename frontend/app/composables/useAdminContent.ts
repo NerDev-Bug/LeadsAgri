@@ -1,4 +1,4 @@
-import { applyContentOverrides } from '~/data/content'
+import { applyContentOverrides, type FarmerReel } from '~/data/content'
 
 interface ContentRecord {
   key: string
@@ -16,6 +16,7 @@ interface ContentEntry {
 }
 
 export function useAdminContent() {
+  const activity = useAdminActivity()
   const client = useSanctumClient()
   const saving = ref(false)
   const revisions = useState<Record<string, number>>('content-revisions', () => ({}))
@@ -27,6 +28,7 @@ export function useAdminContent() {
       const payload = Object.fromEntries(entries.map(({ key, ...entry }) =>
         [key, { ...entry, revision: revisions.value[key] }]))
       const first = entries[0]!
+      await activity.flush()
       const records = entries.length === 1
         ? [await client<ContentRecord>('/api/admin/content/' + first.key, { method: 'PUT', body: payload[first.key] })]
         : await client<ContentRecord[]>('/api/admin/content', { method: 'PUT', body: { entries: payload } })
@@ -49,14 +51,24 @@ export function useAdminContent() {
     return record
   }
 
-  async function saveReels(fields: Record<string, string>) {
+  async function saveReels(fields: Record<string, string>, manualReels?: FarmerReel[]) {
     saving.value = true
     try {
-      const record = await client<ContentRecord>('/api/admin/content/reels', {
-        method: 'PATCH', body: { fields, revision: revisions.value.studio },
+      await activity.flush()
+      const record = await client<Partial<ContentRecord> & { manualReels?: { items: FarmerReel[], revision: number } }>('/api/admin/content/reels', {
+        method: 'PATCH', body: {
+          ...(Object.keys(fields).length ? { fields, revision: revisions.value.studio } : {}),
+          ...(manualReels ? { manualReels, manualRevision: revisions.value.manualReels ?? 0 } : {}),
+        },
       })
-      applyContentOverrides({ studio: record.value })
-      revisions.value.studio = record.revision
+      if (record.value && record.revision !== undefined) {
+        applyContentOverrides({ studio: record.value })
+        revisions.value.studio = record.revision
+      }
+      if (record.manualReels) {
+        applyContentOverrides({ manualReels: record.manualReels.items })
+        revisions.value.manualReels = record.manualReels.revision
+      }
     }
     finally {
       saving.value = false

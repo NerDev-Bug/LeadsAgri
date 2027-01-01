@@ -3,7 +3,7 @@ import { builderLayout, studio } from '~/data/content'
 import { documentPages } from '~/workbench/document'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useHead({ title: 'Pages | LEADS Agri Content Studio' })
+useHead({ title: 'Pages' })
 
 const query = ref('')
 const category = ref('All pages')

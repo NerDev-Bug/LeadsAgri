@@ -16,7 +16,7 @@ if (!crop) {
 
 const selected = crop
 
-useHead({ title: computed(() => `${selected.title} Solutions | LEADS Agri`) })
+useHead({ title: computed(() => `${selected.title} Solutions`) })
 
 const grouped = computed(() => {
   const groups = new Map<string, { summary: string, products: ReturnType<typeof stagesFor> }>()

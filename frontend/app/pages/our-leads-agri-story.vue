@@ -9,7 +9,7 @@ import {
   storyValues,
 } from '~/data/story-page'
 
-useHead({ title: 'Our LEADS Agri Story | LEADS Agri' })
+useHead({ title: 'Our Leads Agri Story' })
 
 const active = ref(0)
 let timer: ReturnType<typeof setInterval> | undefined
@@ -48,7 +48,7 @@ onUnmounted(stop)
     <section
       class="relative m-0 aspect-[3.15/1] min-h-[280px] w-full max-w-none overflow-hidden bg-[#e7f3ea] p-0 max-[900px]:aspect-[16/10] max-[640px]:aspect-[4/5] max-[640px]:min-h-[420px]"
       aria-roledescription="carousel"
-      aria-label="Our LEADS Agri Story"
+      aria-label="Our Leads Agri Story"
       @mouseenter="stop"
       @mouseleave="start"
     >

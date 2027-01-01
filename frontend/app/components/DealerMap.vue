@@ -1,156 +1,143 @@
 <script setup lang="ts">
-import type { Map as LeafletMap, LayerGroup, Marker } from 'leaflet'
-import type { WhereToBuyDealer } from '~/data/where-to-buy-page'
+import type { Marker, Point, Popup } from 'leaflet'
+import { branchPin, dealerMapLink, type MappedDealer } from '~/data/dealer-locations'
 
-const props = defineProps<{
-  dealers: WhereToBuyDealer[]
-  selected: string
-  expanded: boolean
-}>()
+const props = defineProps<{ dealers: MappedDealer[], selected: string, expanded: boolean }>()
+const popupHost = shallowRef<HTMLElement>()
+const branches = shallowRef<MappedDealer[]>([])
+const position = ref(0)
+const current = computed(() => branches.value[position.value])
+let popup: Popup | undefined
+let refresh: (() => void) | undefined
 
-const emit = defineEmits<{
-  select: [name: string]
-}>()
-
-const mapEl = ref<HTMLElement | null>(null)
-let leaflet: typeof import('leaflet') | null = null
-let map: LeafletMap | null = null
-let markers: LayerGroup | null = null
-const markerByName = new Map<string, Marker>()
-
-function pinIcon(active: boolean) {
-  const ring = active ? 'box-shadow:0 0 0 2px #fff, 0 0 0 4px #128046;' : ''
-  return leaflet!.divIcon({
-    className: 'dealer-map-pin',
-    html: `<span style="display:flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:999px;background:#128046;color:#fff;box-shadow:0 4px 10px rgb(16 60 32 / 24%);${ring}">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5Z" stroke-linejoin="round" />
-      </svg>
-    </span>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 32],
-    popupAnchor: [0, -28],
-  })
+function step(delta: number) {
+  position.value = (position.value + delta + branches.value.length) % branches.value.length
+  if (current.value) popup?.setLatLng(current.value.point)
+  nextTick(() => popup?.update())
 }
 
-function fitToDealers() {
-  if (!map || !leaflet) return
-  const points = props.dealers
-    .filter(dealer => Number.isFinite(dealer.lat) && Number.isFinite(dealer.lng))
-    .map(dealer => [dealer.lat, dealer.lng] as [number, number])
-
-  if (!points.length) {
-    map.setView([14.3595, 121.0473], 12)
-    return
-  }
-
-  const onlyPoint = points[0]
-  if (points.length === 1 && onlyPoint) {
-    map.setView(onlyPoint, 14)
-    return
-  }
-
-  map.fitBounds(leaflet.latLngBounds(points), { padding: [36, 36], maxZoom: 14 })
+interface Group {
+  pixel: Point
+  dealers: MappedDealer[]
 }
 
-function renderMarkers() {
-  if (!map || !markers || !leaflet) return
-  markers.clearLayers()
-  markerByName.clear()
+function locationZoom(dealer: MappedDealer) {
+  return branchPin(dealer) ? 17 : dealer.barangay ? 14 : 12
+}
 
-  for (const dealer of props.dealers) {
-    if (!Number.isFinite(dealer.lat) || !Number.isFinite(dealer.lng)) continue
-    const marker = leaflet.marker([dealer.lat, dealer.lng], {
-      icon: pinIcon(props.selected === dealer.name),
-      title: dealer.name,
-      keyboard: true,
+const mapEl = useDealerMap((L, map) => {
+  const markers = L.layerGroup().addTo(map)
+  const icon = dealerPinIcon(L)
+  const activeIcon = dealerPinIcon(L, true)
+  let activeMarker: Marker | undefined
+  const host = document.createElement('div')
+  popupHost.value = host
+  const details = L.popup({ maxWidth: 245, minWidth: 172, autoPanPadding: [12, 12], offset: [0, -16] }).setContent(host)
+  popup = details
+
+  function showDealer(group: MappedDealer[], dealer: MappedDealer) {
+    branches.value = group
+    position.value = group.indexOf(dealer)
+    details.setLatLng(dealer.point)
+    nextTick(() => {
+      if (popup === details) {
+        details.openOn(map).update()
+        render()
+      }
     })
-    const popup = document.createElement('div')
-    const name = document.createElement('strong')
-    name.textContent = dealer.name
-    popup.append(name, document.createElement('br'), dealer.address)
-    marker.bindPopup(popup)
-    marker.on('click', () => emit('select', dealer.name))
-    marker.addTo(markers)
-    markerByName.set(dealer.name, marker)
   }
-}
 
-function focusSelected() {
-  if (!map) return
-  const dealer = props.dealers.find(item => item.name === props.selected)
-  if (!dealer) return
-  map.setView([dealer.lat, dealer.lng], Math.max(map.getZoom(), 15), { animate: true })
-  markerByName.get(dealer.name)?.openPopup()
-}
+  function render() {
+    markers.clearLayers()
+    // Group nearby screen positions at the current zoom. Never offset a
+    // coordinate to separate branches that share the same location.
+    const viewport = map.getBounds().pad(0.5)
+    const visible = props.dealers.filter(item => viewport.contains(item.point))
+    const selected = visible.findIndex(item => item.id === props.selected)
+    if (selected > 0) visible.unshift(...visible.splice(selected, 1))
+    const groups: Group[] = []
+    for (const dealer of visible) {
+      const pixel = map.project(dealer.point)
+      const group = groups.find(item =>
+        Math.abs(item.pixel.x - pixel.x) < 38 && Math.abs(item.pixel.y - pixel.y) < 38)
+      if (group) group.dealers.push(dealer)
+      else groups.push({ pixel, dealers: [dealer] })
+    }
 
-async function setupMap() {
-  if (!mapEl.value || map) return
-  leaflet = await import('leaflet')
-  await import('leaflet/dist/leaflet.css')
+    for (const { dealers } of groups) {
+      const first = dealers[0]!
+      const bounds = L.latLngBounds(dealers.map(dealer => dealer.point))
+      const separate = !bounds.getNorthEast().equals(bounds.getSouthWest()) && map.getZoom() < map.getMaxZoom()
+      const exact = !separate && dealers.every(branchPin)
+      const title = separate ? 'Zoom in to explore nearby dealers'
+        : exact && dealers.length === 1 ? first.name
+          : 'View dealers in ' + [first.barangay, first.city, first.province].filter(Boolean).join(', ')
+      const marker = L.marker(first.point, { icon, title }).addTo(markers)
+      if (details.isOpen() && current.value && dealers.includes(current.value)) {
+        activeMarker = marker.setIcon(activeIcon)
+      }
+      marker.getElement()?.setAttribute('aria-label', title)
+      marker.on('click', () => {
+        if (separate) map.fitBounds(bounds, { padding: [40, 40], animate: false })
+        else showDealer(dealers, first)
+      })
+    }
+  }
 
-  map = leaflet.map(mapEl.value, {
-    scrollWheelZoom: true,
-    zoomControl: true,
+  details.on('remove', () => {
+    activeMarker?.setIcon(icon)
+    activeMarker = undefined
   })
-  leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 19,
-  }).addTo(map)
-  markers = leaflet.layerGroup().addTo(map)
-  renderMarkers()
-  if (props.selected) focusSelected()
-  else fitToDealers()
-  await nextTick()
-  map.invalidateSize()
-}
+  refresh = () => {
+    map.off('moveend', render)
+    map.closePopup()
+    map.invalidateSize({ pan: false })
+    const selected = props.dealers.find(dealer => dealer.id === props.selected)
+    if (selected) {
+      map.setView(selected.point, locationZoom(selected), { animate: false })
+      const samePoint = props.dealers.filter(item => L.latLng(item.point).equals(selected.point))
+      showDealer(samePoint, selected)
+    }
+    else {
+      map.fitBounds(L.latLngBounds(props.dealers.map(dealer => dealer.point)), {
+        padding: [40, 40], maxZoom: Math.min(...props.dealers.map(locationZoom)), animate: false,
+      })
+    }
+    render()
+    map.on('moveend', render)
+  }
+  refresh()
+}, () => props.expanded)
 
-onMounted(() => {
-  void setupMap()
-})
-
-onUnmounted(() => {
-  map?.remove()
-  map = null
-  markers = null
-  markerByName.clear()
-})
-
-watch(() => props.dealers.map(dealer => `${dealer.name}|${dealer.lat}|${dealer.lng}`).join(';'), () => {
-  renderMarkers()
-  if (props.selected) focusSelected()
-  else fitToDealers()
-})
-
-watch(() => props.selected, (name) => {
-  renderMarkers()
-  if (name) focusSelected()
-})
-
-watch(() => props.expanded, async () => {
-  await nextTick()
-  map?.invalidateSize()
-})
+watch([() => props.dealers, () => props.selected, () => props.expanded], () => refresh?.(), { flush: 'post' })
+onBeforeUnmount(() => { popup = undefined })
 </script>
 
 <template>
-  <div ref="mapEl" class="h-full w-full" />
+  <div ref="mapEl" class="relative z-0 h-full w-full" aria-label="Dealer map" />
+  <Teleport v-if="popupHost && current" :to="popupHost">
+    <div class="dealer-details">
+      <small v-if="branchPin(current)">Branch location</small>
+      <small v-else>{{ current.barangay ? 'Brgy. ' + current.barangay + ', ' : '' }}{{ current.city }} · Area only</small>
+      <strong>{{ current.name }}</strong>
+      <span>{{ current.address || [current.city, current.province].filter(Boolean).join(', ') }}</span>
+      <a :href="dealerMapLink(current, branchPin(current))" target="_blank" rel="noopener noreferrer">
+        {{ branchPin(current) ? 'Open in Google Maps' : 'Search address on Google Maps' }}
+      </a>
+      <div v-if="branches.length > 1" class="dealer-steps">
+        <button type="button" aria-label="Previous dealer" @click="step(-1)">‹</button>
+        <span aria-live="polite">{{ position + 1 }} of {{ branches.length }}</span>
+        <button type="button" aria-label="Next dealer" @click="step(1)">›</button>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <style>
-.dealer-map-pin {
-  background: transparent;
-  border: 0;
-}
-
-.leaflet-container {
-  height: 100%;
-  width: 100%;
-  font: inherit;
-  z-index: 0;
-}
-
-.leaflet-container img {
-  max-width: none !important;
-}
+.dealer-details { display: grid; gap: 4px; line-height: 1.35; overflow-wrap: anywhere; color: #263b30; }
+.dealer-details small { color: #226392; font-size: 11px; font-weight: 600; }
+.dealer-details strong { font-size: 14px; }
+.dealer-details a { font-size: 12px; text-decoration: underline; }
+.dealer-steps { display: flex; align-items: center; justify-content: space-between; margin-top: 3px; }
+.dealer-steps button { background: #e9f4ef; color: #145c36; padding: 0; border-radius: 50%; width: 28px; height: 28px; font-size: 18px; }
 </style>

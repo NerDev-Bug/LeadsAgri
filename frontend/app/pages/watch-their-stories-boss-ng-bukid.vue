@@ -10,7 +10,7 @@ import {
   bossSearch,
 } from '~/data/boss-page'
 
-useHead({ title: 'Boss ng Bukid | LEADS Agri' })
+useHead({ title: 'Boss ng Bukid' })
 
 const active = ref(0)
 const storyActive = ref(0)

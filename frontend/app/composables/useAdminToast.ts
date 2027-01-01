@@ -1,9 +1,11 @@
-type AdminToastTone = 'success' | 'error' | 'info'
+type AdminToastTone = 'success' | 'error' | 'danger' | 'pending' | 'info'
 
-interface AdminToastItem {
+export interface AdminToastItem {
   id: number
   message: string
   tone: AdminToastTone
+  duration: number
+  inbox?: 'inquiries' | 'subscriptions'
 }
 
 let counter = 0
@@ -15,14 +17,15 @@ export function useAdminToast() {
     toasts.value = toasts.value.filter(toast => toast.id !== id)
   }
 
-  function push(message: string, tone: AdminToastTone = 'success', duration = 3600) {
-    const id = ++counter
-    toasts.value = [...toasts.value, { id, message, tone }]
-
-    if (import.meta.client) {
-      setTimeout(() => dismiss(id), duration)
-    }
+  function clear() {
+    toasts.value = []
   }
 
-  return { toasts, push, dismiss }
+  function push(message: string, tone: AdminToastTone = 'success', duration = tone === 'error' ? 7500 : 4200,
+    inbox?: AdminToastItem['inbox']) {
+    const others = toasts.value.filter(item => item.message !== message || item.tone !== tone)
+    toasts.value = [...others.slice(-2), { id: ++counter, message, tone, duration, inbox }]
+  }
+
+  return { toasts, push, dismiss, clear }
 }

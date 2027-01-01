@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteContent;
+use App\Support\AdminLive;
 use App\Support\SiteFocus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ class WebsiteController extends Controller
         ]);
         unset($data['consent']);
         DB::table('inquiries')->insert($data + ['consented_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        AdminLive::signal();
 
         return response()->noContent();
     }
@@ -39,15 +41,9 @@ class WebsiteController extends Controller
         DB::table('subscriptions')->upsert([
             'email' => $email, 'created_at' => now(), 'updated_at' => now(),
         ], ['email'], ['updated_at']);
+        AdminLive::signal();
 
         return response()->noContent();
-    }
-
-    public function inbox(Request $request, string $type)
-    {
-        abort_if(config('site.enabled') || ! in_array($type, ['inquiries', 'subscriptions'], true), 404);
-
-        return response()->json(DB::table($type)->latest('id')->paginate(25))->header('Cache-Control', 'private, no-store');
     }
 
     public function draft(Request $request)

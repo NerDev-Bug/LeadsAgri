@@ -4,11 +4,17 @@ import { logo } from '~/data/content'
 import type { AdminUser } from '~/types/admin'
 
 definePageMeta({ layout: false })
-useHead({ title: 'Sign in · LEADS Agri Admin' })
+useHead({ title: 'Sign in' })
 const route = useRoute()
-const { user, login, logout } = useSanctumAuth<AdminUser>()
+const { user, refreshIdentity, logout } = useSanctumAuth<AdminUser>()
+const client = useSanctumClient()
+const { push, clear } = useAdminToast()
 const email = ref('')
 const password = ref('')
+const setup = ref(false)
+const needsCode = ref(false)
+const code = ref('')
+const confirmation = ref('')
 const visible = ref(false)
 const busy = ref(false)
 const issue = ref(route.query.error === 'forbidden' ? 'This account does not have admin access.' : '')
@@ -19,21 +25,55 @@ function openAdmin() {
 }
 onMounted(() => { if (user.value?.is_admin) openAdmin() })
 
+function resetForm() {
+  setup.value = needsCode.value = visible.value = false
+  code.value = password.value = confirmation.value = issue.value = ''
+}
+
 async function enter() {
   if (busy.value) return
   busy.value = true
   issue.value = ''
   try {
-    if (user.value && !user.value.is_admin) await logout()
-    else {
-      await login({ email: email.value.trim(), password: password.value })
-      await openAdmin()
+    if (user.value && !user.value.is_admin) return await logout()
+    if (setup.value) {
+      if (password.value !== confirmation.value) {
+        issue.value = 'The passwords do not match.'
+        return
+      }
+      await client('/api/activate', {
+        method: 'POST', retry: 0,
+        body: { password: password.value, password_confirmation: confirmation.value, code: code.value || undefined },
+      })
     }
+    else {
+      const result = await client<{ setup_required?: boolean, email_code?: boolean }>('/api/login', {
+        method: 'POST', retry: 0, body: { email: email.value.trim(), password: password.value },
+      })
+      if (result.setup_required) {
+        resetForm()
+        setup.value = true
+        needsCode.value = !!result.email_code
+        await nextTick()
+        document.getElementById(needsCode.value ? 'setup-code' : 'new-password')?.focus()
+        return
+      }
+    }
+    resetForm()
+    await refreshIdentity()
+    await openAdmin()
+    clear()
+    push('Signed in as ' + (user.value?.is_superadmin ? 'SuperAdmin' : 'Admin') + '.')
   } catch (err) {
-    const error = err as { data?: { errors?: { email?: string[] } }, status?: number }
+    const error = err as { data?: { errors?: Record<string, string[]> }, status?: number }
     if (user.value) issue.value = 'Could not sign out. Please try again.'
-    else if (error.status === 429) issue.value = 'Too many attempts. Wait a moment and try again.'
-    else if (error.status === 401 || error.status === 422) issue.value = error.data?.errors?.email?.[0] || 'Check your email address and password.'
+    else if (error.status === 429) issue.value = 'Too many attempts. Wait before trying again.'
+    else if ([409,410,419].includes(error.status ?? 0)) {
+      resetForm()
+      issue.value = 'This session expired or the account changed. Sign in again.'
+    }
+    else if (error.status === 503) issue.value = 'Verification is unavailable. Contact the site administrator.'
+    else if (error.status === 401 || error.status === 422) issue.value = Object.values(error.data?.errors ?? {})[0]?.[0] || 'Check your email address and password.'
     else issue.value = 'Unable to sign in right now. Please try again.'
   } finally { busy.value = false }
 }
@@ -42,7 +82,7 @@ async function enter() {
 <template>
   <div class="admin-app admin-entry">
     <div class="entry-bar">
-      <NuxtLink class="entry-logo" to="/"><img :src="logo" alt="LEADS Agri" /></NuxtLink>
+      <NuxtLink class="entry-logo" to="/"><img :src="logo" alt="Leads Agri" /></NuxtLink>
       <span class="entry-title">Admin</span>
       <NuxtLink class="entry-back" to="/">View website <AdminIcon name="external" :size="14" /></NuxtLink>
     </div>
@@ -54,6 +94,38 @@ async function enter() {
             <h1>Admin access required</h1>
             <p>Sign out of {{ user.email }} to use an administrator account.</p>
             <button class="entry-submit" type="submit" :disabled="busy">{{ busy ? 'Signing out…' : 'Sign out' }}</button>
+          </template>
+          <template v-else-if="setup">
+            <h1>Set your password</h1>
+            <p v-if="needsCode">Enter the code sent to {{ email }}. It expires in 10 minutes.</p>
+            <p v-else>Choose a new password for {{ email }} to finish signing in.</p>
+            <input type="hidden" autocomplete="username" :value="email">
+            <div v-if="needsCode" class="entry-field">
+              <label for="setup-code">Email verification code</label>
+              <div class="entry-input">
+                <AdminIcon name="mail" :size="17" />
+                <input id="setup-code" v-model.trim="code" inputmode="numeric" autocomplete="one-time-code"
+                  required pattern="[0-9]{8}" maxlength="8" :readonly="busy" placeholder="8-digit code">
+              </div>
+            </div>
+            <div class="entry-field">
+              <label for="new-password">New password</label>
+              <div class="entry-input">
+                <AdminIcon name="lock" :size="17" />
+                <input id="new-password" v-model="password" type="password" autocomplete="new-password"
+                  required minlength="15" maxlength="72" :readonly="busy" placeholder="At least 15 characters">
+              </div>
+            </div>
+            <div class="entry-field">
+              <label for="confirm-password">Confirm new password</label>
+              <div class="entry-input">
+                <AdminIcon name="lock" :size="17" />
+                <input id="confirm-password" v-model="confirmation" type="password" autocomplete="new-password"
+                  required minlength="15" maxlength="72" :readonly="busy" placeholder="Repeat the new password">
+              </div>
+            </div>
+            <button class="entry-submit" :disabled="busy" type="submit">{{ busy ? 'Saving…' : 'Save password and sign in' }}</button>
+            <button class="entry-reset" :disabled="busy" type="button" @click="resetForm">Back to sign in</button>
           </template>
           <template v-else>
             <h1>Welcome back</h1>
@@ -106,6 +178,7 @@ async function enter() {
 .entry-main { display: grid; grid-template-columns: minmax(440px,44%) minmax(0,1fr); }
 .entry-body { display: grid; place-items: center; padding: 52px clamp(30px,4.2vw,86px); }
 .entry-form { width: min(100%,376px); min-width: 0; overflow-wrap: anywhere; }
+.entry-form .entry-reset { display: block; margin: 16px auto 0; font-weight: 600; color: #07643b; }
 .entry-mark { display: grid; place-items: center; width: 48px; height: 48px; color: #ffdb55; border-radius: 13px; background: #006840; }
 .entry-form h1 { margin: 21px 0 8px; font-size: clamp(32px,2.8vw,41px); font-weight: 680; letter-spacing: -.045em; line-height: 1.15; }
 .entry-form p { color: #607066; font-size: 15px; margin: 0; }
@@ -120,7 +193,7 @@ async function enter() {
 .entry-input button:hover { background: #f1f6f2; color: #005d3b; }
 .entry-form .entry-submit { width: 100%; justify-content: center; gap: 9px; min-height: 48px; margin-top: 26px; border-radius: 9px; color: white; background: #006840; font-size: 15px; font-weight: 600; }
 .entry-form .entry-submit:hover { background: #005434; }
-.entry-form .entry-submit:disabled { opacity: .74; cursor: wait; }
+.entry-form .entry-submit:disabled { background: #fff1b6; color: #795204; cursor: wait; }
 .entry-form p.entry-error { align-items: flex-start; margin: 16px 0 0; padding: 11px 13px; color: #97281e; background: #fff2ef; gap: 9px; border-radius: 8px; font-size: 13px; }
 .entry-error svg { flex-shrink: 0; margin-top: 1px; }
 .admin-entry :is(a,button):focus-visible { outline: 2px solid #08733e; outline-offset: 3px; }

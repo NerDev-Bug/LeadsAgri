@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { dealerList } from '~/data/content'
+import { branchPin, dealerArea, dealerMapLink, type MappedDealer } from '~/data/dealer-locations'
 import {
-  dummyDealerPoint,
   whereToBuyFilters,
   whereToBuyHelp,
   whereToBuyHero,
   whereToBuyResults,
-  type WhereToBuyDealer,
 } from '~/data/where-to-buy-page'
 
-useHead({ title: 'Where to Buy | LEADS Agri' })
+useHead({ title: 'Where to Buy' })
 
 const wrap = 'mx-auto w-[min(1120px,calc(100%-3rem))] max-[640px]:w-[min(1120px,calc(100%-1.75rem))]'
 const fieldButton = 'flex h-[42px] w-full items-center justify-between rounded-[8px] border border-[#d5ddd6] bg-white px-3 text-left text-[13px] font-normal text-[#2c3330] hover:bg-white'
@@ -26,11 +25,16 @@ const openMenu = ref<'region' | 'province' | 'city' | ''>('')
 const filterBox = ref<HTMLElement | null>(null)
 const pageSize = 3
 
-const directory = computed<WhereToBuyDealer[]>(() => dealerList.map(item => ({
-  ...item,
-  barangay: '',
-  ...dummyDealerPoint(item.city, item.province, item.name),
-})))
+const directory = computed(() => dealerList.map((item, index) => {
+  const pin = branchPin(item)
+  const area = pin ? undefined : dealerArea(item)
+  return {
+    ...item,
+    id: item.id || 'row-' + index,
+    point: pin ?? area?.point,
+    barangay: area?.barangay,
+  }
+}))
 
 const regions = computed(() => [...new Set(directory.value.map(item => item.region).filter(Boolean))].sort())
 const provinces = computed(() => [...new Set(directory.value.filter(item => !region.value || item.region === region.value).map(item => item.province).filter(Boolean))].sort())
@@ -41,12 +45,15 @@ const matches = computed(() => directory.value.filter((item) => {
   return (!region.value || item.region === region.value)
     && (!province.value || item.province === province.value)
     && (!city.value || item.city === city.value)
-    && (!barangayTerm || `${item.barangay} ${item.address}`.toLowerCase().includes(barangayTerm))
+    && (!barangayTerm || item.address?.toLowerCase().includes(barangayTerm))
     && (!dealerType.value || item.type === dealerType.value)
 }))
 
 const pageCount = computed(() => Math.max(1, Math.ceil(matches.value.length / pageSize)))
 const pagedDealers = computed(() => matches.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+const visibleDealers = computed(() => view.value === 'map' ? matches.value : pagedDealers.value)
+const mappedDealers = computed(() => visibleDealers.value.filter((dealer): dealer is MappedDealer => !!dealer.point))
+const unmappedCount = computed(() => visibleDealers.value.length - mappedDealers.value.length)
 const paginationItems = computed(() => {
   const total = pageCount.value
   const current = page.value
@@ -112,6 +119,7 @@ function chooseType(value: (typeof whereToBuyFilters.types)[number] | '') {
 
 function findDealers() {
   page.value = 1
+  selectedDealer.value = ''
   openMenu.value = ''
 }
 
@@ -130,9 +138,10 @@ function goToPage(next: number) {
   page.value = Math.min(pageCount.value, Math.max(1, next))
 }
 
-function viewLocation(dealer: WhereToBuyDealer) {
-  selectedDealer.value = dealer.name
+async function viewLocation(id: string) {
+  selectedDealer.value = id
   view.value = 'map'
+  await nextTick()
   document.getElementById('dealer-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
@@ -141,7 +150,8 @@ function closeMenus(event: MouseEvent) {
 }
 
 watch([region, province, city, barangay, dealerType], () => {
-  if (page.value > pageCount.value) page.value = 1
+  page.value = 1
+  selectedDealer.value = ''
 })
 
 onMounted(() => {
@@ -355,7 +365,7 @@ onUnmounted(() => {
                 class="inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] font-bold"
                 :class="view === 'list' ? 'bg-[#128046] text-white hover:bg-[#0d6a39]' : 'border border-[#128046] bg-white text-[#128046] hover:bg-[#eef6ee]'"
                 type="button"
-                @click="view = 'list'"
+                @click="view = 'list'; selectedDealer = ''"
               >
                 <svg class="block size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M4 5.5h12M4 10h12M4 14.5h12" stroke-linecap="round" />
@@ -366,7 +376,7 @@ onUnmounted(() => {
                 class="inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px] font-bold"
                 :class="view === 'map' ? 'bg-[#128046] text-white hover:bg-[#0d6a39]' : 'border border-[#128046] bg-white text-[#128046] hover:bg-[#eef6ee]'"
                 type="button"
-                @click="view = 'map'"
+                @click="view = 'map'; selectedDealer = ''"
               >
                 <svg class="block size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M3.5 5.5 8 3.8l4 1.7 4.5-1.7v10.7L12 16.2 8 14.5 3.5 16.2V5.5Z" stroke-linejoin="round" />
@@ -377,19 +387,21 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <p class="mb-2 text-xs text-[#42584c]">Map pins are approximate. Check the listed address before visiting.</p>
+          <p v-if="mappedDealers.length" class="mb-2 text-xs text-[#42584c]">
+            Select a dealer icon to explore nearby branches. “Area only” marks the barangay, city or municipality.
+          </p>
+          <p v-if="unmappedCount" class="mb-2 text-xs text-[#42584c]">
+            {{ unmappedCount }} {{ unmappedCount === 1 ? 'entry has' : 'entries have' }} no map location yet.
+            <button v-if="view === 'map'" type="button" class="bg-transparent p-0 text-xs text-[#107544] underline hover:bg-transparent" @click="view = 'list'; selectedDealer = ''">View the list</button>
+          </p>
           <div
+            v-if="mappedDealers.length"
             id="dealer-map"
             class="relative mb-4 overflow-hidden rounded-[14px] border border-[#e4eee6] bg-[#eef3ea]"
             :class="view === 'map' ? 'h-[420px] max-[640px]:h-[320px]' : 'h-[248px] max-[640px]:h-[200px]'"
           >
             <ClientOnly>
-              <DealerMap
-                :dealers="view === 'map' ? matches : pagedDealers"
-                :selected="selectedDealer"
-                :expanded="view === 'map'"
-                @select="selectedDealer = $event"
-              />
+              <DealerMap :dealers="mappedDealers" :selected="selectedDealer" :expanded="view === 'map'" />
               <template #fallback>
                 <div class="flex h-full items-center justify-center text-[13px] font-semibold text-[#3d6a4c]">
                   Loading map…
@@ -397,6 +409,10 @@ onUnmounted(() => {
               </template>
             </ClientOnly>
           </div>
+          <p v-else-if="view === 'map' && !matches.length" role="status">{{ whereToBuyResults.empty }}</p>
+          <p v-if="mappedDealers.length" class="-mt-2 mb-3 hidden text-xs text-[#42584c] [@media(pointer:fine)]:block">
+            {{ view === 'map' ? 'Scroll over the map to zoom.' : 'Click the map, then scroll to zoom.' }} Press Esc to scroll the page.
+          </p>
 
           <div v-if="view === 'list'">
             <p class="m-0 mb-3 text-[16px] font-extrabold text-[#145c36]">
@@ -406,7 +422,7 @@ onUnmounted(() => {
             <div v-if="pagedDealers.length" class="flex flex-col gap-3">
               <article
                 v-for="dealer in pagedDealers"
-                :key="dealer.name + dealer.address"
+                :key="dealer.id"
                 class="flex items-center gap-3 rounded-[14px] border border-[#e4eee6] bg-white px-4 py-3 shadow-[0_6px_16px_rgb(16_60_32_/_6%)] max-[640px]:flex-col max-[640px]:items-stretch"
               >
                 <span class="flex size-[52px] shrink-0 items-center justify-center rounded-[12px] bg-[#e7f3e2] text-[#1f8a45]" aria-hidden="true">
@@ -422,7 +438,7 @@ onUnmounted(() => {
                     <svg class="mt-0.5 size-3.5 shrink-0 text-[#1f8a45]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                       <path d="M10 2.4A5.1 5.1 0 0 0 4.9 7.5c0 3.7 5.1 10.1 5.1 10.1s5.1-6.4 5.1-10.1A5.1 5.1 0 0 0 10 2.4Zm0 7a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8Z" />
                     </svg>
-                    {{ dealer.address }}
+                    {{ dealer.address || [dealer.city, dealer.province].filter(Boolean).join(', ') || 'Address unavailable' }}
                   </p>
                   <p v-if="dealer.phone" class="m-0 mt-0.5 flex items-center gap-1.5 text-[13px] text-[#4a554f]">
                     <svg class="size-3.5 shrink-0 text-[#1f8a45]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
@@ -439,15 +455,19 @@ onUnmounted(() => {
                     {{ dealer.type }}
                   </span>
                   <button
+                    v-if="dealer.point"
                     class="inline-flex items-center gap-1 bg-transparent p-0 text-[13px] font-bold text-[#128046] hover:bg-transparent hover:text-[#0d6a39]"
                     type="button"
-                    @click="viewLocation(dealer)"
+                    @click="viewLocation(dealer.id)"
                   >
-                    {{ whereToBuyResults.viewLocation }}
+                    {{ branchPin(dealer) ? whereToBuyResults.viewLocation : 'View Area' }}
                     <svg class="block size-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                       <path d="M7.5 4.5 13 10l-5.5 5.5" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                   </button>
+                  <a :href="dealerMapLink(dealer, branchPin(dealer))" target="_blank" rel="noopener noreferrer" class="text-xs text-[#145c36] underline">
+                    {{ branchPin(dealer) ? 'Open in Google Maps' : 'Search Google Maps' }}
+                  </a>
                 </div>
               </article>
             </div>

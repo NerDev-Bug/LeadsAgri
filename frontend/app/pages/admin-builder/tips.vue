@@ -8,7 +8,7 @@ definePageMeta({
   middleware: 'admin',
 })
 
-useHead({ title: 'Kaagapay Tips | LEADS Agri Content Studio' })
+useHead({ title: 'Kaagapay Tips' })
 
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()

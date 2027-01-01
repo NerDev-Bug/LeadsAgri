@@ -30,7 +30,7 @@ class ReelsTest extends TestCase
 
     private function admin(): void
     {
-        Sanctum::actingAs(User::factory()->create(['is_admin' => true]));
+        Sanctum::actingAs(User::factory()->create(['email' => config('admin.email'), 'is_admin' => true]));
     }
 
     public function test_schedule_requires_page_access_and_runs_every_fifteen_minutes(): void

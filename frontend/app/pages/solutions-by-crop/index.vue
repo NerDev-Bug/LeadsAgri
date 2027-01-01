@@ -8,7 +8,7 @@ import {
   solutionsSearch,
 } from '~/data/solutions-page'
 
-useHead({ title: 'Solutions by Crop | LEADS Agri' })
+useHead({ title: 'Solutions by Crop' })
 
 const active = ref(0)
 const query = ref('')

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
+use PDOException;
 use RuntimeException;
 
 // Only the workspace's Windows development instance is managed here.
@@ -32,11 +33,27 @@ final class LocalDatabase
 
         if (! self::listening()) {
             self::launch(self::directory());
-            for ($i = 0; $i < 20 && ! self::listening(); $i++) {
-                usleep(250000);
-            }
         }
-        self::verify();
+        // MariaDB can open the socket before crash recovery and the login
+        // handshake finish. Retry only transient connection errors.
+        $deadline = microtime(true) + 40;
+        do {
+            if (self::listening()) {
+                try {
+                    self::verify();
+
+                    return;
+                } catch (PDOException $error) {
+                    if (! in_array((int) ($error->errorInfo[1] ?? $error->getCode()), [2002, 2006, 2013], true)) {
+                        throw $error;
+                    }
+                    DB::purge('mysql');
+                }
+            }
+            usleep(350000);
+        } while (microtime(true) < $deadline);
+
+        throw new RuntimeException('The Leads Agri database on port 3307 did not start. Check Windows Event Viewer under Application for MariaDB errors.');
     }
 
     private static function launch(string $dir): void
@@ -45,7 +62,7 @@ final class LocalDatabase
             'powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
             '$ErrorActionPreference = "Stop"; $bin = if ($env:MYSQL_BIN) { $env:MYSQL_BIN } else { "C:\xampp\mysql\bin" }; '
             .'Start-Process -FilePath (Join-Path $bin "mysqld.exe") -WorkingDirectory $PWD.Path -WindowStyle Hidden '
-            .'-ArgumentList "--defaults-file=my.ini","--standalone","--bind-address=127.0.0.1","--max-allowed-packet=32M","--log-error=leads.log"',
+            .'-ArgumentList "--defaults-file=my.ini","--standalone","--bind-address=127.0.0.1","--max-allowed-packet=32M","--console"',
         ])->throw();
     }
 

@@ -164,7 +164,9 @@ export const farmerVideos = reactive(videos.slice(0, 5).map((row, index) => ({
   image: asset(`farmerStory${index + 1}`),
 })))
 
-export const facebookReels = reactive<Pick<typeof farmerVideos[number], 'title' | 'imageKey' | 'image' | 'href'>[]>([])
+export type FarmerReel = Pick<typeof farmerVideos[number], 'title' | 'imageKey' | 'image' | 'href'>
+export const facebookReels = reactive<FarmerReel[]>([])
+export const manualReels = reactive<FarmerReel[]>([])
 
 // Canonical IDs returned by the five original Facebook share links.
 const originalReels: Record<string, string> = {
@@ -176,8 +178,12 @@ const originalReels: Record<string, string> = {
 }
 
 export function reelId(href: string) {
-  const share = href.match(/facebook\.com\/share\/r\/([\w-]+)/i)?.[1]
-  return (share && originalReels[share]) || href.match(/facebook\.com\/(?:reels?|(?:[\w.]+\/)?videos)\/(\d+)/i)?.[1] || href
+  const share = href.match(/facebook\.com\/share\/[rv]\/([\w-]+)/i)?.[1]
+  if (share) return originalReels[share] || 'share:' + share
+  const instagram = href.match(/instagram\.com\/(?:[\w.]+\/)?reels?\/([\w-]+)/i)?.[1]
+  if (instagram) return 'instagram:' + instagram
+  return href.match(/facebook\.com\/(?:reels?|(?:[\w.]+\/)?videos(?:\/[\w-]+)?)\/(\d+)/i)?.[1]
+    || href.match(/facebook\.com\/(?:watch\/?|video\.php)\?(?:[^#]*&)?v=(\d+)/i)?.[1] || href
 }
 
 export const dealerIntro = reactive({
@@ -493,7 +499,9 @@ export function stageNames() {
 export interface Dealer {
   id?: string
   phone?: string
-  type?: import('./where-to-buy-page').WhereToBuyDealer['type']
+  type?: (typeof import('./where-to-buy-page').whereToBuyFilters.types)[number]
+  lat?: number
+  lng?: number
   region: string
   province: string
   city: string
@@ -1116,6 +1124,7 @@ export function resetContentOverrides() {
   replaceRecord(images, assetMap.assets)
   replaceArray(farmerVideos, base.farmerVideos)
   facebookReels.splice(0)
+  manualReels.splice(0)
   replaceArray(builderLayout, base.builderLayout)
   replaceArray(slides, base.slides)
   Object.assign(solutions, base.solutions)
@@ -1214,6 +1223,7 @@ function replaceRecord<T>(target: Record<string, T>, source: Record<string, T>) 
 
 export function applyContentOverrides(overrides: Record<string, unknown>) {
   if (Array.isArray(overrides.facebookReels)) replaceArray(facebookReels, overrides.facebookReels)
+  if (Array.isArray(overrides.manualReels)) replaceArray(manualReels, overrides.manualReels)
   const refs = overrides.references as { assets?: Record<string, string>, stages?: Record<string, Row[]>, videos?: typeof farmerVideos } | undefined
   if (refs?.assets) replaceRecord(images, refs.assets)
   if (refs?.stages) replaceRecord(cropStages, refs.stages)

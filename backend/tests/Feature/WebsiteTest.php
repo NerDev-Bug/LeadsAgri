@@ -22,12 +22,14 @@ class WebsiteTest extends TestCase
     {
         parent::setUp();
         config(['site.enabled' => false]);
-        $this->editor = User::factory()->create(['is_admin' => true]);
+        $this->editor = User::factory()->create(['email' => config('admin.email'), 'is_admin' => true]);
     }
 
     private function admin(bool $super = false): void
     {
-        Sanctum::actingAs($super ? User::factory()->create(['is_admin' => true, 'is_superadmin' => true]) : $this->editor);
+        Sanctum::actingAs($super
+            ? User::factory()->create(['email' => config('admin.super_email'), 'is_admin' => true, 'is_superadmin' => true])
+            : $this->editor);
     }
 
     private function product(string $name, string $slug): array

@@ -8,6 +8,7 @@ import {
   farmers,
   farmerVideos,
   facebookReels,
+  manualReels,
   findProduct,
   homeBands,
   newsCards,
@@ -20,8 +21,6 @@ import {
   tipsIntro,
 } from '~/data/content'
 
-useHead({ title: 'LEADS Agri' })
-
 const card = 'card group transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_16px_30px_#17462b1f]'
 const picture = 'transition duration-500 group-hover:scale-[1.06]'
 const action = 'btn transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_16px_#08733e24] active:translate-y-0 max-[1100px]:px-3.5 max-[1100px]:py-2.5 max-[1100px]:text-[15px]'
@@ -29,13 +28,20 @@ const section = 'animate-rise max-[560px]:px-[5%] max-[560px]:py-7'
 const farmerVideoOffset = ref(0)
 const stories = computed(() => {
   const fields = studio.pages.home.fields
-  const manual = farmerVideos.map(video => ({
+  const originals = farmerVideos.map(video => ({
     ...video, href: websiteDestination(fields[video.imageKey + 'Url']) || video.href,
   }))
-  const selected = new Map(manual.map(video => [reelId(video.href), video]))
+  const selected = new Map([...originals, ...manualReels].map(video => [reelId(video.href), video]))
   const feed = facebookReels.map(video => selected.get(reelId(video.href)) || video)
-  const synced = new Set(feed.map(video => reelId(video.href)))
-  return [...feed, ...manual.filter(video => !synced.has(reelId(video.href)))]
+  const seen = new Set<string>()
+  return [...feed, ...manualReels, ...originals].filter(video => {
+    const id = reelId(video.href)
+    if (seen.has(id)) return false
+    seen.add(id)
+    return true
+  }).map(video => ({
+    ...video, caption: fields[video.imageKey + 'Title'] || (video.imageKey.startsWith('manualReel-') ? video.title : ''),
+  }))
 })
 const displayedFarmerVideos = computed(() => {
   const videos = stories.value
@@ -208,7 +214,7 @@ const visibleSections = computed(() => {
               :href="video.href"
               target="_blank"
               rel="noopener noreferrer"
-              :aria-label="studio.pages.home.fields[video.imageKey + 'Title'] || video.title"
+              :aria-label="video.caption || video.title || 'Farmer story'"
             >
               <img
                 class="videothumb block! w-full! h-auto! aspect-[9/16]! object-cover! transition duration-300 group-hover:brightness-105"
@@ -218,9 +224,9 @@ const visibleSections = computed(() => {
                 aria-hidden="true"
               >
               <span
-                v-if="studio.pages.home.fields[video.imageKey + 'Title']"
+                v-if="video.caption"
                 class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-2 pt-6 pb-3 text-sm font-semibold text-white"
-              >{{ studio.pages.home.fields[video.imageKey + 'Title'] }}</span>
+              >{{ video.caption }}</span>
             </a>
             </div>
             <button

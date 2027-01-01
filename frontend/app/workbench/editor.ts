@@ -20,6 +20,7 @@ export const insertTools = [
 ] as const
 
 export function createEditor() {
+  const activity = useAdminActivity()
   const session = useSession()
   const { site, pageId, command } = session
   const route = useRoute()
@@ -305,6 +306,7 @@ export function createEditor() {
     compare.value = false
   }
   function present() {
+    if (!preview.value) activity.record('preview')
     if (preview.value) rememberPreview()
     preview.value = !preview.value
     compare.value = false

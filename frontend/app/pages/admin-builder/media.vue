@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useHead({ title: 'Media library | LEADS Agri Content Studio' })
+useHead({ title: 'Media library' })
 
 const { query, library, filter, loading, loadError, refresh, uploadImage } = useAdminMedia()
 const { push } = useAdminToast()

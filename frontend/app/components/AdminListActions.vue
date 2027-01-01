@@ -11,10 +11,10 @@ function move(direction: number) {
 </script>
 
 <template>
-  <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" :aria-label="'Move ' + label + ' up'" :disabled="index === 0" @click="move(-1)">
+  <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" :title="'Move ' + label + ' up'" :aria-label="'Move ' + label + ' up'" :disabled="index === 0" @click="move(-1)">
     <AdminIcon name="chevronLeft" :size="15" style="transform: rotate(90deg);" />
   </button>
-  <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" :aria-label="'Move ' + label + ' down'" :disabled="index === items.length - 1" @click="move(1)">
+  <button class="admin-btn admin-btn-ghost admin-btn-icon" type="button" :title="'Move ' + label + ' down'" :aria-label="'Move ' + label + ' down'" :disabled="index === items.length - 1" @click="move(1)">
     <AdminIcon name="chevronRight" :size="15" style="transform: rotate(90deg);" />
   </button>
   <button v-if="removable" class="admin-btn admin-btn-soft admin-btn-icon" type="button" :aria-label="'Archive ' + label" @click="emit('remove')">

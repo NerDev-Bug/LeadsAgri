@@ -4,7 +4,7 @@ import { clone } from '~/utils/clone'
 import { resolveInstances } from '~/workbench/components'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useHead({ title: 'Navigation | LEADS Agri Content Studio' })
+useHead({ title: 'Navigation' })
 
 const { saveMany, saving } = useAdminContent()
 const { push } = useAdminToast()

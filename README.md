@@ -19,7 +19,7 @@ PHP, Composer, and Node need to be on your `PATH`. XAMPP’s PHP is typically `C
 
 ## 1. Start MySQL and create leads
 
-**This workstation** uses a project-local XAMPP MariaDB instance on `127.0.0.1:3307`. The original XAMPP service on port 3306 was failing during connection setup. Its `app_db` and the earlier damaged `leads-mysql` directory are preserved separately. The active instance uses `backend/storage/app/private/leads-db`. Never clear this directory with test or cache files.
+**This workstation** uses a project-local XAMPP MariaDB instance on `127.0.0.1:3307`. Run `php artisan serve` from `backend` to start it automatically. The standard XAMPP MySQL instance on port 3306 has its own data directory. Keep the two instances separate. The project database lives in `backend/storage/app/private/leads-db`. Never clear this directory with test or cache files.
 
 On this Windows workstation, `php artisan serve` starts the configured local database if it is stopped. Run `.\backend\start-leads.cmd` from the repository root to start it independently or verify the current connection. After stopping both apps, use `.\backend\start-leads.cmd stop` for a clean shutdown. Avoid forcibly terminating the database process. See [Database backups](#database-backups) for recovery.
 
@@ -85,13 +85,15 @@ npm install
 
 ## 4. Set up the database
 
-Set `ADMIN_EMAIL`, `ADMIN_NAME` and a private `ADMIN_PASSWORD` in `backend/.env`. To provision a superadmin, also set `SUPERADMIN_EMAIL` to a separate address and choose a unique `SUPERADMIN_PASSWORD` of at least 16 characters. Reseeding preserves account passwords and refuses to promote an existing administrator. Keep credentials out of Git.
+Use `admin@leadsagri.com` for the administrator and `super.admin@leadsagri.com` for the superadmin. Both the email and role must match. The provisioning command reads a temporary password through a hidden prompt and preserves existing credentials on later runs. Each account must set a new password at first sign-in. Production requires a verification code sent to the account email. See [Production release](deploy/README.md) for deployment settings and checks.
 
 After installing dependencies in both apps, run these commands from the repository root.
 
 ```powershell
 cd backend
-php artisan migrate --seed
+php artisan migrate
+php artisan leads:admins
+php artisan db:seed
 ```
 
 The seed step uses Node and Vue to read the same starter content as the editor. It imports missing modules, dealer records, farmer stories, crop guides and artwork references. It combines the 95 source rows into 46 products and retains the 49 additional crop-specific descriptions and notes. Reseeding leaves archived and permanently removed items out of the live catalog.
@@ -120,11 +122,13 @@ The website loads published content from `GET /api/content`. If the API is unrea
 
 ## Content administration
 
-[Sign in](http://localhost:3000/admin/login) to open the [dashboard](http://localhost:3000/admin). Products, News, Dealers, Inbox and Archive are the five module shortcuts. Use **Browse modules** on a phone or press **Ctrl K** to find a module. The LEADS logo returns to the dashboard. Select your initials to see your profile or sign out. Publish edits before leaving a form.
+[Sign in](http://localhost:3000/admin/login) to open the [dashboard](http://localhost:3000/admin). Products, News, Dealers, Inbox and Archive are the five module shortcuts. Choose a card to open a module. Inside a module, select **Modules** in the top bar to switch or press **Ctrl K** to search. The LEADS logo returns to the dashboard. Select your initials to see your profile or sign out. Publish edits before leaving a form.
 
 ### Real Farmers reels
 
-In [News → Real Farmers reels](http://localhost:3000/admin/news/reels), paste a public Facebook video or Instagram reel URL. Check the cover and its dimensions before choosing **Publish reels**. **Refresh thumbnail** retries an existing link. When no public cover is available, upload an image, choose one from the library or explicitly keep the current image. Laravel stores fetched covers at local media URLs. Previewing a link does not change the public carousel.
+In [News → Real Farmers reels](http://localhost:3000/admin/news/reels), choose **Add reel**, paste a public Facebook video or Instagram reel link and optionally enter a title. No Facebook Page token is needed for manual entries. Check the cover and its dimensions before choosing **Publish reels**. If Facebook or Instagram withholds the cover, upload a portrait image or choose one from the library. **Refresh thumbnail** retries the lookup. For an existing reel, **Keep current image** preserves its cover.
+
+Manual entries are stored separately from the original five stories and the synced Page feed. The carousel shows synced reels first, then newest manual entries, then the original stories. **Discard draft** drops an unpublished entry. **Remove reel** takes effect when published and leaves the source post in place.
 
 ### Automatic Facebook uploads
 
@@ -147,7 +151,7 @@ The [site editor](http://localhost:3000/admin-builder) shows the editable page o
 - Select **+ Link** to add a movable button to the current section. Enter a label and choose a page, record or section, or paste an HTTPS address. You can also drag **+ Link** to a page or section in **Layers**. In the header and footer this adds a shared navigation item. Selecting an unlinked shape lets you link the shape itself.
 - To change a destination, select the link icon beside its screen name or in **Page flow**. You can also drag its connection point onto a page, a section or another screen. When several links share one screen, use the individual rows in the inspector.
 - External links stay in the inspector. Built-in actions such as search submissions have no editable destination. Changing a catalog card link preserves the original record URL. Changes to a shared template apply wherever that template is used.
-- To edit shared navigation or social links, select **Header** or **Footer** in **Layers**, then open **Content**. **Quick find** lists other pages and modules available in the sidebar.
+- To edit shared navigation or social links, select **Header** or **Footer** in **Layers**, then open **Content**. **Quick find** lists other pages and available modules.
 - In **Assets**, choose a size under **New screen** and insert a layer. The canvas adds a screen at that section. Use the device icon under any destination to change its width. Desktop, laptop, tablet and mobile use 1440, 1280, 834 and 390 pixels.
 - A dashed border marks a screen with no link from the current section. Click **+** under it to choose where the link starts. Use **×** to dismiss that screen without deleting the layer. The screen list and device choices last for the editing session. Pages, layers and links are saved with the draft.
 - When creating a page, choose its screen size. Check **Link from** to add a link from the selected section, or **Add to main menu** to make it available throughout the site.
@@ -169,10 +173,33 @@ The media inventory reads file metadata without the image bodies. Display names 
 
 ### Find a module and edit records
 
-- Use the sidebar on wide screens or **Browse modules** on smaller screens. Press **Ctrl+K** or **Cmd+K** anywhere in the workspace to open **Quick find**. Type a name, use the arrow keys and press Enter. Escape closes the search.
-- Use **Jump to** in Banners, Crop solutions, News and Tips to focus a record. The picker follows changes to the order and titles.
+- Choose a card on the dashboard or use **Modules** in the top bar. Press **Ctrl+K** or **Cmd+K** anywhere in the workspace to open **Quick find**. Type a name, use the arrow keys and press Enter. Escape closes the search.
+- Use **Choose a story** in News to work on one article at a time. Use the arrows to change its position, then publish. **Real Farmers reels** opens the video editor.
+- Use **Jump to** in Banners, Crop solutions and Tips to focus a record. The picker follows changes to the order and titles.
 - Navigation and content forms keep up to 30 edits in memory. Use the Undo and Redo buttons beside Publish. Outside a text field, use **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z**. Inside fields, normal text editing shortcuts apply.
 - Publishing a module clears its undo history. Leaving with unpublished changes prompts you to stay or discard them. Only Site Studio has automatic draft recovery. Publish module changes before switching if you want to keep them.
+
+### Activity log
+
+Scroll below the five cards on the [dashboard](http://localhost:3000/admin) to see the latest five events in Philippine time. The first page updates automatically. Older pages stay in place while you read them. Each event shows the current account role, **Admin** or **SuperAdmin**, when the account is known. Admins see their own history. SuperAdmins can switch between **All admins** and **My activity**.
+
+### Live updates
+
+The visible admin tab receives change signals from the Nuxt server without a connection-status badge in the header. Laravel supplies the data after checking the session and permissions. If streaming is unavailable, it checks for changes every three seconds in the background. The app reconnects after a network interruption and checks again when you return to a tab. A toast appears if updates pause or come back online.
+
+Admin notifications appear one at a time at the top center of the screen. Green indicates a successful submission, red a removal, a discarded draft or an error, yellow work in progress, and blue a new inquiry or subscriber. Arrival notifications contain no contact details. Hover over a notification or focus its controls to pause dismissal.
+
+Products, News, Real Farmers reels and Dealers accept incoming published revisions while the form is clean. An unpublished draft stays in place when another administrator publishes. Copy any edits you need before choosing **Load latest version** and confirming the discard. Inbox notes have the same protection. Restored and removed items update the Archive automatically.
+
+Run `php artisan migrate` in `backend` when updating another installation. The history starts with logging enabled. Sign-in attempts, sign-out, publishing, archive changes, draft saves, uploads, backups and Inbox updates are recorded by Laravel. Changes to individual fields, undo, redo and navigation are reported by the browser and can be missed if the browser closes or loses connectivity. These events describe actions without recording keystrokes, passwords, message bodies or internal notes.
+
+### Handling inquiries and subscriptions
+
+The Inbox starts with no message selected. Incoming messages update the list and counters without changing the selection. Due follow-ups come first, then unread inquiries, work in progress and resolved items. Selecting an unread inquiry highlights it and starts work. An unassigned inquiry goes to the current administrator and gets a follow-up for tomorrow in Philippine time unless a date was already selected.
+
+Status-only changes save immediately. If a note, date or assignment is being edited, choose **Save changes** to apply everything together. **Resolved** clears the follow-up. **Unread** returns the inquiry to the unassigned queue. Concurrent edits require reloading the latest version. Contact links open the email or phone app. They do not confirm delivery or close an inquiry.
+
+**Reply by email** opens the configured mail app. Review and send your reply there. **Subscriptions** tracks newsletter signups separately. Search by email and use **Unsubscribe** to record an opt-out after confirmation. This retains the original signup date and removes the address from the active list. Repeated footer submissions do not clear an opt-out. No email or newsletter is sent by these actions.
 
 ### Archive and permissions
 
@@ -182,6 +209,8 @@ Choose **Archive** beside a record, then **Publish**. Until publishing, the live
 | --- | --- | --- |
 | Edit, publish, archive and restore | Yes | Yes |
 | Read the [Inbox](http://localhost:3000/admin/inbox) | Yes | Yes |
+| Update inquiries and record subscriber opt-outs | Yes | Yes |
+| Review other administrators' activity | No | Yes |
 | Create and download encrypted database backups | No | Yes |
 | Permanently delete an archived record after typing `DELETE` | No | Yes |
 
@@ -212,17 +241,25 @@ Verify the contents using an isolated copy of the application. Review restored s
 
 ### Full website
 
-All sections are enabled. The dashboard groups Products, News and Dealers under Content, and Inbox and Archive under Manage. Edit homepage sections, navigation and footer links in the editor’s **Layers** and **Content** panels. Use **Quick find** to open another page or a sidebar module.
+All sections are enabled. The dashboard shows five module cards and the published product, article and dealer counts. Edit homepage sections, navigation and footer links in the editor’s **Layers** and **Content** panels. Use **Quick find** to open another page or another module.
 
 | Module | Edits |
 | --- | --- |
 | [Products](http://localhost:3000/admin/products) | Product names, crops, categories, labels and details. The first occurrence keeps the original URL. Other crops sharing that URL get a crop suffix. |
 | [News](http://localhost:3000/admin/news) | Story cards, images, events, full articles and [Real Farmers reels](http://localhost:3000/admin/news/reels). |
-| [Dealers / Where to Buy](http://localhost:3000/admin/dealers) | Dealer names, locations, addresses, phone numbers and dealer types. |
+| [Dealers / Where to Buy](http://localhost:3000/admin/dealers) | Dealer names, locations, branch pins, addresses, phone numbers and dealer types. |
 | [Inbox](http://localhost:3000/admin/inbox) | Contact inquiries and subscriptions. |
 | [Archive](http://localhost:3000/admin/archive) | Restore products, news articles and dealers. |
 
 The full site includes the catalog and its crop-specific details, hybrid rice varieties, crop guides, tips, news, About, Boss ng Bukid, contact, careers, standalone search, dealer finder, Real Farmers and custom pages. Contact and newsletter submissions are saved to the inbox. Sending newsletters or email notifications requires a separate delivery service.
+
+### Dealer map
+
+In **Dealers**, filter **Map location** by **Branch pin**, **Area only** or **List only**. Select **Edit** and paste a confirmed latitude, longitude pair, or zoom in and click the branch on the map. Drag the marker to refine its position. Choose **Update dealer**, then **Publish dealers**. **Clear pin** removes the coordinates on publication. The API stores both numbers in the dealer record and checks the Philippine map extent.
+
+[Where to Buy](http://localhost:3000/where-to-buy) uses a saved pin first. Without one, the map shows a labelled area for a matching municipality or city and province. An explicit barangay in the address can narrow that area when it matches the bundled points. Entries without a match stay in the list. Google Maps searches use the listed address for these entries. Select a group to zoom in or use the popup arrows to browse dealers sharing a location.
+
+The area lookup in `frontend/app/data/dealer-areas.json` uses Philippine Statistics Authority PSGC names and [ph-psgc 2026-Q2](https://github.com/Tenasia/ph-psgc/tree/2026-Q2) points. See the [sources and license](frontend/public/dealer-map-sources.txt). The directory matches area names locally. Only confirmed branch coordinates belong in the dealer's `lat` and `lng` fields.
 
 #### Activate or restore the full site
 
@@ -292,12 +329,13 @@ MySQL stores published modules in `site_contents`, unique products and crop note
 | Method | Path | Auth |
 | --- | --- | --- |
 | `GET` | `/api/health` | Public. Returns `{ "status": "ok" }`. |
-| `POST` | `/api/login` | Session login for the admin app. |
+| `POST` | `/api/login` | Session login or a restricted first sign-in challenge. |
+| `POST` | `/api/activate` | Complete first sign-in with a new password and the required verification code. |
 | `POST` | `/api/logout` | `auth:sanctum`. Ends the admin session. |
 | `GET` | `/api/user` | `auth:sanctum`. Returns the authenticated user. |
 | `GET` | `/api/content` | Public. Returns published content overrides. |
 | `POST` | `/api/admin/reel-thumbnail` | Admin. Fetches a public reel cover and returns the local URL and dimensions. |
-| `PATCH` | `/api/admin/content/reels` | Admin. Merges handpicked reel fields using the current studio revision. |
+| `PATCH` | `/api/admin/content/reels` | Admin. Publishes original story fields and/or the manual reel list atomically, checking the revision for each changed set. |
 | `GET` | `/api/admin/content` | `auth:sanctum` + admin. Lists modules with revision timestamps. |
 | `PUT` | `/api/admin/content/{key}` | `auth:sanctum` + admin. Publishes one content module. |
 | `PUT` | `/api/admin/content` | Admin. Publishes multiple modules atomically. Both publish endpoints require the current revision of existing modules. A stale revision returns 409. |
@@ -308,7 +346,13 @@ MySQL stores published modules in `site_contents`, unique products and crop note
 | `DELETE` | `/api/admin/archives/{id}` | Superadmin. Requires `{"confirmation":"DELETE"}`. |
 | `GET`, `PUT` | `/api/admin/draft` | Admin. Reads or saves the current editor's private recovery copy. |
 | `POST` | `/api/inquiries`, `/api/subscriptions` | Public. Validated and rate limited. |
-| `GET` | `/api/admin/inbox/{type}` | Admin. Paginated inquiries or subscriptions. |
+| `GET` | `/api/admin/activity` | Admin. Five events per page. Team scope requires superadmin. |
+| `GET` | `/admin/live-events` | Nuxt. Authenticated stream of change signals. |
+| `GET` | `/api/admin/live`, `/api/admin/live/content` | Admin. Revisions, unread count and requested published content. |
+| `POST` | `/api/admin/activity` | Admin. Allowed browser interactions only. |
+| `GET` | `/api/admin/inbox/{type}`, `/api/admin/inbox/summary` | Admin. Filtered inquiries, subscriptions and counts. |
+| `PATCH` | `/api/admin/inbox/inquiries/{id}` | Admin. Versioned status, assignment, note and follow-up date. |
+| `POST` | `/api/admin/inbox/subscriptions/{id}/unsubscribe` | Admin. Confirmed subscriber opt-out. |
 | `GET` | `/api/admin/media` | Full-site admins. Lists names, image URLs, MIME types and upload status. |
 | `POST` | `/api/admin/media` | `auth:sanctum` + admin. Uploads an admin image. |
 | `GET` | `/sanctum/csrf-cookie` | Sets the CSRF cookie used by the Nuxt Sanctum client. |

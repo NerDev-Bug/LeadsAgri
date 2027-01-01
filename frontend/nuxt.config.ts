@@ -9,6 +9,11 @@ const focus = JSON.parse(readFileSync(new URL('../site-focus.json', import.meta.
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: true,
+  routeRules: {
+    ...Object.fromEntries(['/admin', '/admin/**', '/admin-builder', '/admin-builder/**'].map(path => [path, {
+      headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin' },
+    }])),
+  },
   watch: ['../site-focus.json'],
   devtools: { enabled: false },
   hooks: {
@@ -63,6 +68,7 @@ export default defineNuxtConfig({
     port: 3000,
   },
   runtimeConfig: {
+    adminSignal: '',
     public: {
       apiBase,
     },

@@ -94,6 +94,11 @@ class ProductCatalog
                 }
                 $paths[$alias] = $original;
             }
+            $oldRows = array_map(fn ($cell) => $cell ?? '', $product->details ?? []);
+            $changed = $oldRows !== array_map(fn ($cell) => $cell ?? '', $row) || $guide != $product->crop_notes;
+            if ($changed) {
+                AdminActivity::record($user, 'publish', $catalog, $product->exists ? 'Updated product' : 'Added product', $name);
+            }
             $product->crop_notes = $guide;
             $product->fill(['name' => $name, 'name_key' => $key, 'path' => $path, 'details' => $row, 'position' => $i])->save();
         }

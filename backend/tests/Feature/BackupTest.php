@@ -19,7 +19,7 @@ class BackupTest extends TestCase
         $endpoint = '/api/admin/backups';
         $this->getJson($endpoint)->assertUnauthorized();
         $this->postJson($endpoint)->assertUnauthorized();
-        Sanctum::actingAs(User::factory()->create(['is_admin' => true]));
+        Sanctum::actingAs(User::factory()->create(['email' => config('admin.email'), 'is_admin' => true]));
         $this->getJson($endpoint)->assertForbidden();
         $this->postJson($endpoint)->assertForbidden();
         $this->getJson($endpoint.'/leads-20261217-235959-111111111111.zip')->assertForbidden();
@@ -30,7 +30,7 @@ class BackupTest extends TestCase
         $directory = storage_path('framework/testing/backup-'.bin2hex(random_bytes(12)));
         $secret = bin2hex(random_bytes(32));
         config(['backups.directory' => $directory, 'backups.password' => $secret]);
-        $owner = User::factory()->create(['is_admin' => true, 'is_superadmin' => true]);
+        $owner = User::factory()->create(['email' => config('admin.super_email'), 'is_admin' => true, 'is_superadmin' => true]);
         Sanctum::actingAs($owner);
         $endpoint = '/api/admin/backups';
 

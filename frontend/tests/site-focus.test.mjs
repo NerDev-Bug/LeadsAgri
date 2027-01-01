@@ -137,17 +137,17 @@ test('page flow lists only available screens and routes product searches to the 
   assert.ok(await button(page,'Publish').isDisabled())
 })
 
-test('restricted sidebar lists catalog shortcuts and the editor still publishes farmer and About changes', async t => {
+test('restricted dashboard lists the five modules and the editor still publishes farmer and About changes', async t => {
   const saved = allowPublish(t)
   const page = await visit(t, '/admin-builder')
   await page.getByRole('link', {name:'Go to dashboard'}).click()
   await page.getByRole('heading', {name:'Dashboard'}).waitFor()
   assert.doesNotMatch(await page.locator('body').innerText(), hidden)
-  const shortcuts = page.getByRole('navigation', { name: 'Admin modules' }).locator('.content-links a')
-  assert.deepEqual(await hrefs(shortcuts), ['/admin/products', '/admin/news', '/admin/dealers'])
+  const shortcuts = page.getByRole('navigation', { name: 'Admin modules' }).locator('.module-card')
+  assert.deepEqual(await hrefs(shortcuts), ['/admin/products', '/admin/news', '/admin/dealers', '/admin/inbox', '/admin/archive'])
   assert.equal(await page.getByRole('heading', {name:'Homepage', exact:true}).count(), 0)
   assert.equal(await page.getByRole('link', {name:'Colors and text'}).count(), 0)
-  assert.equal(await page.locator('.desk-bar img').count(), 0)
+  assert.equal(await page.locator('.module-rail').count(), 0)
   await open(page, '/admin-builder?view=home&section=farmers')
   const stories = page.locator('.inspector .wb-fields details')
   await stories.first().locator('summary').click()

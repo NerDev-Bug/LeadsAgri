@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ContentArchive;
 use App\Models\SiteContent;
+use App\Support\AdminActivity;
 use App\Support\ContentHistory;
 use App\Support\FacebookReels;
+use App\Support\ManualReels;
 use App\Support\ProductCatalog;
 use App\Support\SiteFocus;
 use Illuminate\Http\Request;
@@ -23,9 +25,47 @@ class ContentController extends Controller
         return config('site.enabled') ? array_intersect(self::KEYS, config('site.modules')) : self::KEYS;
     }
 
-    private function records()
+    // Compare small, committed revision numbers. Never send the full catalog
+    // or customer records as part of a routine synchronization check.
+    public function live(Request $request)
     {
-        $keys = collect($this->keys());
+        $keys = $this->keys();
+        $stored = SiteContent::pluck('revision', 'key');
+        $revisions = [];
+        foreach ($keys as $key) {
+            $revisions[$key] = $stored[SiteFocus::storageKey($key)] ?? $stored[$key] ?? null;
+        }
+        $revisions['manualReels'] = $stored[ManualReels::KEY] ?? null;
+        $revisions['facebookReels'] = $stored[FacebookReels::KEY] ?? null;
+        $user = $request->user();
+        $activity = DB::table('admin_activities');
+        $archives = ContentArchive::whereIn('module', array_map(SiteFocus::storageKey(...), $keys))
+            ->selectRaw('count(*) as total, max(id) as latest')->first();
+        $state = [
+            'revisions' => array_filter($revisions, fn ($value) => $value !== null),
+            'archive' => $archives->total.'-'.$archives->latest,
+            'activity' => (clone $activity)->when(! $user->is_superadmin, fn ($q) => $q->where('user_id', $user->id))->max('id') ?? 0,
+        ];
+        $state['tools'] = (clone $activity)->where('category', 'tools')->max('id') ?? 0;
+        if (! config('site.enabled')) {
+            // Assignment and note changes can leave all status counts unchanged.
+            $state['arrivals'] = [
+                'inquiries' => (int) DB::table('inquiries')->max('id'),
+                'subscriptions' => (int) DB::table('subscriptions')->max('id'),
+            ];
+            $state['inbox'] = implode('-', [
+                ...array_values($state['arrivals']),
+                $activity->where('category', 'inbox')->max('id'), now('Asia/Manila')->toDateString(),
+            ]);
+            $state['unread'] = DB::table('inquiries')->where('status', 'unread')->count();
+        }
+
+        return response()->json($state);
+    }
+
+    private function records(?array $only = null)
+    {
+        $keys = collect($only ?? $this->keys());
         $records = SiteContent::whereIn('key', $keys->merge($keys->map(SiteFocus::storageKey(...))))
             ->get()->keyBy('key');
 
@@ -55,11 +95,28 @@ class ContentController extends Controller
 
     public function publicIndex()
     {
-        $records = $this->records();
+        return $this->visibleData($this->keys());
+    }
+
+    public function updates(Request $request)
+    {
+        $input = $request->validate(['keys' => 'required|array|max:12', 'keys.*' => 'string']);
+
+        return $this->visibleData(array_intersect($input['keys'], [...$this->keys(), 'facebookReels', 'manualReels']));
+    }
+
+    private function visibleData(array $keys)
+    {
+        $records = $this->records(array_intersect($keys, $this->keys()));
         $data = $records->pluck('value', 'key');
         $data['_revisions'] = $records->pluck('revision', 'key');
-        if ($reels = FacebookReels::published()) {
-            $data['facebookReels'] = $reels;
+        if (in_array('facebookReels', $keys, true) && ($feed = SiteContent::where('key', FacebookReels::KEY)->first())) {
+            $data['facebookReels'] = FacebookReels::published($feed);
+            $data['_revisions']->put('facebookReels', $feed->revision);
+        }
+        if (in_array('manualReels', $keys, true) && ($manual = ManualReels::published())) {
+            $data['manualReels'] = $manual['items'];
+            $data['_revisions']->put('manualReels', $manual['revision']);
         }
         $products = $records->firstWhere('key', 'products');
         if (isset($products['cropNotes'])) {
@@ -118,19 +175,31 @@ class ContentController extends Controller
         }
         $data = $request->validate([
             'revision' => 'sometimes|integer',
-            'fields' => 'required|array:'.implode(',', array_keys($rules)),
+            'fields' => [$request->has('manualReels') ? 'sometimes' : 'required', 'array:'.implode(',', array_keys($rules))],
             ...collect($rules)->mapWithKeys(fn ($rule, $key) => ['fields.'.$key => $rule])->all(),
+            ...ManualReels::rules($request->has('manualReels')),
         ]);
 
-        // Merge into the stored record, never a client copy of unrelated pages.
-        // The normal publish transaction checks the revision again under lock.
-        $record = $this->records()->firstWhere('key', 'studio');
-        $value = $record['value'] ?? [];
-        $value['pages']['home']['fields'] = array_replace($value['pages']['home']['fields'] ?? [], $data['fields']);
+        // A single publish can edit both the original slots and the manual list.
+        // A conflict in either must roll back both, including their activity entries.
+        return DB::transaction(function () use ($request, $data) {
+            $result = [];
+            if (! empty($data['fields'])) {
+                $record = $this->records()->firstWhere('key', 'studio');
+                $value = $record['value'] ?? [];
+                $value['pages']['home']['fields'] = array_replace($value['pages']['home']['fields'] ?? [], $data['fields']);
+                $result = $this->publish($request, ['studio' => [
+                    'value' => $value, 'revision' => $data['revision'] ?? 0,
+                ]])->first();
+            }
+            if (isset($data['manualReels'])) {
+                $result['manualReels'] = ManualReels::publish(
+                    $data['manualReels'], $data['manualRevision'], $request->user()->id
+                );
+            }
 
-        return $this->publish($request, ['studio' => [
-            'value' => $value, 'revision' => $data['revision'] ?? 0,
-        ]])->first();
+            return $result;
+        }, 3);
     }
 
     private function publish(Request $request, array $entries)
@@ -146,7 +215,14 @@ class ContentController extends Controller
                     'notes' => 'sometimes|array|list', 'notes.*' => 'array|list', 'notes.*.*' => 'array|list|size:7',
                     'notes.*.*.*' => 'nullable|string',
                 ],
-                'dealers' => ['value' => 'present|array|list', 'value.*.name' => 'required|string', 'value.*.id' => 'required|string|distinct:strict'],
+                'dealers' => [
+                    'value' => 'present|array|list',
+                    'value.*.name' => 'required|string',
+                    'value.*.id' => 'required|string|distinct:strict',
+                    // Optional branch coordinates within the Philippine map extent.
+                    'value.*.lat' => 'nullable|required_with:value.*.lng|numeric|between:4,22',
+                    'value.*.lng' => 'nullable|required_with:value.*.lat|numeric|between:114,127',
+                ],
                 'tips', 'crops' => ['value' => 'present|array|list', 'value.*.to' => 'required|string|distinct', 'value.*.title' => 'required|string'],
                 'news' => ['value.cards' => 'present|array|list', 'value.cards.*.to' => ['required', 'distinct', 'regex:~^/news/[\w-]+$~D'],
                     'value.articles' => 'present|array|list', 'value.articles.*.to' => 'required|string|distinct'],
@@ -174,8 +250,11 @@ class ContentController extends Controller
             $changes = [];
             foreach ($entries as $key => $entry) {
                 $scope = SiteFocus::storageKey($key);
-                $module = $modules->get($scope) ?? new SiteContent(['key' => $scope]);
                 $source = $modules->get($scope) ?? $modules->get($key);
+                $module = $modules->get($scope) ?? new SiteContent(['key' => $scope]);
+                if (! $module->exists && $source) {
+                    $module->revision = $source->revision;
+                }
                 if ($source && ($entry['revision'] ?? null) !== $source->revision) {
                     abort(409, 'This content has changed. Reload before publishing.');
                 }
@@ -196,11 +275,14 @@ class ContentController extends Controller
                 } else {
                     $old = $source ? SiteFocus::visible($key, $source->value, ! $module->exists) : [];
                     $history->capture($key, $old, $value);
+                    AdminActivity::changedRecords($user, $key, $old, $value);
                 }
                 $changes[] = [$module, $value];
             }
             foreach ($changes as [$module, $value]) {
                 $history->save($module, $value);
+                $area = $request->is('api/admin/content/reels') ? 'reels' : $module->key;
+                AdminActivity::record($user, 'publish', $area, 'Published changes', 'Revision '.$module->revision);
             }
 
             return $this->records()->whereIn('key', array_keys($entries))->values();
@@ -233,6 +315,8 @@ class ContentController extends Controller
             $entry = ContentArchive::whereIn('module', array_map(SiteFocus::storageKey(...), $this->keys()))
                 ->lockForUpdate()->findOrFail($id);
             (new ContentHistory($modules, $request->user()->id))->resolve($entry, $permanent);
+            $action = $permanent ? 'Permanently deleted ' : 'Restored ';
+            AdminActivity::record($request->user()->id, 'archive', $entry->module, $action.strtolower($entry->kind), $entry->label);
         }, 3);
 
         return response()->noContent();

@@ -9,7 +9,7 @@ const props = defineProps<{
 const page = computed(() => studio.pages[props.pageKey])
 
 useHead({
-  title: computed(() => `${page.value?.title || 'LEADS Agri'} | LEADS Agri`),
+  title: computed(() => page.value?.title || ''),
 })
 </script>
 

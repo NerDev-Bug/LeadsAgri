@@ -6,7 +6,7 @@ import {
   contactHero,
 } from '~/data/contact-page'
 
-useHead({ title: 'Contact Us | LEADS Agri' })
+useHead({ title: 'Contact Us' })
 
 const wrap = 'mx-auto w-[min(1120px,calc(100%-3rem))] max-[640px]:w-[min(1120px,calc(100%-1.75rem))]'
 </script>

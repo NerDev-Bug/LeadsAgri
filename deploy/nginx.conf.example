@@ -1,0 +1,35 @@
+# Replace the hostname, certificate paths, release path and PHP-FPM socket.
+server {
+    listen 80;
+    server_name leadsagri.example;
+    return 301 https://leadsagri.example$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name leadsagri.example;
+    ssl_certificate /etc/letsencrypt/live/leadsagri.example/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/leadsagri.example/privkey.pem;
+    client_max_body_size 10m;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options SAMEORIGIN always;
+
+    location ~ ^/(api(?:/|$)|sanctum/csrf-cookie$|up$) {
+        root /srv/leadsagri/current/backend/public;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $realpath_root/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param HTTPS on;
+        fastcgi_param HTTP_AUTHORIZATION $http_authorization;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location ~ /\.(?!well-known/) { deny all; }
+    location / {
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_pass http://127.0.0.1:3000;
+    }
+}

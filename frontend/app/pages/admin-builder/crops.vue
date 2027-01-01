@@ -7,7 +7,7 @@ definePageMeta({
   middleware: 'admin',
 })
 
-useHead({ title: 'Crop Solutions | LEADS Agri Content Studio' })
+useHead({ title: 'Crop Solutions' })
 
 const { save, saving } = useAdminContent()
 

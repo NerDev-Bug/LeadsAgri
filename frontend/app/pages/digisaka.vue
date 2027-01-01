@@ -9,7 +9,7 @@ import {
   digisakaSearch,
 } from '~/data/digisaka-page'
 
-useHead({ title: 'Digisaka | LEADS Agri' })
+useHead({ title: 'Digisaka' })
 
 const active = ref(0)
 const query = ref('')

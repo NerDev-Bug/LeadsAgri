@@ -1,17 +1,33 @@
 <script setup lang="ts">
-const { toasts, dismiss } = useAdminToast()
+const { toasts, clear } = useAdminToast()
+const current = computed(() => toasts.value[0])
+const paused = ref(false)
+
+// Keep one stable slot across admin routes. A queued message starts its own
+// timer only when it becomes visible.
+watch(() => !!current.value, (showing, _, cleanup) => {
+  if (!showing) return
+  function visibility() {
+    paused.value = document.hidden || !!document.querySelector('dialog[open], .admin-modal-backdrop')
+  }
+  visibility()
+  document.addEventListener('visibilitychange', visibility)
+  const dialogs = new MutationObserver(visibility)
+  dialogs.observe(document.body, { attributes: true, attributeFilter: ['open'], childList: true, subtree: true })
+  cleanup(() => {
+    document.removeEventListener('visibilitychange', visibility)
+    dialogs.disconnect()
+  })
+}, { immediate: true })
+onBeforeUnmount(clear)
 </script>
 
 <template>
-  <div class="admin-toast-stack" aria-live="polite">
-    <div v-for="toast in toasts" :key="toast.id" class="admin-toast" :class="toast.tone">
-      <span class="admin-toast-icon">
-        <AdminIcon :name="toast.tone === 'error' ? 'alert' : toast.tone === 'info' ? 'bulb' : 'check'" :size="17" />
-      </span>
-      <span class="admin-toast-message">{{ toast.message }}</span>
-      <button class="admin-toast-close" type="button" aria-label="Dismiss message" @click="dismiss(toast.id)">
-        <AdminIcon name="close" :size="14" />
-      </button>
+  <Teleport to="body">
+    <div v-show="!paused" class="admin-toast-stack" role="region" aria-label="Notifications">
+      <Transition name="notice" mode="out-in" appear>
+        <AdminToastNotice v-if="current" :key="current.id" :toast="current" :paused="paused" />
+      </Transition>
     </div>
-  </div>
+  </Teleport>
 </template>

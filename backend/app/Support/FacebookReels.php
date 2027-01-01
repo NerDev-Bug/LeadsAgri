@@ -78,14 +78,18 @@ class FacebookReels
             throw new RuntimeException('Empty Facebook response. Keeping the previous feed.');
         }
         $record->value = collect($feed)->sortByDesc('published')->values()->all();
-        $record->save();
+        if ($record->isDirty('value')) {
+            $record->revision = ($record->revision ?? 0) + 1;
+            $record->save();
+            AdminLive::signal();
+        }
 
         return count($feed);
     }
 
-    public static function published(): array
+    public static function published(?SiteContent $record): array
     {
-        $feed = SiteContent::where('key', self::KEY)->first()?->value ?? [];
+        $feed = $record?->value ?? [];
 
         return array_map(fn ($reel) => [
             'href' => $reel['href'], 'title' => $reel['title'],

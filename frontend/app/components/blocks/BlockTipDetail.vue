@@ -14,7 +14,7 @@ if (!tip) {
   throw createError({ statusCode: 404, statusMessage: 'Tip not found' })
 }
 
-useHead({ title: computed(() => `${tip.title} | LEADS Agri`) })
+useHead({ title: computed(() => tip.title) })
 
 const query = ref('')
 const related = computed(() => {

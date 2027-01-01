@@ -172,7 +172,7 @@ test('phone quick find handles keyboard navigation, layout placement and layer e
   }
 })
 
-test('profile opens from the editor, preview and module menu, and returns keyboard focus', async t => {
+test('profile opens from the editor, preview and dashboard, and returns keyboard focus', async t => {
   const {page} = await editor(t, 1366, 840)
   const trigger = button(page, 'Open profile')
   const profile = page.getByRole('dialog', {name: 'My profile'})
@@ -190,8 +190,8 @@ test('profile opens from the editor, preview and module menu, and returns keyboa
     await page.setViewportSize({width,height:810})
     assert.ok(await page.locator('.wb-top').evaluate(el => el.scrollWidth <= el.clientWidth))
     await page.getByRole('link', {name:'Go to dashboard'}).click()
-    await button(page, 'Browse modules').click()
-    await button(page, 'View profile').click()
+    await page.locator('.overview').waitFor()
+    await button(page, 'Open profile').click()
     await button(profile, 'Sign out').waitFor()
     const rect = await profile.boundingBox()
     assert.ok(rect.x >= 0 && rect.x + rect.width <= width)
@@ -211,7 +211,7 @@ test('cancelling sign-out from a module profile preserves both the session and u
   await page.goto(baseURL + '/admin-builder/hero')
   const title = page.getByLabel('Title', {exact:true}).first()
   await title.fill('Still editing')
-  await button(page, 'View profile').click()
+  await button(page, 'Open profile').click()
   const prompt = page.waitForEvent('dialog', {timeout:4000}).then(async dialog => {
     await dialog.dismiss()
     return dialog.message()

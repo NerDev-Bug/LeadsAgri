@@ -33,7 +33,21 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'must_change_password',
     ];
+
+    public function matchesAdminRole(): bool
+    {
+        $address = config($this->is_superadmin ? 'admin.super_email' : 'admin.email');
+
+        return $this->is_admin && $address && strtolower($this->email) === $address
+            && config('admin.email') !== config('admin.super_email');
+    }
+
+    public function canAccessAdmin(): bool
+    {
+        return $this->matchesAdminRole() && ! $this->must_change_password;
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -47,6 +61,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'is_superadmin' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 }

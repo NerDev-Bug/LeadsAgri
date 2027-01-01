@@ -7,7 +7,7 @@ import {
   newsStoriesIntro,
 } from '~/data/news-page'
 
-useHead({ title: 'News & Updates | LEADS Agri' })
+useHead({ title: 'News & Updates' })
 
 const wrap = 'mx-auto w-[min(1120px,calc(100%-3rem))] max-[640px]:w-[min(1120px,calc(100%-1.75rem))]'
 const heading = 'm-0 font-extrabold tracking-[-0.02em] text-[#0d5a34]'

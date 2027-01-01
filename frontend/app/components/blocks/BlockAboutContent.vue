@@ -11,7 +11,7 @@ const page = studio.pages.about
 
 <template>
   <section>
-    <img v-if="page.image" class="w-full rounded-[18px]" :src="page.image" alt="LEADS Agri farmers in the field">
+    <img v-if="page.image" class="w-full rounded-[18px]" :src="page.image" alt="Leads Agri farmers in the field">
     <article v-for="block in page.blocks" :key="block.title">
       <h2>{{ block.title }}</h2>
       <p>{{ block.body }}</p>

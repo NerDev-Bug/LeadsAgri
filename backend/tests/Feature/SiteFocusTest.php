@@ -17,7 +17,7 @@ class SiteFocusTest extends TestCase
     {
         parent::setUp();
         config(['site.enabled' => true]);
-        Sanctum::actingAs(User::factory()->create(['is_admin' => true]));
+        Sanctum::actingAs(User::factory()->create(['email' => config('admin.email'), 'is_admin' => true]));
     }
 
     public function test_both_indexes_hide_unrelated_saved_content_and_direct_writes_are_blocked(): void

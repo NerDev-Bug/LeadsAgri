@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const props = withDefaults(defineProps<{
   dirty: boolean
+  pending?: boolean
   dirtyLabel?: string
   saving: boolean
   disabled?: boolean
@@ -16,16 +17,26 @@ defineEmits<{
   save: []
 }>()
 
+const { waiting, busy, discard } = useAdminLive()
+const activity = useAdminActivity()
+const { push } = useAdminToast()
+function loadLatest() {
+  if (busy.value || !window.confirm('Discard your unpublished changes and load the latest published version?')) return
+  activity.record('discard')
+  discard()
+  push('Draft discarded. The latest version is open.', 'danger')
+}
 const status = computed(() => {
   if (props.saving) return 'Publishing changes…'
-  if (props.dirty) return props.dirtyLabel || 'You have unsaved changes'
+  if (waiting.value) return 'A newer version is available. Your edits are still here.'
+  if (props.dirty) return props.dirtyLabel || 'Unpublished changes'
   if (props.savedAt) return `Published ${props.savedAt}`
   return 'Everything is up to date'
 })
 </script>
 
 <template>
-  <div class="admin-savebar">
+  <div class="admin-savebar" :class="{ idle: !saving && !dirty && !history?.canRedo }">
     <div class="admin-save-state" role="status">
       <span class="admin-dot" :class="saving ? 'dirty' : dirty ? 'dirty' : 'saved'" />
       <span>{{ status }}</span>
@@ -40,9 +51,12 @@ const status = computed(() => {
         </button>
       </div>
       <slot name="secondary" />
-      <button class="admin-btn admin-btn-primary" type="button" :disabled="saving || disabled" @click="$emit('save')">
+      <button v-if="waiting && !saving" class="admin-btn admin-btn-danger" type="button" :disabled="busy" @click="loadLatest">
+        Load latest version
+      </button>
+      <button v-else class="admin-btn admin-btn-primary" type="button" :aria-busy="saving || pending" :disabled="saving || disabled" @click="$emit('save')">
         <AdminIcon :name="saving ? 'refresh' : 'save'" :size="15" :class="saving ? 'admin-spin' : ''" />
-        {{ saving ? 'Saving…' : label }}
+        {{ saving ? 'Publishing…' : label }}
       </button>
     </div>
   </div>

@@ -1,5 +1,11 @@
 <script lang="ts">
 const icons: Record<string, string> = {
+  inbox: '<path d="M3 13 6 4h12l3 9v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 13h5l2 3h4l2-3h5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/>',
+  complete: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5 5.5-6"/>',
+  phone: '<path d="m5 3 4 1 1 5-2 1.5a15 15 0 0 0 5.5 5.5l1.5-2 5 1 1 4-2 2C10 21 3 14 3 5Z"/>',
+  reply: '<path d="m9 5-6 6 6 6v-4c6 0 9 1 12 6 0-8-4-11-12-11Z"/>',
   flow: '<rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 12h4m4-7h-2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
   component: '<path d="m12 2 4 4-4 4-4-4Zm6 6 4 4-4 4-4-4Zm-12 0 4 4-4 4-4-4Zm6 6 4 4-4 4-4-4Z"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',

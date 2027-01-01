@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useHead({ title: 'Backups | LEADS Agri Admin' })
+useHead({ title: 'Backups' })
 
 interface Backup {
   name: string
@@ -15,19 +15,24 @@ const files = ref<Backup[]>([])
 const error = ref('')
 const endpoint = '/api/admin/backups'
 
-async function load() {
-  pending.value = 'list'
-  error.value = ''
+async function load(background = false) {
+  if (!background) pending.value = 'list'
   try {
-    files.value = await client<Backup[]>(endpoint)
+    const list = await client<Backup[]>(endpoint, { query: { sync: background ? 1 : undefined }, timeout: 10000 })
+    if (background && pending.value) return false
+    files.value = list
+    error.value = ''
+    return true
   }
   catch {
-    error.value = 'Could not load backups. Refresh to try again.'
+    if (!background) error.value = 'Could not load backups. Refresh to try again.'
+    return false
   }
   finally {
-    pending.value = ''
+    if (!background) pending.value = ''
   }
 }
+useLiveRefresh('tools', () => !!pending.value, () => load(true))
 
 async function create() {
   if (pending.value) return
@@ -71,13 +76,13 @@ async function download(file: Backup) {
   }
 }
 
-onMounted(load)
+onMounted(() => load())
 </script>
 
 <template>
   <AdminModuleShell title="Backups" description="Save an encrypted copy of the entire database, including the archive, images, accounts and inbox.">
     <template #actions>
-      <button class="admin-btn admin-btn-primary" :disabled="!!pending" @click="create">
+      <button class="admin-btn admin-btn-primary" :aria-busy="pending === 'create'" :disabled="!!pending" @click="create">
         <AdminIcon name="database" :size="16" /> {{ pending === 'create' ? 'Creating backup…' : 'Create backup' }}
       </button>
     </template>
@@ -87,7 +92,7 @@ onMounted(load)
           <h2>Saved backups</h2>
           <p>Download a copy to a separate device. Keep the ZIP password from the server configuration in a safe place.</p>
         </div>
-        <button class="admin-btn admin-btn-ghost admin-btn-sm" :disabled="!!pending" @click="load">
+        <button v-if="error" class="admin-btn admin-btn-ghost admin-btn-sm" :disabled="!!pending" @click="load()">
           <AdminIcon name="refresh" :size="15" /> Refresh
         </button>
       </header>

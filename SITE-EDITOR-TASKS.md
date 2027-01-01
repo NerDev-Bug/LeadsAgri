@@ -2,16 +2,39 @@
 
 ## Content administration and Real Farmers
 
+- [x] Replace the admin sidebar with five dashboard cards.
+  - [x] Use the same cards in the Modules dialog on record screens. Keep the profile, website link and Quick find in the header.
+  - [x] Check the navigation and card layout in Chromium at 320, 390, 768 and 1366 pixels. Run the production build and Vue typecheck.
 - [x] Trace sign-in, module links, archive permissions and homepage data.
   - [x] Confirm the five existing stories use Facebook `/share/r/` links.
 - [x] Separate the content dashboard from the site builder.
   - [x] Open `/admin` after sign-in. Keep Products, News, Dealers, Inbox and Archive in the menu, search and dashboard.
   - [x] Move the protected editor and its tools to `/admin-builder`. Preserve existing drafts, role checks and published content.
 - [x] Put Real Farmers reels under News.
+  - [x] Add and remove manual entries without Page credentials. Keep original stories and the synced feed separate.
+  - [x] Verify manual cover upload, publication, homepage display and removal using an isolated database.
   - [x] Edit video links and titles, preview the cover and publish only the reel fields.
   - [x] Retrieve the best available public cover, store it locally and show its actual resolution.
   - [x] Handle missing covers, manual images, rapid edits and stale revisions.
 - [x] Connect public news cards, dealer records and contact inquiries to the admin data.
+  - [x] Start unread inquiries on explicit interaction, schedule follow-ups and protect concurrent edits.
+  - [x] Require the configured admin email and role, first-use password replacement and production email verification.
+  - [x] Add a production configuration check and release guide.
+  - [ ] Verify the real HTTPS domain, production database, SMTP delivery and both administrator activations on the deployment host.
+- [x] Anchor the profile menu below the avatar. Keep account details and sign-out together.
+- [x] Simplify all five module screens. Keep one Add action per record type and one selected story in News. Show mobile dealer actions without horizontal scrolling.
+- [x] Show five activity entries at a time below the dashboard modules.
+  - [x] Record server actions separately from browser edits. Restrict team history to superadmins.
+  - [x] Provide activity filters, refresh and navigation to older entries.
+- [x] Add Inbox handling for customers and subscribers.
+  - [x] Place the selected inquiry beside the list on desktop and open its details separately on mobile.
+  - [x] Show the unread count, search inquiries, assign follow-ups and save staff-only notes.
+  - [x] Provide reply and call links. Track original signup dates and confirmed newsletter opt-outs.
+- [x] Correct the dealer map and retain the original green house icon.
+  - [x] Remove generated offsets, match places by province and municipality, and label area markers. The initial directory has 857 area matches including 114 barangay matches. The remaining 11 entries stay in the list.
+  - [x] Use branch IDs and group overlapping locations. Support mouse wheel zoom in Map View or after clicking the compact map. Release page scrolling on Escape or pointer exit.
+  - [x] Add branch pin editing, coordinate validation and location filters in Dealers. See the [dealer map guide](README.md#dealer-map).
+  - [ ] Supply confirmed branch coordinates as they become available. The original 868 records did not include them.
 - [x] Bundle the five Facebook covers returned for the supplied share links. Each JPEG measured 1076 × 1920.
 - [x] Add a Laravel job for [Facebook Page reels](https://developers.facebook.com/docs/video-api/guides/reels-publishing/), newest first, with local covers and a separate feed.
   - [x] Verify the 15-minute Laravel schedule and its credential check. Exercise pagination, a new upload, duplicate IDs, media reuse and a Page API error with simulated responses.

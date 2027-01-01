@@ -1,4 +1,4 @@
-import { farmerVideos } from '~/data/content'
+import { farmerVideos, type FarmerReel } from '~/data/content'
 import { errorMessage } from '~/utils/errors'
 
 type Result = { url: string, width: number, height: number }
@@ -6,11 +6,12 @@ type Status = { loading?: boolean, error?: string, message?: string }
 const coversKey: InjectionKey<ReturnType<typeof provideReelThumbnails>> = Symbol('reel covers')
 
 // Keep lookups with the form so switching inspector panels cannot lose a result.
-export function provideReelThumbnails(fields: () => Record<string, string>) {
+export function provideReelThumbnails(fields: () => Record<string, string>, videos: () => FarmerReel[] = () => farmerVideos) {
   const client = useSanctumClient()
   const status = reactive<Record<string, Status>>({})
   const refresh = reactive<Record<string, number>>({})
-  for (const video of farmerVideos) {
+  const uploads = reactive(new Set<string>())
+  function observe(video: FarmerReel) {
     const key = video.imageKey
     const link = () => fields()[key + 'Url']?.trim() || video.href
     const original = link()
@@ -28,6 +29,7 @@ export function provideReelThumbnails(fields: () => Record<string, string>) {
       status[key] = { loading: true }
       const timer = setTimeout(async () => {
         const current = () => status[key]?.loading && !controller.signal.aborted && url === link() && fields()[key] === before
+        if (!current()) return
         try {
           const result = await client<Result>('/api/admin/reel-thumbnail', {
             method: 'POST', body: { url }, signal: controller.signal, timeout: 28000,
@@ -52,10 +54,44 @@ export function provideReelThumbnails(fields: () => Record<string, string>) {
     })
   }
 
+  // One scope per reel. Reordering preserves pending covers, removing cancels them.
+  const observers = new Map<string, ReturnType<typeof effectScope>>()
+  watch(videos, list => {
+    const keys = new Set(list.map(video => video.imageKey))
+    for (const [key, scope] of observers) {
+      if (keys.has(key)) continue
+      scope.stop()
+      observers.delete(key)
+      uploads.delete(key)
+      delete status[key]
+      delete refresh[key]
+    }
+    for (const video of list) {
+      if (observers.has(video.imageKey)) continue
+      const scope = effectScope(true)
+      observers.set(video.imageKey, scope)
+      scope.run(() => observe(video))
+    }
+  }, { immediate: true })
+  onScopeDispose(() => observers.forEach(scope => scope.stop()))
+
   const covers = {
     status,
-    pending: computed(() => Object.values(status).some(item => item.loading)),
-    failed: computed(() => farmerVideos.findIndex(video => status[video.imageKey]?.error)),
+    resetObservers() {
+      for (const [key, scope] of observers) {
+        scope.stop()
+        delete status[key]
+        delete refresh[key]
+      }
+      observers.clear()
+    },
+    uploading: computed(() => uploads.size > 0),
+    pending: computed(() => uploads.size > 0 || Object.values(status).some(item => item.loading)),
+    failed: computed(() => videos().findIndex(video => status[video.imageKey]?.error)),
+    uploadingImage(key: string, busy: boolean) {
+      if (busy) uploads.add(key)
+      else uploads.delete(key)
+    },
     retry(key: string) { refresh[key] = (refresh[key] || 0) + 1 },
     keep(key: string) { delete status[key] },
   }

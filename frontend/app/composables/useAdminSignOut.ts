@@ -6,8 +6,9 @@ export const moduleEditsKey: InjectionKey<{ dirty: boolean, saving: boolean }> =
 // because Sanctum ends the session before navigating to the login screen.
 export function useAdminSignOut(editor?: Pick<Editor, 'saving' | 'dirty' | 'savedInTab' | 'flushDraft'>) {
   const edits = inject(moduleEditsKey, null)
+  const activity = useAdminActivity()
   const { logout } = useSanctumAuth()
-  const { push } = useAdminToast()
+  const { push, clear } = useAdminToast()
   const signingOut = ref(false)
   async function signOut() {
     if (signingOut.value) return
@@ -22,7 +23,10 @@ export function useAdminSignOut(editor?: Pick<Editor, 'saving' | 'dirty' | 'save
     signingOut.value = true
     try {
       if (editor) await editor.flushDraft()
+      await activity.flush()
       await logout()
+      clear()
+      push('Signed out successfully.')
     } catch {
       push('Could not sign out. Try again.', 'error')
     } finally {

@@ -5,11 +5,13 @@ export default defineNuxtPlugin(async () => {
   const config = useRuntimeConfig()
   const revisions = useState<Record<string, number>>('content-revisions', () => ({}))
   try {
-    // Publishing can finish between rendering an artboard and hydrating it.
-    // Hydrate from that exact public revision before accepting the editor draft.
+    // Hydrate admin and preview from the same public revision used for SSR.
+    // The admin live feed checks for newer revisions as soon as it mounts.
     const preview = useStudioPreview()
-    const initial = preview ? useState<Record<string, unknown> | null>('artboard-content', () => null) : null
-    const data = initial?.value ?? await $fetch<Record<string, unknown>>(config.public.apiBase + '/api/content', {
+    const initial = preview || isAdminRoute(useRoute().path)
+      ? useState<Record<string, unknown> | null>(preview ? 'artboard-content' : 'admin-initial-content', () => null)
+      : null
+    const data = toRaw(initial?.value) ?? await $fetch<Record<string, unknown>>(config.public.apiBase + '/api/content', {
       timeout: 8000, retry: 0,
     })
     if (!data || Array.isArray(data)) throw new Error('Missing site data')

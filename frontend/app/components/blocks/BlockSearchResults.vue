@@ -32,7 +32,7 @@ function submit() {
   navigateTo({ path: '/search', query: { q: query.value } })
 }
 
-useHead({ title: computed(() => `${page.title} | LEADS Agri`) })
+useHead({ title: computed(() => page.title) })
 </script>
 
 <template>

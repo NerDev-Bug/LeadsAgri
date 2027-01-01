@@ -1,83 +1,117 @@
 <script setup lang="ts">
-import type { AdminUser } from '~/types/admin'
-
-const emit = defineEmits<{ logout: [], profile: [] }>()
-const { user } = useSanctumAuth<AdminUser>()
-const { navigation } = useAdminModules()
+defineProps<{ compact?: boolean, unread?: number }>()
+const emit = defineEmits<{ choose: [] }>()
+const { destinations, activeModule } = useAdminModules()
 const route = useRoute()
-function active(to: string) {
-  const path = route.path.replace(/\/$/, '')
-  return path === to || (to === '/admin/news' && path.startsWith('/admin/news/'))
-}
-const sidebar = ref(true)
-const dialog = useTemplateRef<HTMLDialogElement>('dialog')
-onMounted(() => {
-  const wide = window.matchMedia('(min-width: 1250px)')
-  function update() {
-    if (wide.matches) dialog.value?.close()
-    sidebar.value = wide.matches
-  }
-  update()
-  wide.addEventListener('change', update)
-  onUnmounted(() => wide.removeEventListener('change', update))
-})
-defineExpose({ open: () => { if (!sidebar.value) dialog.value?.showModal() } })
+const path = computed(() => route.path.replace(/\/$/, ''))
+const menuId = useId()
 </script>
 
 <template>
-  <component :is="sidebar ? 'div' : 'dialog'" :ref="sidebar ? undefined : 'dialog'"
-    :class="sidebar ? 'module-rail' : 'module-dialog'" :aria-label="sidebar ? undefined : 'Module shortcuts'"
-    @click.self="dialog?.close()">
-    <div class="module-menu" role="navigation" aria-label="Admin modules">
-      <div class="profile">
-        <button class="view-account" type="button" aria-label="View profile" aria-haspopup="dialog" @click="dialog?.close(); emit('profile')">
-          <span class="team"><AdminIcon name="sprout" :size="18" /></span>
-          <span class="identity">{{ user?.name }}<small>{{ user?.is_superadmin ? 'Superadmin' : 'Administrator' }}</small></span>
-          <AdminIcon name="chevronRight" :size="14" />
-        </button>
-        <button v-if="!sidebar" class="close-modules" autofocus aria-label="Close modules" @click="dialog?.close()"><AdminIcon name="close" :size="18" /></button>
-      </div>
-      <div class="scroll-links">
-        <div v-for="group in navigation" :key="group.title" class="group" :class="{ 'content-links': group.title === 'Content' }">
-          <h2>{{ group.title }}</h2>
-          <NuxtLink prefetch-on="interaction" v-for="item in group.items" :key="item.to" :to="item.to"
-            :class="{ chosen: active(item.to) }" :aria-current-value="active(item.to) ? 'page' : 'false'" @click="dialog?.close()">
-            <AdminIcon :name="item.icon" :size="16" />{{ item.title }}
-          </NuxtLink>
-        </div>
-      </div>
-      <div v-if="!sidebar" class="account">
-        <NuxtLink to="/" target="_blank" rel="noopener" @click="dialog?.close()"><AdminIcon name="external" :size="15" />View website</NuxtLink>
-        <button @click="dialog?.close(); emit('logout')"><AdminIcon name="logout" :size="16" />Sign out</button>
-      </div>
-    </div>
-  </component>
+  <nav class="module-grid" :class="{ compact }" aria-label="Admin modules">
+    <NuxtLink v-for="item in destinations" :key="item.to" :to="item.to" prefetch-on="interaction"
+      class="module-card" :class="item.icon" :data-module="item.icon" :aria-label="item.title"
+      :aria-describedby="`${menuId}-${item.icon}`"
+      :aria-current="activeModule?.to === item.to ? (path === item.to ? 'page' : 'location') : undefined"
+      @click="emit('choose')">
+      <span class="module-icon"><AdminIcon :name="item.icon" :size="25" /></span>
+      <span class="module-copy">
+        <span class="module-name">{{ item.title }}</span>
+        <span :id="`${menuId}-${item.icon}`" class="module-details">
+          <span v-if="!compact && item.count !== undefined" class="count">{{ item.count }}</span>
+          <span v-else-if="item.to === '/admin/inbox' && unread !== undefined" class="count" :class="{ unread }">{{ unread }} unread</span>
+          <span class="description">{{ item.description }}</span>
+        </span>
+      </span>
+      <AdminIcon v-if="activeModule?.to === item.to" class="status" name="check" :size="18" />
+      <AdminIcon v-else class="open" name="chevronRight" :size="18" />
+    </NuxtLink>
+  </nav>
 </template>
 
 <style scoped>
-.module-rail,.module-dialog { background: #f7f9f8; border-right: 1px solid #e4e9e6; color: #1c2e25; }
-.module-rail { height: calc(100dvh - 58px); position: sticky; top: 0; }
-.module-dialog { position: fixed; inset: 0 auto 0 0; width: min(300px,94vw); height: 100dvh; max-height: 100dvh; border: 0; margin: 0; padding: 0; }
-.module-dialog::backdrop { background: #09241866; }
-.module-menu { display: flex; flex-direction: column; height: 100%; }
-.profile,.module-menu a,.account,.account button { display: flex; align-items: center; }
-.profile { font-size: 13px; font-weight: 650; padding: 15px 16px; gap: 10px; border-bottom: 1px solid #e3e8e4; }
-.view-account { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; border-radius: 7px; padding: 4px; margin: -4px; text-align: left; }
-.view-account > svg { margin-left: auto; flex: none; color: #65776b; }
-.team,.close-modules { flex-shrink: 0; display: grid; place-items: center; width: 33px; height: 33px; }
-.team { background: #006840; color: #f8d652; border-radius: 8px; }
-.identity { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.profile small { display: block; margin-top: 1px; font-size: 11px; color: #627267; font-weight: 400; }
-.close-modules { margin-left: auto; border-radius: 7px; }
-.scroll-links { flex: 1; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; padding: 13px 10px 20px; }
-.group + .group { border-top: 1px solid #e0e6e2; padding-top: 14px; margin-top: 14px; }
-.group h2 { font-size: 11px; font-weight: 600; color: #56695e; padding: 0 10px 6px; margin: 0; }
-.module-menu a,.account button { min-height: 33px; border-radius: 6px; font-weight: 500; gap: 11px; padding: 6px 10px; color: #36493f; font-size: 12.5px; }
-.module-menu :is(a,button):hover { background: #eaf0eb; }
-.module-menu a.chosen { color: #045833; background: #dceee3; font-weight: 650; }
-.module-dialog :is(a,.account button) { min-height: 38px; font-size: 13px; }
-.account { justify-content: space-between; gap: 2px; border-top: 1px solid #dce4df; padding: 9px 10px; background: white; }
-.account :is(a,button) { gap: 6px; }
-@media(pointer:coarse) { .module-dialog :is(a,.account button) { min-height: 44px; } }
-@media(max-width:1249px) { .module-rail { display: none; } }
+.module-grid {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+}
+.module-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  align-content: start;
+  gap: 16px 10px;
+  padding: clamp(14px, 1.45vw, 20px);
+  text-align: left;
+  white-space: normal;
+  border-radius: 16px;
+  color: #173427;
+  background: #fff;
+  border: 1px solid var(--ag-line);
+  box-shadow: var(--ag-shadow);
+  transition: border-color .15s, box-shadow .15s, transform .15s ease-out;
+}
+@media (hover:hover) and (pointer:fine) {
+  .module-card:hover { border-color: #80af92; box-shadow: 0 6px 16px #17382713; }
+  .module-card:hover .open { color: var(--ag-green); }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .module-card:hover:not(:active) { transform: translateY(-2px); }
+  .open { transition: color .15s, transform .15s ease-out; }
+  .module-card:hover .open { transform: translateX(2px); }
+}
+.module-card:focus-visible { outline: 3px solid var(--ag-green); outline-offset: 2px; }
+.module-card[aria-current] { border-color: var(--ag-green); background: #f3faf5; box-shadow: inset 0 0 0 1px var(--ag-green); }
+.module-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.module-copy { min-width: 0; grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.module-name { font-size: 18px; font-weight: 650; letter-spacing: -.025em; line-height: 1.3; }
+.module-details { display: contents; }
+.count {
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #51655b;
+  background: #eff4f1;
+}
+.unread { color: var(--accent); background: var(--tint); }
+.description { flex-basis: 100%; color: #53685d; font-size: 14px; line-height: 1.45; text-wrap: balance; }
+.open,.status { grid-column: 2; grid-row: 1; color: #72857b; }
+.status { padding: 3px; width: 21px; height: 21px; border-radius: 50%; color: #fff; background: var(--ag-green); }
+.compact { gap: 12px; }
+.compact .module-card { padding: 14px; border-radius: 13px; box-shadow: none; }
+.compact .module-name { font-size: 16px; }
+.compact .description { font-size: 13px; }
+@media (max-width: 939px) {
+  .module-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 9px; }
+  .module-grid .module-card {
+    grid-template-columns: auto minmax(0, 1fr) 21px;
+    align-content: center;
+    padding: 13px 16px;
+    border-radius: 13px;
+    gap: 12px;
+  }
+  .module-icon { width: 42px; height: 42px; border-radius: 12px; }
+  .module-icon svg { width: 23px; height: 23px; }
+  .module-copy { grid-column: 2; row-gap: 3px; }
+  .module-name { font-size: 17px; }
+  .description { font-size: 13px; line-height: 1.4; text-wrap: pretty; }
+  .open,.status { grid-column: 3; justify-self: center; }
+}
+@media (max-width: 440px) {
+  .module-grid .module-card { padding: 11px 10px; gap: 10px; }
+  .module-icon { width: 38px; height: 38px; border-radius: 11px; }
+  .module-name { font-size: 16px; }
+}
 </style>

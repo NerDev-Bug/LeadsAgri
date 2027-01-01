@@ -42,6 +42,7 @@ function replay(site: Site, entry: Entry, reverse: boolean) {
 }
 
 export function useSession() {
+  const activity = useAdminActivity()
   const site = ref(readSite())
   const { pending: loadingCovers, failed: failedCover } = provideReelThumbnails(() => site.value.studio.pages.home.fields)
   const pageId = ref('home')
@@ -83,6 +84,8 @@ export function useSession() {
           edits.length === 1 && JSON.stringify(last.changes[0]!.path) === JSON.stringify(edits[0]!.path)) {
         last.changes[0]!.after = edits[0]!.after
       } else {
+        if (description === 'Restore draft') activity.record('restore')
+        else if (description || !field) activity.record('edit')
         entries.push({ changes: edits, page: pageId.value, label: description || 'Edit ' + edits[0]!.path.at(-1) })
       }
       journal.value = entries.slice(-100)
@@ -97,6 +100,7 @@ export function useSession() {
     commit()
     const entry = journal.value[cursor.value + (step < 0 ? -1 : 0)]
     if (!entry) return
+    activity.record(step < 0 ? 'undo' : 'redo')
     replay(site.value, entry, step < 0)
     cursor.value += step
     previous = parsed.value

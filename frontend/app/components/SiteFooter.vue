@@ -53,7 +53,7 @@ async function subscribe() {
       <div class="mx-auto flex w-full max-w-[1240px] flex-col gap-8 min-[860px]:flex-row min-[860px]:items-start min-[860px]:justify-between min-[860px]:gap-x-4">
         <div class="min-w-[168px] max-w-[320px] flex-1">
           <NuxtLink to="/" class="inline-block max-w-full">
-            <img class="h-auto w-[230px] max-w-full" :src="studio.theme.footerLogo" alt="LEADS Agri">
+            <img class="h-auto w-[230px] max-w-full" :src="studio.theme.footerLogo" alt="Leads Agri">
           </NuxtLink>
           <p class="mt-3 mb-0 text-[13px] leading-[1.35] text-white">
             {{ footerContent.about }}

@@ -10,7 +10,7 @@ import {
   yearsStory,
 } from '~/data/years-page'
 
-useHead({ title: '30 Years of Growing Together | LEADS Agri' })
+useHead({ title: '30 Years of Growing Together' })
 
 const active = ref(0)
 const query = ref('')

@@ -18,7 +18,7 @@ if (!pageKey.value) {
 }
 
 useHead({
-  title: computed(() => `${studio.pages[pageKey.value]?.title || 'LEADS Agri'} | LEADS Agri`),
+  title: computed(() => studio.pages[pageKey.value]?.title || ''),
 })
 </script>
 

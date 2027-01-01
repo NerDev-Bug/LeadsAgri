@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mediaLocksKey } from '~/composables/useModuleEdits'
 
 withDefaults(defineProps<{
   modelValue?: string | null
@@ -10,12 +11,23 @@ withDefaults(defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  uploading: [busy: boolean]
 }>()
 
-const { library, refresh, query, loadError, uploadImage } = useAdminMedia()
+const { library, refresh, syncMedia, loading, query, loadError, uploadImage } = useAdminMedia()
+const { push } = useAdminToast()
 const uploading = ref(false)
 const error = ref('')
 const galleryOpen = ref(false)
+useLiveRefresh('tools', () => !galleryOpen.value || loading.value || uploading.value, syncMedia)
+const mediaLocks = inject(mediaLocksKey, null)
+const lock = Symbol()
+watchEffect((cleanup) => {
+  if (mediaLocks && (uploading.value || galleryOpen.value)) {
+    mediaLocks.add(lock)
+    cleanup(() => mediaLocks.delete(lock))
+  }
+})
 const gallery = ref<HTMLDialogElement | null>(null)
 watch(gallery, dialog => {
   if (!dialog) return
@@ -39,17 +51,20 @@ async function uploadFile(file: File) {
   }
 
   uploading.value = true
+  emit('uploading', true)
   error.value = ''
 
   try {
     emit('update:modelValue', await uploadImage(file))
     closeGallery()
+    push('Image uploaded to your draft.')
   }
   catch {
     error.value = 'Upload failed. Use a JPG, PNG, or WebP image under 5 MB.'
   }
   finally {
     uploading.value = false
+    emit('uploading', false)
   }
 }
 
@@ -90,7 +105,7 @@ function choose(image: string) {
     @drop.prevent="onDrop"
   >
     <div class="admin-image-preview">
-      <img v-if="modelValue" :src="modelValue" alt="">
+      <img v-if="modelValue" :src="modelValue" alt="" loading="lazy" decoding="async">
       <span v-else>No image</span>
       <span v-if="dragActive" class="admin-image-drop-hint">Drop image here</span>
       <span v-else-if="uploading" class="admin-image-drop-hint">Uploading…</span>
@@ -110,9 +125,9 @@ function choose(image: string) {
         </button>
         <button
           v-if="modelValue"
-          class="admin-btn admin-btn-ghost admin-btn-sm"
+          class="admin-btn admin-btn-danger admin-btn-sm"
           type="button"
-          @click="emit('update:modelValue', '')"
+          @click="emit('update:modelValue', ''); push('Image cleared from the draft.', 'danger')"
         >
           Clear image
         </button>
@@ -161,7 +176,7 @@ function choose(image: string) {
               :aria-pressed="image === modelValue"
               @click="choose(image)"
             >
-              <img :src="image" alt="" loading="lazy">
+              <img :src="image" alt="" loading="lazy" decoding="async">
             </button>
           </div>
           <p v-if="error" class="admin-error admin-image-gallery-error">

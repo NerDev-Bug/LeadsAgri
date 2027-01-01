@@ -36,16 +36,20 @@ export function useAdminMedia() {
       (source === 'All images' || item.uploaded === (source === 'Uploads'))
       && (!term || (item.name + ' ' + item.url).toLowerCase().includes(term)))
   })
-  async function refresh() {
-    if (siteFocus.enabled || loading.value) return
+  async function load(background = false) {
+    if (siteFocus.enabled || loading.value) return false
     loading.value = true
     loadError.value = false
     try {
-      const images = await client<MediaItem[]>('/api/admin/media')
+      const images = await client<MediaItem[]>('/api/admin/media', { query: { sync: background ? 1 : undefined }, timeout: 15000 })
       if (!Array.isArray(images)) throw new Error('Invalid media listing')
       records.value = images
+      return true
     }
-    catch { loadError.value = true }
+    catch {
+      if (!background) loadError.value = true
+      return false
+    }
     finally { loading.value = false }
   }
   async function uploadImage(file: File) {
@@ -58,5 +62,5 @@ export function useAdminMedia() {
     }
     return url
   }
-  return { library, loading, loadError, query, filter, refresh, uploadImage }
+  return { library, loading, loadError, query, filter, refresh: () => load(), syncMedia: () => load(true), uploadImage }
 }

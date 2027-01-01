@@ -7,7 +7,7 @@ definePageMeta({
   middleware: 'admin',
 })
 
-useHead({ title: 'Homepage Banner | LEADS Agri Content Studio' })
+useHead({ title: 'Homepage Banner' })
 
 const { save, saving } = useAdminContent()
 const { push } = useAdminToast()

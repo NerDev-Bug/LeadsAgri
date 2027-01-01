@@ -10,7 +10,7 @@ const footer = defineModel<{ about: string, subscribe: string, quickLinks: Foote
 <template>
   <template v-if="group !== 'links'">
     <label class="admin-field">
-      <span class="admin-label">About LEADS Agri</span>
+      <span class="admin-label">About Leads Agri</span>
       <textarea v-model="footer.about" class="admin-textarea" />
     </label>
     <label v-if="!siteFocus.enabled" class="admin-field">

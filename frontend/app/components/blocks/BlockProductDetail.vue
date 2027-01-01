@@ -16,7 +16,7 @@ if (!product) {
   throw createError({ statusCode: 404, statusMessage: hybrid ? 'Seed variety not found' : 'Product not found' })
 }
 
-useHead({ title: computed(() => `${product[1]} | LEADS Agri`) })
+useHead({ title: computed(() => product[1]) })
 
 const specKeys = new Map(Object.entries(productSpecLabels).map(([key, label]) => [label, key]))
 const variants = productVariants(catalogProducts.find(row => row[1] === product[1]) || product)
@@ -51,7 +51,7 @@ const specs = computed(() => productFields.flatMap((label, index) => {
           <span class="sr-only">{{ page.fields.packshot }}</span>
           <img v-if="photo" :src="photo" :alt="product[1] || ''" class="h-64 max-w-full object-contain">
           <template v-else>
-            <img :src="studio.header.logo" alt="LEADS Agri" class="w-40">
+            <img :src="studio.header.logo" alt="Leads Agri" class="w-40">
             <strong>{{ product[1] }}</strong>
             <span>{{ product[2] }}</span>
           </template>

@@ -47,7 +47,7 @@ onUnmounted(() => {
     :style="{ backgroundColor: studio.theme.headerBackground }"
   >
     <NuxtLink class="group brand" to="/" @click="close">
-      <img class="transition duration-300 group-hover:scale-105 max-[860px]:w-[148px]" :src="logoUrl" alt="LEADS Agri">
+      <img class="transition duration-300 group-hover:scale-105 max-[860px]:w-[148px]" :src="logoUrl" alt="Leads Agri">
     </NuxtLink>
     <button
       class="mobile hidden size-11 items-center justify-center rounded-[10px] bg-[#e7f3e2] p-0 text-[#07562f] max-[1100px]:flex"

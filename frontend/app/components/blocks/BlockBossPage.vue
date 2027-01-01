@@ -8,7 +8,7 @@ defineProps<{
 
 const page = studio.pages.boss
 
-useHead({ title: computed(() => `${page.title} | LEADS Agri`) })
+useHead({ title: computed(() => page.title) })
 </script>
 
 <template>

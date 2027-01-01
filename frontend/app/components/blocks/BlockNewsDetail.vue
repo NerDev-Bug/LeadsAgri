@@ -14,7 +14,7 @@ if (!article) {
   throw createError({ statusCode: 404, statusMessage: 'Article not found' })
 }
 
-useHead({ title: computed(() => `${article.title} | LEADS Agri`) })
+useHead({ title: computed(() => article.title) })
 </script>
 
 <template>

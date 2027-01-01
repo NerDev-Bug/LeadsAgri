@@ -18,7 +18,7 @@ function trackLink(event: DragEvent) {
 }
 const { signOut, signingOut } = useAdminSignOut(e)
 const search = useTemplateRef('search')
-useHead({ title: () => e.graph.current.name + ' · LEADS Agri Studio' })
+useHead({ title: () => e.graph.current.name })
 const otherPages = computed(() => e.graph.pages.filter(p => p.route !== e.address))
 function shortcut(event: KeyboardEvent) {
   if (event.defaultPrevented || document.querySelector('dialog[open]')) return
@@ -67,7 +67,7 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
     @dragover="trackLink" @dragend="pointer = undefined; flow.drag = undefined">
     <div class="wb-top">
       <NuxtLink prefetch-on="interaction" class="wb-brand" to="/admin" aria-label="Go to dashboard" title="Dashboard">
-        <img :src="logo" alt="LEADS Agri" />
+        <img :src="logo" alt="Leads Agri" />
       </NuxtLink>
       <button v-if="!e.preview" aria-label="Open navigator" class="mobile-only wb-icon" @click="e.drawer = 'left'"><AdminIcon name="layers" :size="17"/></button>
       <AdminQuickFind ref="search" :pages="otherPages" @open-page="flow.startPage" />
